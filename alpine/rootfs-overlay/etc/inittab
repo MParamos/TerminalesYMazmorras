@@ -1,0 +1,5 @@
+::sysinit:/bin/true
+ttyS0::respawn:/sbin/getty -L -n -l /usr/local/bin/bashcrawl-login 115200 ttyS0 xterm-256color
+ttyS1::respawn:/usr/local/sbin/bashcrawl-audit-daemon
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r

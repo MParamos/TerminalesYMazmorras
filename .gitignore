@@ -15,7 +15,9 @@ node_modules/
 *.zst
 *.gz
 *.tar
-rootfs*
+rootfs.img
+rootfs.ext*
+rootfs.cpio*
 vmlinuz*
 initramfs*
 initrd*

@@ -1,0 +1,249 @@
+#!/bin/bash
+set -u
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+
+HOME_DIR="/home/aventurero"
+ENTRADA="$HOME_DIR/bashcrawl/entrada"
+HISTORY_FILE="$HOME_DIR/.bash_history"
+SESSION_ENV="$HOME_DIR/.bashcrawl_session.env"
+RESUME_ENV="$HOME_DIR/.bashcrawl_resume.env"
+RESTORE_DIR="/tmp/bashcrawl_restore"
+
+exec 3<>/dev/ttyS1
+/bin/stty -F /dev/ttyS1 115200 raw -echo -icrnl -onlcr -ixon -ixoff 2>/dev/null || true
+
+b64_str() {
+    printf '%s' "$1" | /bin/base64 -w 0
+}
+
+b64_file() {
+    if [ -f "$1" ]; then
+        /bin/base64 -w 0 "$1" 2>/dev/null || true
+    fi
+}
+
+bool_json() {
+    if "$@"; then
+        printf 'true'
+    else
+        printf 'false'
+    fi
+}
+
+handle_resize() {
+    local cols="$1"
+    local rows="$2"
+    if [[ "$cols" =~ ^[0-9]+$ ]] && [[ "$rows" =~ ^[0-9]+$ ]]; then
+        if [ "$cols" -ge 20 ] && [ "$cols" -le 300 ] && [ "$rows" -ge 10 ] && [ "$rows" -le 200 ]; then
+            /bin/stty -F /dev/ttyS0 cols "$cols" rows "$rows" 2>/dev/null || true
+            /usr/bin/pkill -WINCH -u aventurero 2>/dev/null || true
+            printf 'RESIZE_OK\n' >&3
+            return
+        fi
+    fi
+    printf 'RESIZE_ERR invalid_dimensions\n' >&3
+}
+
+handle_audit() {
+    local loot1_in loot1_orig loot2_in loot2_orig loot3_in loot3_orig loot4_in loot4_orig
+    loot1_in=$(bool_json test -f "$ENTRADA/loot_1.txt")
+    loot1_orig=$(bool_json test -f "$ENTRADA/sotano/armeria/loot_1.txt")
+    loot2_in=$(bool_json test -f "$ENTRADA/loot_2.txt")
+    loot2_orig=$(bool_json test -f "$ENTRADA/.capilla/patio/aviario/loot_2.txt" -o -f "$ENTRADA/capilla/patio/aviario/loot_2.txt")
+    loot3_in=$(bool_json test -f "$ENTRADA/loot_3.txt")
+    loot3_orig=$(bool_json test -f "$ENTRADA/.boveda/fortaleza/loot_3.txt" -o -f "$ENTRADA/boveda/fortaleza/loot_3.txt")
+    loot4_in=$(bool_json test -f "$ENTRADA/loot_4.txt")
+    loot4_orig=$(bool_json test -f "$ENTRADA/.grieta/aguja/loot_4.txt")
+
+    local mural_in mural_orig
+    mural_in=$(bool_json test -f "$ENTRADA/mensaje_pared.txt")
+    mural_orig=$(bool_json test -f "$ENTRADA/sotano/armeria/camara/mensaje_pared.txt")
+
+    local bombs_json="["
+    local first_bomb=1
+    while IFS= read -r -d '' bomb_path; do
+        local rel_bomb="${bomb_path#"$ENTRADA"/}"
+        [ "$first_bomb" -eq 1 ] || bombs_json+=","
+        bombs_json+="\"$(b64_str "$rel_bomb")\""
+        first_bomb=0
+    done < <(/usr/bin/find "$ENTRADA" -type f -name 'bomba.txt' -print0 2>/dev/null)
+    bombs_json+="]"
+
+    local sigs_json="["
+    local first_sig=1
+    while IFS= read -r -d '' sig_path; do
+        local rel_sig="${sig_path#"$ENTRADA"/}"
+        local p_b64 c_b64
+        p_b64=$(b64_str "$rel_sig")
+        c_b64=$(b64_file "$sig_path")
+        [ "$first_sig" -eq 1 ] || sigs_json+=","
+        sigs_json+="{\"pathBase64\":\"$p_b64\",\"contentBase64\":\"$c_b64\"}"
+        first_sig=0
+    done < <(/usr/bin/find "$ENTRADA" -type f -iname '*estuvo*aqu*' -print0 2>/dev/null)
+    sigs_json+="]"
+
+    local m_capilla m_boveda m_nota m_pedazos m_despojos m_orbe2 m_orbe3 m_pocion m_tambor_del m_mago m_fin m_armadura m_robot
+    m_capilla=$(bool_json test -d "$ENTRADA/capilla")
+    m_boveda=$(bool_json test -d "$ENTRADA/boveda")
+    m_nota=$(bool_json test -f "$ENTRADA/nota")
+    m_pedazos=$(bool_json test -f "$ENTRADA/sotano/armeria/camara/pedazos")
+    m_despojos=$(bool_json test -f "$ENTRADA/.capilla/patio/aviario/salon/despojos" -o -f "$ENTRADA/capilla/patio/aviario/salon/despojos")
+    m_orbe2=$(bool_json test -e "$ENTRADA/.boveda/fortaleza/orbe2" -o -e "$ENTRADA/boveda/fortaleza/orbe2")
+    m_orbe3=$(bool_json test -e "$ENTRADA/.boveda/fortaleza/orbe3" -o -e "$ENTRADA/boveda/fortaleza/orbe3")
+    m_pocion=$(bool_json test -f "$ENTRADA/.boveda/fortaleza/vivero/pocion" -o -f "$ENTRADA/boveda/fortaleza/vivero/pocion")
+    m_tambor_del=$(bool_json test ! -e "$ENTRADA/.grieta/arena/foso/tambor")
+    m_mago=$(bool_json test -e "$ENTRADA/.grieta/arena/foso/mago-oscuro")
+    m_fin=$(bool_json test -e "$ENTRADA/.grieta/arena/foso/fin")
+    m_armadura=$(bool_json test -e "$ENTRADA/.grieta/armadura")
+    m_robot=$(bool_json test -x "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/robot")
+
+    local tree_b64 hist_b64 env_b64 tar_b64
+    tree_b64=$(/usr/bin/tree -n -a -F --charset=ascii "$ENTRADA" 2>/dev/null | /bin/base64 -w 0 || true)
+    hist_b64=$(b64_file "$HISTORY_FILE")
+    env_b64=$(b64_file "$SESSION_ENV")
+
+    local tar_targets=("bashcrawl/entrada")
+    [ -f "$HISTORY_FILE" ] && tar_targets+=(".bash_history")
+    [ -f "$SESSION_ENV" ] && tar_targets+=(".bashcrawl_session.env")
+    tar_b64=$(/bin/tar -czf - -C "$HOME_DIR" "${tar_targets[@]}" 2>/dev/null | /bin/base64 -w 0 || true)
+
+    printf '<<<BASHCRAWL_AUDIT_START>>>\n' >&3
+    printf '{"loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"robotEnsamblado":%s},"treeBase64":"%s","historyBase64":"%s","sessionEnvBase64":"%s","checkpointTarGzBase64":"%s"}\n' \
+        "$loot1_in" "$loot1_orig" "$loot2_in" "$loot2_orig" "$loot3_in" "$loot3_orig" "$loot4_in" "$loot4_orig" \
+        "$mural_in" "$mural_orig" \
+        "$bombs_json" "$sigs_json" \
+        "$m_capilla" "$m_boveda" "$m_nota" "$m_pedazos" "$m_despojos" "$m_orbe2" "$m_orbe3" "$m_pocion" "$m_tambor_del" "$m_mago" "$m_fin" "$m_armadura" "$m_robot" \
+        "$tree_b64" "$hist_b64" "$env_b64" "$tar_b64" >&3
+    printf '<<<BASHCRAWL_AUDIT_END>>>\n' >&3
+}
+
+expected_chunks=0
+expected_sha256=""
+next_seq=0
+
+handle_restore_begin() {
+    local total="$1"
+    local sha="$2"
+    if ! [[ "$total" =~ ^[0-9]+$ ]] || [ "$total" -lt 1 ] || [ "$total" -gt 10000 ]; then
+        printf 'RESTORE_ERR invalid_total\n' >&3
+        return
+    fi
+    if ! [[ "$sha" =~ ^[0-9a-f]{64}$ ]]; then
+        printf 'RESTORE_ERR invalid_sha256\n' >&3
+        return
+    fi
+    /bin/rm -rf "$RESTORE_DIR"
+    /bin/mkdir -p "$RESTORE_DIR/unpack"
+    : > "$RESTORE_DIR/payload.b64"
+    expected_chunks="$total"
+    expected_sha256="$sha"
+    next_seq=0
+    printf 'RESTORE_READY\n' >&3
+}
+
+handle_restore_chunk() {
+    local seq="$1"
+    local slice="$2"
+    if [ "$expected_chunks" -le 0 ]; then
+        printf 'RESTORE_ERR not_started\n' >&3
+        return
+    fi
+    if ! [[ "$seq" =~ ^[0-9]+$ ]] || [ "$seq" -ne "$next_seq" ]; then
+        printf 'RESTORE_ERR seq_mismatch\n' >&3
+        return
+    fi
+    if ! [[ "$slice" =~ ^[A-Za-z0-9+/=]+$ ]]; then
+        printf 'RESTORE_ERR invalid_base64\n' >&3
+        return
+    fi
+    printf '%s' "$slice" >> "$RESTORE_DIR/payload.b64"
+    next_seq=$((next_seq + 1))
+    printf 'OK %s\n' "$seq" >&3
+}
+
+handle_restore_commit() {
+    if [ "$expected_chunks" -le 0 ] || [ "$next_seq" -ne "$expected_chunks" ]; then
+        printf 'RESTORE_ERR incomplete_chunks\n' >&3
+        return
+    fi
+    if ! /bin/base64 -d "$RESTORE_DIR/payload.b64" > "$RESTORE_DIR/archive.tar.gz" 2>/dev/null; then
+        printf 'RESTORE_ERR base64_decode_failed\n' >&3
+        return
+    fi
+    local actual_sha
+    actual_sha=$(/usr/bin/sha256sum "$RESTORE_DIR/archive.tar.gz" | /usr/bin/cut -d ' ' -f 1)
+    if [ "$actual_sha" != "$expected_sha256" ]; then
+        printf 'RESTORE_ERR sha256_mismatch\n' >&3
+        return
+    fi
+    if ! /bin/tar -xzf "$RESTORE_DIR/archive.tar.gz" -C "$RESTORE_DIR/unpack" 2>/dev/null; then
+        printf 'RESTORE_ERR untar_failed\n' >&3
+        return
+    fi
+    if [ ! -d "$RESTORE_DIR/unpack/bashcrawl/entrada" ]; then
+        printf 'RESTORE_ERR missing_entrada\n' >&3
+        return
+    fi
+
+    /bin/rm -rf "${ENTRADA}.old"
+    if [ -d "$ENTRADA" ]; then
+        /bin/mv "$ENTRADA" "${ENTRADA}.old"
+    fi
+    /bin/mv "$RESTORE_DIR/unpack/bashcrawl/entrada" "$ENTRADA"
+    /bin/rm -rf "${ENTRADA}.old"
+
+    if [ -f "$RESTORE_DIR/unpack/.bash_history" ]; then
+        /bin/cp "$RESTORE_DIR/unpack/.bash_history" "$HISTORY_FILE"
+    else
+        : > "$HISTORY_FILE"
+    fi
+
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_session.env" ]; then
+        /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_session.env" "$SESSION_ENV"
+        /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_session.env" "$RESUME_ENV"
+    fi
+
+    /bin/chown -R aventurero:aventurero "$HOME_DIR/bashcrawl" "$HISTORY_FILE" "$SESSION_ENV" 2>/dev/null || true
+    [ -f "$RESUME_ENV" ] && /bin/chown aventurero:aventurero "$RESUME_ENV" 2>/dev/null || true
+
+    /bin/rm -rf "$RESTORE_DIR"
+    expected_chunks=0
+    expected_sha256=""
+    next_seq=0
+
+    /usr/bin/pkill -9 -u aventurero 2>/dev/null || true
+    printf 'RESTORE_OK\n' >&3
+}
+
+while IFS= read -r -u 3 line; do
+    line="${line%$'\r'}"
+    [ -z "$line" ] && continue
+
+    case "$line" in
+        PING)
+            printf 'PONG\n' >&3
+            ;;
+        RESIZE\ *)
+            read -r _ cols rows <<< "$line"
+            handle_resize "${cols:-}" "${rows:-}"
+            ;;
+        AUDIT)
+            handle_audit
+            ;;
+        RESTORE_BEGIN\ *)
+            read -r _ total sha <<< "$line"
+            handle_restore_begin "${total:-}" "${sha:-}"
+            ;;
+        RESTORE_CHUNK\ *)
+            read -r _ seq slice <<< "$line"
+            handle_restore_chunk "${seq:-}" "${slice:-}"
+            ;;
+        RESTORE_COMMIT)
+            handle_restore_commit
+            ;;
+        *)
+            printf 'ERR unknown_command\n' >&3
+            ;;
+    esac
+done
