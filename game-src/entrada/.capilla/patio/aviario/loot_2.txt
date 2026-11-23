@@ -1,0 +1,2 @@
+Botín #2: Un cofre escarchado con zafiros boreales hallado en el aviario helado.
+Muévelo a la carpeta entrada ejecutando: mv loot_2.txt ../../..

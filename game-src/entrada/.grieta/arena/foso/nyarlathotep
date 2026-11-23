@@ -1,0 +1,492 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+roll() {
+    echo "Introduce un número."
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    A=`echo $ALPHA | cut -b 1-2`
+    O=`echo $OMEGA | cut -b 1-2`
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=`echo $MONSTER | cut -b 1-2`
+    NUM=`echo $NUM | cut -b 1-2`
+
+    let "MONSTER=MONSTER+3"
+    
+    if [ ! -e tambor ]; then
+       let "MONSTER=MONSTER-2"
+    fi
+    
+    echo "El monstruo ha sacado " $MONSTER
+    echo "Tú has sacado " $NUM
+
+    if [[ -e mago-oscuro && -e mago-luz ]]; then
+	let "NUM=NUM+2"
+	echo "+2 Arnnisen el Gris"
+    fi
+
+    if [[ -e ../../.bless ]]; then
+	let "NUM=NUM+2"
+	echo "+2 ¡Bonificación de mago POSIX!"
+    fi
+    resolve
+}
+
+gameover () {
+    cat << EOF > cadaver
+Ves el cadáver de un aventurero caído en el suelo de la
+mazmorra. Encuentras los siguientes objetos en el cadáver:
+
+${I}
+
+EOF
+    curr=`basename $PWD`
+    while [ "$curr" != "entrada" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=`basename $PWD`
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+flee () {
+    cat << EOF
+Intentas darte la vuelta para huir, pero descubres que no puedes. Pasas 1000
+años como un sirviente sin mente del caos reptante. Cuando
+despiertas, puedes intentar luchar por tu liberación.
+
+EOF
+}
+
+resolve() {
+    if [[ $MONSTER -eq $NUM ]]; then
+        cat << EOF
+Esquivas un ataque, pero fallas tu golpe como resultado.
+Tira de nuevo...
+
+EOF
+	roll
+    fi
+    
+    if [[ $MONSTER -lt $NUM ]]; then
+        cat << EOF
+¡Un golpe! ¡Un golpe certero! ¡Has vencido al dios primigenio
+del caos!
+
+EOF
+       cat << EOF > tesoro
+#!/bin/bash
+if ! grep --quiet --only-matching cabello <<< \$I; then
+    cat << eof
+¡Has encontrado un mechón del **cabello** de un dios! Añádelo a tu inventario:
+
+export I=cabello,\\\$I
+
+eof
+else 
+    echo "Este tesoro ya ha sido recogido."
+fi
+
+EOF
+       chmod +x tesoro
+       cat << EOF > platino
+#!/bin/bash
+if ! grep --quiet --only-matching brazalete <<< \$I; then
+    cat << eof
+¡Has encontrado un *brazalete* encantado de nigromancia
+caótica! Añádelo a tu inventario:
+
+export I=brazalete,\\\$I
+
+eof
+else
+    echo "Este tesoro ya ha sido recogido."
+fi
+
+EOF
+        chmod +x platino
+        cat << EOF > fin 
+Has llegado al final del juego. Ya sabes suficiente Bash
+como para usarlo en tus actividades cotidianas. La práctica hace
+al maestro, así que asegúrate de usarlo a menudo.
+
+¡Y con el tiempo, esperamos verte contribuir con tus propias
+habitaciones de mazmorra a Bashcrawl!
+
+EOF
+
+    else
+        cat << EOF
+Tu espada corta el aire inútilmente. Recibes 10
+puntos de daño de tu enemigo. Resta esto de tu HP.
+
+let "HP=HP-10"
+
+EOF
+        let HP=HP-10
+        export HP
+        if [ "$HP" -le 0 ]; then
+            cat << EOF
+El dios primigenio del caos consume tu cuerpo y tu alma. Has
+sido abatido.
+
+¡FIN DEL JUEGO!
+
+EOF
+            gameover
+            exit 1
+        fi
+	    roll
+    fi
+}
+
+cat << EOF
+En un abrir y cerrar de ojos, Nyarlathotep se alza ante ti.
+De sus manos emanan rayos necróticos negros y tu mente
+grita.
+
+EOF
+printf "¿Estás armado? s/n  "
+read RESP
+
+if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+
+    if grep --quiet --only-matching "espada" <<< $I; then
+        roll
+    else
+        cat << EOF
+¡Oh, no! ¡Has perdido tu espada! Nyarlathotep, el dios
+primigenio del caos, percibe tu debilidad.
+
+EOF
+        flee
+    fi
+else
+    flee
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./nyarlathotep
+#
+# Si no estás viendo el * después de
+# este nombre de archivo, probablemente
+# estés olvidando usar ls -F
+

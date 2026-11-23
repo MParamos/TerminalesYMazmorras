@@ -1,0 +1,431 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+
+gameover () {
+    cat << EOF > cadaver
+Ves el cadáver de un aventurero caído en el suelo de la
+mazmorra. Encuentras los siguientes objetos en el cadáver:
+
+$I
+
+EOF
+    curr=`basename $PWD`
+    while [ "$curr" != "entrada" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=`basename $PWD`
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+# esto se ejecuta después de que la estatua haya sido "destruida"
+# y este archivo haya sido renombrado a 'pedazos'
+if [ "$0" = "./pedazos" ]; then
+    cat << EOF
+Rebuscas entre los pedazos de una estatua destrozada.
+
+No encuentras nada de interés en los restos de la estatua.
+
+EOF
+    exit 1
+fi
+
+# comienza el encuentro con la estatua
+cat << EOF
+Una tosca estatua se alza en la esquina de la habitación.
+
+EOF
+printf "¿Te acercas a ella? s/n  "
+
+read RESP
+
+if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+    cat << EOF
+La estatua cobra vida, retumbando:
+
+¿QUIÉN OSA IRRUMPIR EN LA CÁMARA DE LOS ESPÍRITUS?
+
+Lanza un puñetazo hacia ti, golpeándote y causando 5 puntos de daño.
+
+EOF
+
+    # esto no cambia el HP del usuario,
+    # solo lo calcula después del daño
+    let "HP=HP-5"
+    if [ "$HP" -le 0 ]; then
+        cat << EOF
+Has sido abatido por la estatua.
+
+¡FIN DEL JUEGO!
+
+EOF
+        gameover
+        exit 1
+    fi
+
+    sed -i 's/monedas/diamantes/g' ./tesoro
+    printf "¿Tienes una espada? s/n  "
+    read RESP
+    if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+       if grep --quiet --only-matching 'espada' <<< $I; then
+           cat <<EOF
+¡Golpeas a la estatua y se rompe en pedazos!
+
+Sin embargo, has recibido daño.
+Resta 5 de tu variable HP:
+
+let "HP=HP-5"
+
+EOF
+           mv estatua pedazos
+       else
+           cat << EOF
+¡No la tienes! ¡Corre!
+Has recibido daño de la estatua animada.
+Resta 5 de tu variable HP:
+
+let "HP=HP-5"
+
+EOF
+           rm tesoro
+           rm hechizo
+      fi
+    else
+        cat <<EOF
+¡Corre!
+Has recibido daño de la estatua animada.
+Resta 5 de tu variable HP:
+
+let "HP=HP-5"
+
+EOF
+   fi
+else
+    cat << EOF
+Evitas cautelosamente la estatua, recordando historias de piedra
+viviente al acecho en lo profundo de catacumbas encantadas.
+
+EOF
+
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./estatua
+

@@ -1,0 +1,17 @@
+
+Hay una gran fuente en el centro de este patio.
+Las aguas son brillantes y claras bajo la luz mágica
+que emana de tus ojos.
+
+Alguna vez crecieron plantas aquí, pero ahora están todas 
+muertas y retorcidas.
+
+Si te quedas quieto aquí, puedes oír el suave murmullo
+del agua, e incluso algún chapoteo ocasional.
+
+¿Quizás aún vivan peces en la fuente?
+
+¡CUIDADO! Junto a la fuente hay otra bomba (`bomba.txt`).
+Desactívala y elimínala antes de seguir usando el comando `rm`:
+
+rm bomba.txt

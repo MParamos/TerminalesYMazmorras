@@ -1,0 +1,426 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+
+ITEM=reliquia
+
+function askPutBackOnAltar() {
+    echo "¿Quieres volver a poner la reliquia sobre el altar? s/n  "
+    read RESP
+    return $([ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ])
+}
+
+function askPutInInventory() {
+    echo "¿Quieres quedarte la reliquia para ti? s/n  "
+    read RESP
+    return $([ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ])
+}
+
+function askPutBackOnGround() {
+    echo "¿Quieres volver a dejar la reliquia en el suelo?"
+    echo "s/n  "
+    read RESP
+    return $([ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ])
+}
+
+function putOnAltar() {
+    cat << EOF
+Colocas la reliquia sobre el altar. Sientes una suave
+brisa recorrer la habitación.
+
+EOF
+    touch .bless
+}
+
+function putInInventory() {
+    echo "¡Recuerda añadir la reliquia (reliquia) a tu inventario!"
+    echo ""
+    touch .curse
+}
+
+function leaveOnGround() {
+    cat << EOF
+Dejas la reliquia donde está. Hay una gran
+tristeza aquí. Te sientes impulsado a seguir adelante.
+
+EOF
+    touch .curse
+}
+
+function remindRemoveInventory() {
+    cat << EOF
+No olvides quitar la reliquia de tu inventario. Prueba
+el siguiente comando:
+
+export I=$(sed "s/$ITEM,//" <<< "$I")
+EOF
+}
+
+echo "En la esquina hay un viejo altar decadente de algún dios olvidado."
+
+if grep --quiet "$ITEM" <<< "$I" ; then
+    if askPutBackOnAltar ; then
+        putOnAltar
+        remindRemoveInventory
+        rm -f .curse
+    elif askPutBackOnGround ; then
+        leaveOnGround
+        remindRemoveInventory
+    else
+        echo -e "Mantienes la reliquia en tu inventario\n"
+    fi
+elif [ -f .bless ]; then
+    if askPutInInventory ; then
+        putInInventory
+        rm .bless
+    elif askPutBackOnGround ; then
+        leaveOnGround
+        rm .bless
+    else
+        echo -e "Dejas la reliquia sobre el altar\n"
+    fi
+elif [ -f .curse ]; then
+    if askPutBackOnAltar ; then
+        putOnAltar
+        rm .curse
+    elif askPutInInventory ; then
+        putInInventory
+    else
+        leaveOnGround
+    fi
+else
+    cat << EOF
+Hay una pequeña reliquia en el suelo. Parece de naturaleza
+religiosa.
+
+EOF
+    if askPutBackOnAltar ; then
+        putOnAltar
+    elif askPutInInventory ; then
+        putInInventory
+    else
+        leaveOnGround
+    fi
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./altar
+#
+# Si no estás viendo el * después de
+# este nombre de archivo, probablemente
+# estés olvidando usar ls -F
+

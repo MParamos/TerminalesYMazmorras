@@ -1,0 +1,460 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+gameover () {
+    cat << EOF > cadaver
+Ves el cadáver de un aventurero caído en el suelo de la
+mazmorra. Encuentras los siguientes objetos en el cadáver:
+
+$I
+
+EOF
+    curr=`basename $PWD`
+    while [ "$curr" != "entrada" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=`basename $PWD`
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+roll() {
+    printf "Introduce un número:  "
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    A=`echo $ALPHA | cut -b 1-2`
+    O=`echo $OMEGA | cut -b 1-2`
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=`echo $MONSTER | cut -b 1-2`
+    NUM=`echo $NUM | cut -b 1-2`
+
+    echo "El monstruo ha sacado " $MONSTER
+    echo "Tú has sacado " $NUM
+    
+    if [ -e ../../../.bless ]; then
+	let "NUM=NUM+2"
+	echo "¡Bonificación +2 de una misteriosa patrona invernal!"
+    fi
+}
+
+resolve() {
+    if [[ $MONSTER -eq $NUM ]]; then
+        cat << EOF
+Esquivas un ataque, pero fallas tu golpe como resultado.
+Tira de nuevo...
+
+EOF
+	    roll
+    fi
+    
+    if [[ $MONSTER -lt $NUM ]]; then
+        cat << EOF
+¡Un golpe! ¡Un golpe certero! Has abatido al espíritu del
+mago malvado.
+
+EOF
+        cat << EOF > tesoro
+#!/bin/bash
+if ! grep --quiet --only-matching esmeralda <<< \$I; then
+    cat << eof
+¡Has encontrado una *esmeralda*! Añádela a tu inventario:
+
+export I=esmeralda,\\\$I
+
+eof
+else
+    cat << eof
+Este tesoro ya ha sido recogido.
+
+eof
+fi
+EOF
+       chmod +x tesoro
+       cat << EOF > platino
+#!/bin/bash
+if ! grep --quiet --only-matching platino <<< \$I; then
+    cat << eof
+¡Has encontrado un saco lleno de monedas de *platino*! Añádelo a
+tu inventario:
+
+export I=platino,\\\$I
+
+eof
+else
+    cat << eof
+Este tesoro ya ha sido recogido.
+
+eof
+
+fi
+EOF
+        chmod +x platino
+    else
+        cat << EOF
+Tu espada corta el aire sin causar daño. Recibes 5
+puntos de daño. Resta esto de tu variable HP:
+
+let HP=HP-5
+
+EOF
+        let HP=HP-5
+        if [ "$HP" -le 0 ]; then
+            cat << EOF
+De repente sientes frío, mientras la fuerza vital se drena de tu
+cuerpo. Has sido abatido por el fantasma de un mago malvado.
+
+¡FIN DEL JUEGO!
+
+EOF
+            gameover
+            exit 1
+        fi
+	    roll
+        resolve
+    fi
+}
+
+cat << EOF
+La habitación tiembla y una ráfaga de viento te golpea de la nada.
+Sientes que una presencia ha entrado en la sala. ¡El dolor que
+sientes de repente te asegura que estás siendo atacado por una
+entidad fantasmal!
+
+Si tienes una espada, puedes atacar. De lo contrario, deberías
+huir.
+
+EOF
+printf "¿Quieres atacar? s/n  "
+read RESP
+
+if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ];then
+    roll
+    resolve
+else
+    cat << EOF
+Sabiamente das media vuelta y huyes. Haz cd rápidamente al
+directorio anterior.
+
+EOF
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./fantasma
+

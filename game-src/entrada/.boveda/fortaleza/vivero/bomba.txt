@@ -1,0 +1,5 @@
+¡TIC, TAC, TIC, TAC!
+Una bomba de esporas explosivas palpita entre la maleza muerta del vivero.
+¡Desactívala borrándola con:
+
+rm bomba.txt

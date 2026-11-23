@@ -1,0 +1,445 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+gameover () {
+    cat << EOF > cadaver
+Ves el cadáver de un aventurero caído en el suelo de la
+mazmorra. Encuentras los siguientes objetos en el cadáver:
+
+${I}
+
+EOF
+    curr=`basename $PWD`
+    while [ "$curr" != "entrada" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=`basename $PWD`
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+roll() {
+    printf "Introduce un número:  "
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    A=`echo $ALPHA | cut -b 1-2`
+    O=`echo $OMEGA | cut -b 1-2`
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=`echo $MONSTER | cut -b 1-2`
+    NUM=`echo $NUM | cut -b 1-2`
+    echo "El monstruo ha sacado " $MONSTER
+    echo "Tú has sacado " $NUM
+    resolve
+}
+
+resolve() {
+    if ! grep --quiet --only-matching 'espada' <<< $I; then
+        cat << EOF
+¡No tienes una espada!
+
+Tus ataques serán menos efectivos.
+
+EOF
+        let NUM=NUM-10
+    fi
+    if [[ $MONSTER -eq $NUM ]]; then
+        cat << EOF
+Ambos bloqueáis el ataque del otro. Tira de nuevo...
+
+EOF
+	roll
+    fi
+    
+    if [[ $MONSTER -lt $NUM ]]; then
+        cat << EOF
+¡Un golpe! ¡Un golpe certero! Has abatido a la bestia.
+
+EOF
+        cat << EOF > tesoro
+#!/bin/bash
+if ! grep --quiet --only-matching corona <<< \$I; then
+    cat << eof
+¡Has encontrado una **corona**! Añádela a tu inventario:
+
+export I=corona,\\\$I
+
+eof
+
+else
+    echo "Este tesoro ya ha sido recogido."
+fi 
+
+EOF
+        chmod +x tesoro
+        mv monstruo despojos
+    else
+        cat << EOF
+
+Tu ataque rebota contra la piel correosa del monstruo.
+Recibes 5 puntos de daño. Réstalos de tu HP.
+
+let HP=HP-5
+
+EOF
+        let HP=HP-5
+        export HP
+        if [ "$HP" -le 0 ]; then
+            cat << EOF
+Has sido abatido por el monstruo.
+
+¡FIN DEL JUEGO!
+
+EOF
+            gameover
+            exit 1
+        fi
+	roll
+    fi
+}
+
+if [ "$0" = "./despojos" ]; then
+    cat << EOF
+Encuentras los despojos de una bestia inmunda. No hay nada de interés
+entre sus restos.
+
+EOF
+    exit 0
+fi
+
+cat << EOF
+Una enorme bestia de tres patas, con las fauces llenas de colmillos,
+una cola espinosa y 8 brazos, avanza pesadamente hacia ti.
+
+Si tienes una espada, puedes atacar. De lo contrario, deberías
+huir.
+
+EOF
+printf "¿Quieres atacar? s/n  "
+read RESP
+
+if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ];then
+    roll
+else
+    cat << EOF
+Sabiamente das media vuelta y huyes. Haz cd rápidamente al
+directorio anterior.
+
+EOF
+fi
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+
+#
+# ¡Vaya, eso no ha funcionado!

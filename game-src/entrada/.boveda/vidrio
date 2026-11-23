@@ -1,0 +1,363 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+
+ITEM=cristal
+
+if ! [ -f .bless ] ; then
+    printf "¿Tienes un cristal de hielo? s/n  "
+    read RESP
+
+    if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+        if grep --quiet --only-matching "$ITEM" <<< "$I" ; then
+            cat << EOF
+Colocas el cristal de hielo entre los fragmentos de vidrio. La
+espada en tus manos se vuelve fría. Sientes el poder de
+1000 ventiscas recorriéndola.
+
+No olvides quitar el cristal de tu inventario. Prueba
+el siguiente comando:
+
+export I=\$(sed 's/$ITEM,//' <<< \$I)
+EOF
+            touch .bless
+            exit 0
+        else
+            cat << EOF
+Buscas en tu inventario pero no encuentras nada que se parezca
+a un cristal.
+
+EOF
+        fi
+    fi
+    cat << EOF
+Sientes que los fragmentos de vidrio están buscando algo.
+Sea lo que sea, no puedes proporcionárselo ahora.
+
+Camina con cuidado.
+
+EOF
+else
+    cat << EOF
+Ya colocaste el cristal de hielo entre los fragmentos de vidrio.
+
+EOF
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./vidrio
+

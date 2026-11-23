@@ -1,0 +1,9 @@
+La escalera se eleva más allá de la vista.
+El resplandor rojo de la grieta se desvanece tras de ti,
+y no hay más que oscuridad mientras
+asciendes en silencio.
+
+En uno de los escalones encuentras un botín (`loot_4.txt`).
+Muévelo a la carpeta `entrada` usando el comando `mv`:
+
+mv loot_4.txt ../..

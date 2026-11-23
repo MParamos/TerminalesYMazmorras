@@ -1,0 +1,2 @@
+Botín #1: Un cofre pesado lleno de lingotes de plata y armas antiguas de la armería.
+Muévelo a la carpeta entrada ejecutando: mv loot_1.txt ../..

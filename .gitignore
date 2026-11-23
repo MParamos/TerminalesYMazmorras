@@ -1,0 +1,29 @@
+# Artefactos compilados y binarios pesados (no versionar en Git)
+dist/
+alpine/build/
+web/assets/v86/
+web/dist/
+node_modules/
+
+# Imágenes, snapshots y binarios emulados
+*.bin
+*.bin.gz
+*.bin.zst
+*.img
+*.iso
+*.wasm
+*.zst
+*.gz
+*.tar
+rootfs*
+vmlinuz*
+initramfs*
+initrd*
+seabios.bin
+vgabios.bin
+
+# Entorno y logs
+.env
+*.log
+.DS_Store
+Thumbs.db

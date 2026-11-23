@@ -1,0 +1,29 @@
+
+# Puedes interactuar con los objetos de la habitación (terminan con un *)
+# ejecutándolos como un comando (un script de shell).
+#
+# Por ejemplo, para recoger el tesoro:
+#
+# ./tesoro
+# 
+# El . (punto) significa *no te muevas*, y el nombre del 
+# script hace que el código se ejecute. Esto se conoce como una 
+# ruta relativa, y el . significa la habitación actual
+# (directorio).
+# 
+# Puede que hayas dejado un tesoro en la habitación anterior.
+# Vuelve a un directorio anterior con dos puntos,
+# lo que significa *dar un paso atrás*.
+#
+# EJEMPLO:
+#
+# cd ..
+#
+# Además, en esta armería has encontrado un botín (`loot_1.txt`).
+# Para ponerlo a salvo, debes moverlo a la carpeta `entrada` usando
+# el comando `mv` (mover):
+#
+# mv loot_1.txt ../..
+#
+# (Recuerda: `..` sube un nivel hasta `sotano`, y `../..` sube dos
+# niveles hasta `entrada`).

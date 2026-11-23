@@ -1,0 +1,2 @@
+Botín #4: Un fragmento de meteorito estelar hallado en la aguja de la grieta.
+Muévelo a la carpeta entrada ejecutando: mv loot_4.txt ../..

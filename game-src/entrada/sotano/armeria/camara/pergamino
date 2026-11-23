@@ -1,0 +1,23 @@
+
+# Parece que has llegado al final de este pasillo.
+# 
+# Da media vuelta y prueba otro camino.
+#
+# Recuerda, para retroceder un directorio, escribes:
+#
+# cd ..
+#
+# Si estás dibujando un mapa de tu progreso,
+# siempre puedes obtener el nombre de tu directorio
+# de trabajo con este comando:
+# 
+# pwd
+#
+# En el muro de esta cámara hay una inscripción grabada en el archivo
+# `mensaje_pared.txt`. Como está tallada en la pared, no debes moverla,
+# sino copiarla a la carpeta `entrada` usando el comando `cp` (copiar):
+#
+# cp mensaje_pared.txt ../../..
+#
+# (Como estás a 3 niveles de profundidad respecto a `entrada`,
+# `../../..` hace referencia a la carpeta `entrada`).

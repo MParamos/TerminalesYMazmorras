@@ -1,0 +1,4 @@
+Inscripción de la Cámara de los Espíritus:
+"Quien domine las rutas relativas y los comandos de la terminal POSIX
+logrará escapar de las catacumbas con vida y vencer al caos reptante."
+(Copia este archivo a la carpeta entrada con: cp mensaje_pared.txt ../../..)

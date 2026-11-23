@@ -1,0 +1,5 @@
+¡TIC, TAC, TIC, TAC!
+Una bomba del caos palpita en medio de la arena de Nyarlathotep.
+¡Destrúyela con:
+
+rm bomba.txt

@@ -1,0 +1,35 @@
+Este es el cuaderno de Thraal, Artífice del Reino de
+Nor. He estado estudiando las máquinas que yacen en este
+Satélite. Tengo una forma de combinar las partes para formar un
+gólem, un *robot*, usando el mismo encantamiento que utilizo para
+ver letreros y pergaminos en mi mundo natal (`cat`). He descubierto
+que para dar vida al robot debo pronunciar el
+siguiente hechizo:
+
+    chmod +x robot
+
+He etiquetado las cuatro partes como alpha, beta, gamma, delta,
+pero ese no es el orden en el que debo combinarlas. Debo
+pasar las partes combinadas a otro hechizo que
+documentaré a continuación. El primer encantamiento que probé fue así:
+
+    cat alpha beta gamma delta | base64 -d > robot
+
+...pero eso produjo el siguiente error:
+
+    base64: entrada inválida
+
+He notado que no todos los órdenes producen el mismo error,
+pero el robot resultante sigue sin funcionar. Descubrí otro
+encantamiento que me dirá si el robot está ensamblado correctamente:
+
+    sha256sum -c sha256sums
+
+Intentaré cada combinación y documentaré la que
+tenga éxito.
+
+    alpha beta delta gamma 
+    alpha delta bet
+
+Parece haber sangre seca en el cuaderno, y el
+resto de las páginas están en blanco.

@@ -1,0 +1,71 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, cpSync, rmSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+
+const PROJECT_ROOT = resolve(import.meta.dir, "../..");
+const GAME_ENTRADA_DIR = join(PROJECT_ROOT, "game-src/entrada");
+
+function collectFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFiles(fullPath));
+    } else if (entry.isFile()) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
+describe("Fase 0: Auditoría estática de game-src", () => {
+  const allFiles = collectFiles(GAME_ENTRADA_DIR);
+  const executables = allFiles.filter((filePath) => (statSync(filePath).mode & 0o111) !== 0);
+
+  test("contiene todos los scripts ejecutables esperados con permiso +x", () => {
+    expect(executables.length).toBeGreaterThanOrEqual(24);
+  });
+
+  test("ningún archivo en game-src/ invoca perl", () => {
+    const filesWithPerl = allFiles.filter((filePath) => {
+      const content = readFileSync(filePath, "utf8");
+      return /\bperl\b/.test(content);
+    });
+    expect(filesWithPerl).toEqual([]);
+  });
+
+  test("estatua usa sed -i en lugar de perl", () => {
+    const estatuaPath = join(GAME_ENTRADA_DIR, "sotano/armeria/camara/estatua");
+    const content = readFileSync(estatuaPath, "utf8");
+    expect(content).toContain("sed -i 's/monedas/diamantes/g' ./tesoro");
+    expect(content).not.toContain("perl");
+  });
+
+  test("todos los scripts ejecutables pasan bash -n sin errores de sintaxis", () => {
+    for (const scriptPath of executables) {
+      const result = spawnSync("bash", ["-n", scriptPath], { encoding: "utf8" });
+      expect(result.status, `Error de sintaxis en ${scriptPath}: ${result.stderr}`).toBe(0);
+    }
+  });
+
+  test("el puzle de .satelite se ensambla correctamente y pasa sha256sum -c", () => {
+    const tempDir = mkdtempSync(join(tmpdir(), "bashcrawl-satelite-"));
+    try {
+      const srcSatelite = join(GAME_ENTRADA_DIR, ".grieta/aguja/entresuelo/.ascensor/.satelite");
+      cpSync(srcSatelite, tempDir, { recursive: true });
+
+      const buildRobot = spawnSync(
+        "bash",
+        ["-c", "cat delta beta alpha gamma | base64 -d > robot && sha256sum -c sha256sums && bash -n robot"],
+        { cwd: tempDir, encoding: "utf8" },
+      );
+
+      expect(buildRobot.status, buildRobot.stderr).toBe(0);
+      expect(buildRobot.stdout).toContain("robot:");
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+});

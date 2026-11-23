@@ -1,0 +1,371 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+cat << EOF
+Una caja de metal descansa sobre el suelo. Parece estar
+iluminada desde el interior. Hay una pequeña ventana en la caja.
+La pantalla es negra, pero tiene una escritura luminiscente.
+
+EOF
+printf "¿Quieres leer lo que está escrito? s/n  "
+read RESP
+
+if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+    cat << EOF
+
+.--------------------------------,
+|      Bienvenido a POSIX        |
+|  Introduce tu usuario:         |
+'--------------------------------'
+EOF
+   read RESP
+
+   if [ "$RESP" = "$USER" ]; then
+       cat << EOF > armadura
+#!/bin/bash
+cat << eof
+Bienvenido, ${USER}, a tu sistema POSIX. Has aprendido mucho,
+y ahora posees los conocimientos básicos que necesitas para convertirte
+en un mago verdaderamente poderoso.
+
+Has encontrado una armadura mágica (**armadura**). Añádela a tu inventario:
+
+export I=armadura,\\\$I
+
+eof
+touch .armour
+touch .bless
+
+EOF
+        chmod +x armadura
+        echo "Sientes magia en el aire."
+   fi
+else
+    cat << EOF
+La caja está llena de misterio, y a menudo es mejor no indagar
+demasiado en los acertijos.
+
+EOF
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./caja
+#
+# Si no estás viendo el * después de
+# este nombre de archivo, probablemente
+# estés olvidando usar ls -F
+

@@ -1,0 +1,15 @@
+
+# Has entrado en una habitación asimétrica con fragmentos de vidrio
+# dispuestos por el suelo siguiendo patrones caóticos.
+#
+# Al pasar junto a ellos, cada uno parece girar ligeramente,
+# como si te observaran al caminar.
+#
+# En la pared hay una imagen de dos cálices:
+# uno brilla intensamente,
+# el otro reluce en la oscuridad.
+#
+# En tu incursión por la bóveda, recuerda practicar los hechizos
+# de manipulación de archivos según lo que halles en cada sala:
+# `cp` para copiar, `mv` para llevar botines (`loot_X.txt`) a `entrada`,
+# `rm` para destruir bombas (`bomba.txt`) y `cat >` en la sala más profunda.

@@ -1,0 +1,427 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+
+gameover () {
+    cat << EOF > cadaver
+Ves el cadáver de un aventurero caído en el suelo de la
+mazmorra. Encuentras los siguientes objetos en el cadáver:
+
+${I}
+
+EOF
+    curr=`basename $PWD`
+    while [ "$curr" != "entrada" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=`basename $PWD`
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+penguin_bite () {
+    cat << EOF
+El pingüino mordisquea tu Bolsa de Contención, esperando encontrar un
+bocado. Al no hallar nada, te da un pellizco en la mano causando 1
+punto de daño. (let "HP=HP-1"). Puedes evitar este daño
+si tienes una espada y deseas atacar al pingüino.
+
+EOF
+printf "¿Quieres atacar al pingüino? s/n  "
+	read RESP
+	if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+        cat << EOF
+Atacas al pingüino, acabando rápidamente con él de un
+solo tajo. Esto atrae la atención de los demás pingüinos
+de la habitación. Se unen y se abalanzan sobre ti. Luchas
+lo mejor que puedes.
+
+EOF
+        let HP=HP-5
+        export HP
+        if [ "$HP" -le 0 ]; then
+            cat << EOF
+La horda de pingüinos reduce tus puntos de vida a cero. Has
+sido abatido por la multitud.
+
+EOF
+            gameover
+            exit 1
+        else
+            cat << EOF
+Pero una horda de pingüinos no tolera la opresión, y pronto
+te encuentras sellado en un bloque de hielo. Permaneces allí,
+perfectamente conservado durante 128 años. Cuando te descongelas,
+puedes continuar tu aventura.
+
+EOF
+        fi
+	else
+        let HP=HP--
+        export HP
+	    echo "Mantienes la calma y decides no atacar al pingüino."
+	fi
+}
+
+cat << EOF
+Una de las aves finalmente nota tu presencia. Ladea
+la cabeza, como si te hiciera señas para que te acerques.
+
+EOF
+printf "¿Te acercas más? s/n  "
+read RESP
+
+if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+    cat << EOF
+Das un paso adelante y el ave corre hacia ti con el
+pico abierto de par en par.
+
+EOF
+    printf "¿Por casualidad tienes un pescado? s/n  "
+    read RESP
+
+    if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+        if grep --quiet --only-matching pescado <<< $I; then
+            cat << EOF
+
+Lanzas el pescado al pingüino, que lo atrapa en el
+aire y se lo traga de un bocado.
+
+No olvides quitar el pescado de tu inventario. Prueba
+el siguiente comando:
+
+export I=\$(sed "s/pescado//; s/,,/,/" <<< \$I)
+
+EOF
+        else
+            echo "¡No tienes ningún pescado!"
+            echo
+            penguin_bite
+        fi
+   else
+        penguin_bite
+   fi
+else
+    cat << EOF
+Retrocedes con cuidado alejándote del pingüino. Pierde el interés
+en ti y se aleja caminando torpemente.
+
+EOF
+
+fi
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+#
+
+#
+# ¡Vaya, eso no ha funcionado!

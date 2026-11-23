@@ -1,0 +1,32 @@
+
+ .:|   L A   C Á M A R A   D E   |:.
+.:||   N Y A R L A T H O T E P   ||:.
+-----------------------------------
+| /                             \ |
+| |                             | |
+|||                             |||
+|||                             |||
+|||                             |||
+|||                             |||
+|||                             |||
+|||                             |||
+||| __________________________  |||
+|||/''''                   ''''\|||
+-----------------------------------
+
+# Has entrado en una antigua arena,
+# probablemente utilizada para el culto.
+#
+# Y "culto", en este peligroso reino,
+# suele significar un deporte sangriento.
+#
+# Hay un foso abierto (`foso`) en el centro
+# de la arena.
+# 
+# Si recuerdas cómo invocar una poción (`pocion`),
+# este podría ser un buen momento para hacerlo.
+#
+# ¡CUIDADO! En la entrada de la arena hay una `bomba.txt`.
+# Elimínala antes de bajar al foso usando el comando `rm`:
+#
+# rm bomba.txt

@@ -1,0 +1,365 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+
+if ! [ -L portal ]; then
+    cat << EOF
+Unas runas, el lenguaje de los antiguos místicos que alguna vez gobernaron
+esta tierra, están inscritas en la pared occidental.
+
+EOF
+    printf "¿Quieres leerlas? s/n  "
+    read RESP
+
+    if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
+        cat << EOF
+Recuerdas las lecciones de Caitlyn la Verde, quien te enseñó
+estas letras antiguas.
+
+Las runas son instrucciones sobre cómo invocar un portal que
+te permitirá atravesar una puerta invisible contenida
+en la pared.
+
+En Bash, un enlace simbólico (symlink) es un *atajo* o acceso
+directo a otro archivo o directorio. Crea uno desde esta habitación
+hacia la adyacente:
+
+ln -fs ../../../capilla/patio/aviario/salon portal
+
+EOF
+    else
+        cat << EOF
+Decides que probablemente sea mejor dejar las inscripciones
+mágicas tal como están.
+
+EOF
+    fi
+else
+    cat << EOF
+El portal invocado sigue ahí, abierto de par en par como lo ha estado
+desde su primera aparición.
+
+Puedes atravesarlo como cualquier otra puerta:
+
+cd portal
+
+EOF
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./hechizo
+

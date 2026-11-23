@@ -1,0 +1,28 @@
+
+Entras en una habitación que ha sido congelada mágicamente.
+
+La nieve y la escarcha cubren el suelo; en el rincón más alejado
+hay un estanque helado que quizás conduzca a un lago subterráneo
+o al exterior.
+
+Unas cuantas aves pequeñas blancas y negras caminan torpemente por
+la habitación, sin prestarte atención.
+
+Entre la escarcha encuentras otro botín (`loot_2.txt`).
+Muévelo a la carpeta `entrada` usando el comando `mv`:
+
+mv loot_2.txt ../../..
+
+(Recuerda que estás a tres niveles de `entrada`: `..` es `patio`,
+`../..` es `capilla` y `../../..` es `entrada`).
+
+Consejo:
+Puedes hacer que tu shell autocomplete los nombres de archivos y
+directorios pulsando la tecla Tab después de escribir las primeras
+letras.
+
+Cuando avances a la siguiente habitación, prueba a escribir
+
+cd s
+
+y luego pulsa TAB (para autocompletar `salon/`).

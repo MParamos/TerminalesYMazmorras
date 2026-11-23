@@ -1,0 +1,414 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+
+floors=666
+countdown () {
+	var=${floors}
+	len=${#var} 
+	echo -n $var
+    let m=var-1
+	for t in `seq ${m} -1 1`
+	do
+		sleep 0.1
+		for i in `seq ${len} -1 1`
+		do
+			echo -ne '\b'
+		done
+		if [ $len -gt ${#t} ]
+		then
+            let l=len-1
+			for n in `seq ${l} -1 ${#t}`
+			do
+				echo -n '0'
+			done
+		fi
+		echo -n $t
+	done
+}
+
+
+countup () {
+	var=${floors}
+	for t in `seq 1 ${var}`
+	do
+		sleep 0.1
+        len=${#t}
+		for i in `seq 1 ${#var}`
+		do
+			echo -ne '\b'
+		done
+        if [ ${len} -lt ${#var} ]; then
+            let n=${#var}-len
+            for j in `seq 1 ${n}`
+            do
+                echo -ne '0'
+            done
+        fi
+        echo -n $t
+	done
+}
+
+if grep --quiet UP .direction; then
+    cat << EOF
+Oyes un ligero zumbido y sientes una pesadez en los
+pies, con una vaga e inquietante sensación de movimiento.
+
+Una pantalla mágica muestra:
+
+EOF
+    countup
+    cat << EOF
+
+Las puertas se abren deslizándose, sin nada más que oscuridad más allá (puerta).
+
+EOF
+    echo "DOWN" > .direction
+    ln -sf .satelite puerta && \
+        sleep 10 && \
+        echo "Las puertas se cierran deslizándose." && \
+        rm puerta &> /dev/null && \
+    echo "DOWN" > .direction &
+    echo
+else
+    cat << EOF
+Oyes un ligero zumbido y sientes una ligereza en los
+pies, con una vaga e inquietante sensación de movimiento.
+
+Una pantalla mágica muestra:
+
+EOF
+    countdown
+    echo
+    echo
+    echo "UP" > .direction &
+    cat << EOF
+Las puertas se abren deslizándose, sin nada más que oscuridad más allá (puerta).
+
+EOF
+    sleep 10 && \
+        ln -sf .. puerta && \
+        echo "Las puertas se cierran deslizándose." && \
+        rm puerta &> /dev/null &
+    echo
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Recuerda, cuando los archivos terminan en un * 
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./pantalla
+#
+# Si no estás viendo el * después de
+# este nombre de archivo, probablemente
+# estés olvidando usar ls -F 

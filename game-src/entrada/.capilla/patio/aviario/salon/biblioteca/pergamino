@@ -1,0 +1,19 @@
+#
+# Estás en una pequeña biblioteca. Hay
+# estanterías a todos los lados de la habitación, 
+# que contienen muchos libros y curiosidades.  
+# Ante ti, hay una mesa pequeña 
+# con un libro muy grande abierto sobre ella.
+#
+# ¡ENHORABUENA! Has llegado a la habitación más profunda de esta
+# rama de las catacumbas (5 niveles por debajo de `entrada`).
+#
+# Deja constancia de que estuviste aquí utilizando el comando `cat >`
+# para crear un archivo con tu nombre y apellidos:
+#
+# cat > "Nombre Apellidos estuvo aquí"
+#
+# (Sustituye "Nombre Apellidos" por tu nombre y apellidos reales).
+# Tras pulsar INTRO, escribe una línea con tu firma o mensaje,
+# vuelve a pulsar INTRO y finalmente pulsa Ctrl+D para guardar.
+#

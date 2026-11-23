@@ -1,0 +1,2 @@
+Botín #3: Una arqueta real con joyas de oro de la antigua fortaleza.
+Muévelo a la carpeta entrada ejecutando: mv loot_3.txt ../..

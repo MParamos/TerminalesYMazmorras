@@ -1,0 +1,16 @@
+
+Está completamente oscuro en estas catacumbas.
+Tienes un hechizo mágico que enumera todos los elementos de una habitación.
+
+Para ver en la oscuridad, escribe:     ls
+Para moverte por ahí, escribe:         cd <directorio>
+
+Intenta mirar alrededor de esta habitación.
+Luego muévete a una de las siguientes habitaciones.
+
+EJEMPLO:
+
+$ ls 
+$ cd sotano
+
+¡Recuerda lanzar ``ls`` cuando entres en la siguiente habitación!

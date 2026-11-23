@@ -1,0 +1,23 @@
+
+# Hay un fino cáliz de oro en el centro de un
+# triángulo rúnico en el suelo.
+# Intentas coger el cáliz, pero tu mano
+# lo atraviesa como si fuera ilusorio.
+#
+# Observas un orbe brillante, etiquetado como orbe1, en una
+# esquina del triángulo. Los otros vértices del 
+# triángulo están etiquetados como orbe2 y orbe3, pero los orbes 
+# fueron robados hace mucho tiempo por saqueadores de tumbas.
+#
+# Quizás añadir más orbes liberaría la forma 
+# material del cáliz.
+# 
+# Recuerdas un hechizo que tu maestra de magia,
+# Caitlin la Verde, te enseñó hace mucho tiempo:
+# un hechizo para copiar y nombrar objetos (`cp`)...
+#
+# Además, junto a las columnas de la fortaleza hay un tercer botín
+# (`loot_3.txt`). Muévelo a la carpeta `entrada` con el comando `mv`:
+#
+# mv loot_3.txt ../..
+#

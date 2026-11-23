@@ -1,0 +1,576 @@
+#!/bin/bash
+#
+# Si estás leyendo esto, te has salido de los límites
+# y estás leyendo el código que mueve el juego.
+#
+#                    ¡Felicidades!
+#
+# Aprender Linux se basa en la curiosidad, así que lee este código
+# y mira a ver si puedes descubrir qué hace.
+#
+# Sin embargo, cuando estés listo para seguir jugando, cíñete a
+# los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
+# Estaremos encantados de darte pistas.
+#
+
+random_page () {
+
+    # Por cada hechizo añadido, incrementa total_spells en uno (1)
+    total_spells=6
+    curr_spell=$(( ${RANDOM} % ${total_spells} ))
+
+    case ${curr_spell} in
+        0)
+            cat << EOF
+
+¡Ve el mundo en color!
+
+Si tienes una terminal moderna en color, ¡puedes ver la
+salida del comando ls en color! Seguirá siendo un comando
+válido aunque no tengas una terminal en color, simplemente
+no verás los colores. Prueba esto:
+
+alias ls='ls -F --color=auto'
+
+Ahora, cuando ejecutes el comando "ls" por sí solo, las habitaciones
+(directorios), los pergaminos (archivos de texto) y los encuentros
+(archivos ejecutables) tendrán cada uno colores diferentes.
+¡Dependiendo de la variable \$LS_COLORS, muchos otros archivos
+también tendrán colores distintos!
+
+Puedes leer más sobre los colores consultando el manual de
+"dircolors". Para leer más, escribe este hechizo:
+
+man dircolors
+
+En el manual, puedes escribir 'q' (sin comillas) para
+salir de la página del manual.
+
+EOF
+        ;;
+        1)
+            cat << EOF
+
+¡Lleva un registro de dónde has estado!
+
+En lugar de usar "cd <habitacion>" y "cd .." para 
+navegar por las catacumbas, puedes llevar la cuenta de las
+habitaciones en las que has estado usando "pushd" y "popd". 
+"pushd", como su nombre indica, apila (push) el directorio que
+le pasas como argumento en la pila de habitaciones (directorios).
+Úsalo así:
+
+pushd <habitacion>
+
+Los paréntesis angulares significan que especifiques la habitación (directorio),
+no escribas los paréntesis angulares. Para ver tu pila
+actual, escribe el siguiente comando:
+
+dirs
+
+Esto imprimirá la lista de directorios en la pila. 
+Esta estructura de datos se conoce como pila (stack), porque solo
+añades o quitas elementos de la cima de la pila; también se
+conoce como estructura LIFO (Last In, First Out / Último en entrar, primero en salir).
+Para quitar la habitación superior de la pila y cambiar al nuevo
+directorio que queda en la cima, usa "popd", así:
+
+popd
+
+Aquí tienes un ejemplo. Estás en una habitación (directorio) llamada 
+~/bashcrawl/entrada/campo/, con las siguientes otras habitaciones:
+
+cementerio/ calabozo/ mazmorra/
+
+Para cambiar de directorio al cementerio y colocarlo en la pila
+de directorios, usa esto:
+
+pushd cementerio
+
+Ahora, la pila de directorios (salida del comando "dirs"),
+muestra esto:
+
+~/bashcrawl/entrada/campo/cementerio ~/bashcrawl/entrada/campo
+
+...y tu directorio actual (guardado en la variable \$PWD) es
+el cementerio. Para volver al campo, ejecuta "popd". La pila
+volverá a ~/bashcrawl/entrada/campo, y tu directorio actual
+será ese directorio. Puedes combinar "pushd" con "cd",
+y solo los directorios que añadas con "pushd" estarán en la
+pila. Esto es muy útil para regresar rápidamente a otro directorio
+después de explorar el resto de la mazmorra.
+
+¡Buena suerte!
+
+EOF
+        ;;
+    2)
+        [ -f ../monstruo ] && monster="monstruo" || monster="despojos"
+        cat << EOF
+
+¡Traza el mapa de toda la mazmorra!
+
+Puedes ver el diseño de toda la mazmorra usando el
+comando "tree". Puede que necesites instalarlo como un paquete
+separado; consulta el gestor de paquetes de tu sistema operativo para
+más detalles. Si estás leyendo esto desde la biblioteca, la ruta
+relativa de tu directorio actual debería ser:
+
+entrada/capilla/patio/aviario/salon/biblioteca
+
+Si ejecutas el siguiente comando desde la biblioteca:
+
+tree -F ..
+
+Deberías ver esto:
+
+..
+├── biblioteca/
+│   ├── pergamino
+│   └── tomo*
+└── ${monster}*
+
+El comando "tree" acepta muchas de las mismas opciones que el
+comando "ls", incluyendo colores y visualización de archivos ocultos.
+¡Vuelve a la entrada (`entrada`) y pruébalo!
+
+EOF
+        ;;
+    3)
+        cat << EOF
+
+¡Usa el modo emacs para navegar por la línea de comandos (CLI)!
+
+Por defecto, en Bash, el modo emacs está habilitado. Si no lo
+está, puedes ejecutar esto en tu shell:
+
+set -o emacs
+
+Esto te permite mover el cursor en la terminal más rápido que
+usando solo las teclas de flecha. Se pueden usar combinaciones
+de teclas específicas, como estas:
+
+- Ctrl-a:  mueve el cursor al principio de la línea
+- Ctrl-e:  mueve el cursor al final de la línea
+- Meta-b:  (o Alt-b), retrocede una palabra
+- Meta-f:  (o Alt-f), avanza una palabra
+- Ctrl-u:  corta desde el cursor hasta el principio de la línea
+- Ctrl-k:  corta desde el cursor hasta el final de la línea
+- Ctrl-w:  corta la palabra anterior
+- Ctrl-y:  pega lo que acabas de cortar con Ctrl-u, Ctrl-k o
+           Ctrl-w
+- Ctrl-_:  deshace el último corte (puede no funcionar en todas las terminales)
+
+¡Ahora puedes navegar por la terminal como un profesional!
+
+EOF
+        ;;
+    4)
+        cat << EOF
+
+¡Usa el multiplexor de terminal tmux!
+
+tmux es un multiplexor de terminal que permite al usuario
+gestionar sesiones, ventanas y paneles dentro de la terminal.
+La mayor razón para usar un multiplexor de terminal es que
+mantiene persistentes las consolas en cada uno de sus paneles, lo que
+significa que puedes desconectarte (detach) y volver a conectarte (attach)
+a paneles, ventanas y sesiones de tmux sin perder tu trabajo ni dónde estabas.
+
+Puedes iniciar tmux usando el siguiente comando:
+
+tmux new-session -s <nombre_sesion>
+
+Donde <nombre_sesion> puede ser reemplazado por el nombre que
+quieras darle a la sesión.
+
+Para interactuar con tmux dentro de un panel, pulsas la tecla
+prefijo, que por defecto es Ctrl-b, seguida de otra tecla:
+
+- Ctrl-b, luego % : divide el panel verticalmente
+- Ctrl-b, luego " : divide el panel horizontalmente
+- Ctrl-b, luego d : desconecta (Detach) de la sesión actual
+
+Para volver a conectarte más tarde a la sesión:
+
+tmux attach -t <nombre_sesion>
+
+Consulta el manual de tmux para más detalles:
+
+man tmux
+
+EOF
+        ;;
+    5)
+        cat << EOF
+
+¡Aprende expansión de llaves simple y bucles for!
+
+Supongamos que tienes varios archivos llamados así:
+
+archivo00
+archivo01
+archivo02
+archivo03
+...
+archivo97
+archivo98
+archivo99
+
+En lugar de ejecutar comandos manualmente 100 veces para 100 archivos,
+en Bash puedes usar una expansión de llaves:
+
+gzip archivo{00..99}
+
+También puedes poner esto dentro de un bucle for, así:
+
+for i in {00..99}; do
+    gzip archivo\${i}
+done
+
+O bien otro bucle usando comodines:
+
+for file in archivo*; do
+    gzip \${file}
+done
+
+Todos los comandos anteriores logran el mismo resultado: cada archivo
+será comprimido con gzip individualmente.
+
+EOF
+        ;;
+    esac
+}
+
+cat << EOF
+
+Ves un gran tomo sobre la mesa, abierto
+por una página hacia la mitad del libro.
+
+EOF
+
+printf "¿Lo lees? s/n  "
+read RESP
+
+if [ "${RESP}" = "s" -o "${RESP}" = "S" -o "${RESP}" = "y" -o "${RESP}" = "Y" ]; then
+    cat << EOF
+
+El tomo parece ser un libro de hechizos. Aquí está el
+primer hechizo:
+
+EOF
+
+    while [ "${RESP}" = 's' -o "${RESP}" = 'S' -o "${RESP}" = 'y' -o "${RESP}" = 'Y' ]; do
+        random_page
+    
+        printf "¿Quieres leer otro hechizo? s/n  "
+        read RESP
+    done 
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Mmm, eso no ha funcionado.
+# Recuerda, cuando los archivos terminan en un *
+# significa que son aplicaciones.
+# Prueba esto:
+#
+# ./tomo
+

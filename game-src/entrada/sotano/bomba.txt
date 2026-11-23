@@ -1,0 +1,5 @@
+¡TIC, TAC, TIC, TAC!
+Una bomba mágica dejada por antiguos saqueadores está a punto de estallar en el sótano.
+¡Desactívala eliminando este archivo inmediatamente con el comando:
+
+rm bomba.txt

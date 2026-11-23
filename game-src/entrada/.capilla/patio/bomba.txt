@@ -1,0 +1,5 @@
+¡TIC, TAC, TIC, TAC!
+Una bomba arcana oculta junto a la fuente del patio está a punto de explotar.
+¡Elimínala ahora mismo con:
+
+rm bomba.txt

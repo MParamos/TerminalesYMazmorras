@@ -1,0 +1,29 @@
+
+# Las ilusiones son fuertes aquí.
+# Es difícil distinguir qué es una puerta y qué es un objeto.
+#
+# El hechizo mágico que usas para mirar puede ser mejorado.
+#
+# A partir de ahora, lanza tu hechizo así:
+# 
+# ls -F
+# 
+# Los directorios (las habitaciones de estas catacumbas) terminan con un símbolo /.
+# 
+# Los encuentros (programas) terminan con un símbolo *.
+#
+# Puedes evitar tener que escribir `ls -F` cada vez ejecutando lo
+# siguiente:
+#
+# alias ls='ls -F'
+#
+# Esto se conoce como un alias de consola o de comando. Con este alias,
+# escribir simplemente ls por sí solo ejecutará ls -F. ¡Pruébalo!
+#
+# ¡CUIDADO! En el suelo de este sótano hay un artefacto explosivo
+# llamado `bomba.txt` (y encontrarás otros similares en varias salas).
+# Puedes inspeccionarlo con `cat bomba.txt`, pero debes desactivarlo
+# eliminándolo con el comando `rm` (borrar archivo):
+#
+# rm bomba.txt
+#

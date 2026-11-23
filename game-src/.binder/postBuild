@@ -1,0 +1,15 @@
+#!/bin/bash
+
+if [ $USER != "jovyan" ]; then
+    echo Este script es para la configuración de sesiones de mybinder.org
+    echo No debe utilizarse en otros casos
+    exit 0
+fi
+
+cat >> ~/.bashrc << EOF
+export PS1="\[\033[01;34m\]\w\[\033[00m\]\$ "
+cd entrada
+cat ../.binder/welcome_message
+EOF
+
+exec "$@"

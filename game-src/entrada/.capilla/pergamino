@@ -1,0 +1,19 @@
+
+# Hay una inscripción en la pared.
+# 
+# Está escrita en la lengua común de estas tierras.
+# 
+# Parece estar inscrita con sangre:
+#
+#      D A   M E D I A   V U E L T A
+#
+# Hablando de volver atrás:
+#
+# Puedes reutilizar comandos anteriores pulsando las
+# flechas ARRIBA y ABAJO para desplazarte por tu historial.
+# ¡Pruébalo!
+#
+# Recuerda también examinar la sala con `ls -F`, interactuar con
+# el `./altar` y explorar el `patio`. Si encuentras bombas (`bomba.txt`)
+# en las salas siguientes, bórralas con `rm`; y si hallas botines
+# (`loot_X.txt`), muévelos a `entrada` con `mv`.
