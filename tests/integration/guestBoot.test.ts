@@ -1,0 +1,197 @@
+import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import V86 from "../../web/assets/v86/libv86.mjs";
+
+const PROJECT_ROOT = resolve(import.meta.dir, "../..");
+const V86_DIR = join(PROJECT_ROOT, "web/assets/v86");
+const ALPINE_BUILD_DIR = join(PROJECT_ROOT, "alpine/build");
+
+function toArrayBuffer(path: string): ArrayBuffer {
+  const buf = readFileSync(path);
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+}
+
+describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () => {
+  test(
+    "arranca linux-virt, hace autologin en entrada, soporta UTF-8 en ttyS0 y responde PING/AUDIT/RESTORE en ttyS1",
+    async () => {
+      let tty0Text = "";
+      let tty1Text = "";
+      const tty0Decoder = new TextDecoder("utf-8", { stream: true });
+      const tty1Decoder = new TextDecoder("utf-8", { stream: true });
+
+      const emulator = new V86({
+        wasm_path: join(V86_DIR, "v86.wasm"),
+        memory_size: 128 * 1024 * 1024,
+        vga_memory_size: 8 * 1024 * 1024,
+        bios: { buffer: toArrayBuffer(join(V86_DIR, "seabios.bin")) },
+        vga_bios: { buffer: toArrayBuffer(join(V86_DIR, "vgabios.bin")) },
+        bzimage: { buffer: toArrayBuffer(join(ALPINE_BUILD_DIR, "vmlinuz-virt")) },
+        initrd: { buffer: toArrayBuffer(join(ALPINE_BUILD_DIR, "initramfs.img")) },
+        cmdline: "console=ttyS0 quiet mitigations=off",
+        uart1: true,
+        autostart: true,
+        disable_keyboard: true,
+        disable_mouse: true,
+        disable_speaker: true,
+      });
+
+      const sendTty0 = (text: string) => {
+        emulator.serial_send_bytes(0, new TextEncoder().encode(text));
+      };
+
+      const sendTty1 = (text: string) => {
+        emulator.serial_send_bytes(1, new TextEncoder().encode(text));
+      };
+
+      const waitForTty0After = (offset: number, pattern: RegExp, timeoutMs = 110000): Promise<void> =>
+        new Promise((resolveWait, rejectWait) => {
+          if (pattern.test(tty0Text.slice(offset))) {
+            resolveWait();
+            return;
+          }
+          const deadline = setTimeout(() => {
+            clearInterval(timer);
+            rejectWait(
+              new Error(
+                `Timeout esperando ${pattern} en ttyS0. Salida desde offset:\n${tty0Text.slice(offset).slice(-800)}`,
+              ),
+            );
+          }, timeoutMs);
+          const timer = setInterval(() => {
+            if (pattern.test(tty0Text.slice(offset))) {
+              clearTimeout(deadline);
+              clearInterval(timer);
+              resolveWait();
+            }
+          }, 50);
+        });
+
+      const waitForTty1 = (pattern: RegExp, timeoutMs = 30000): Promise<void> =>
+        new Promise((resolveWait, rejectWait) => {
+          if (pattern.test(tty1Text)) {
+            resolveWait();
+            return;
+          }
+          const deadline = setTimeout(() => {
+            clearInterval(timer);
+            rejectWait(
+              new Error(`Timeout esperando ${pattern} en ttyS1. Últimos 600 chars:\n${tty1Text.slice(-600)}`),
+            );
+          }, timeoutMs);
+          const timer = setInterval(() => {
+            if (pattern.test(tty1Text)) {
+              clearTimeout(deadline);
+              clearInterval(timer);
+              resolveWait();
+            }
+          }, 30);
+        });
+
+      emulator.add_listener("serial0-output-byte", (byte: number) => {
+        tty0Text += tty0Decoder.decode(new Uint8Array([byte]), { stream: true });
+      });
+      emulator.add_listener("serial1-output-byte", (byte: number) => {
+        tty1Text += tty1Decoder.decode(new Uint8Array([byte]), { stream: true });
+      });
+
+      try {
+        // 1. Esperar al prompt automático de aventurero en entrada
+        await waitForTty0After(0, /~\/bashcrawl\/entrada[^]*\$/);
+
+        // Verificar entorno inicial sin contaminar
+        let mark = tty0Text.length;
+        sendTty0("pwd && echo USER=$USER LANG=$LANG\n");
+        await waitForTty0After(mark, /\/home\/aventurero\/bashcrawl\/entrada[\r\n]+USER=aventurero LANG=C\.UTF-8/);
+
+        // 2. Verificar PING -> PONG en ttyS1
+        tty1Text = "";
+        sendTty1("PING\n");
+        await waitForTty1(/PONG\n/);
+        expect(tty0Text).not.toContain("PONG");
+
+        // 3. Cambiar a sotano, establecer inventario/HP y crear firma UTF-8 con ñ y tildes
+        mark = tty0Text.length;
+        sendTty0("export I=espada,amuleto HP=15 && cd sotano\n");
+        await waitForTty0After(mark, /~\/bashcrawl\/entrada\/sotano[^]*\$/);
+
+        mark = tty0Text.length;
+        sendTty0('cat > "Esther Colero estuvo aquí"\n');
+        await waitForTty0After(mark, /cat > "Esther Colero estuvo aquí"[\r\n]+/);
+        sendTty0("España y pingüino mágico en la mazmorra\n");
+        await waitForTty0After(mark, /España y pingüino mágico en la mazmorra[\r\n]+/);
+        sendTty0("\x04"); // Ctrl+D
+        await waitForTty0After(mark, /~\/bashcrawl\/entrada\/sotano[^]*\$/);
+
+        // 4. Ejecutar AUDIT por ttyS1 y validar JSON + treeBase64 + firma
+        tty1Text = "";
+        sendTty1("AUDIT\n");
+        await waitForTty1(/<<<BASHCRAWL_AUDIT_END>>>\n/);
+
+        const startIdx = tty1Text.indexOf("<<<BASHCRAWL_AUDIT_START>>>\n");
+        const endIdx = tty1Text.indexOf("<<<BASHCRAWL_AUDIT_END>>>");
+        expect(startIdx).toBeGreaterThanOrEqual(0);
+        expect(endIdx).toBeGreaterThan(startIdx);
+
+        const jsonRaw = tty1Text
+          .slice(startIdx + "<<<BASHCRAWL_AUDIT_START>>>\n".length, endIdx)
+          .trim();
+        const audit = JSON.parse(jsonRaw);
+        const treeText = Buffer.from(audit.treeBase64, "base64").toString("utf8");
+        expect(audit.signatures.length).toBe(1);
+        const sigPath = Buffer.from(audit.signatures[0].pathBase64, "base64").toString("utf8");
+        const sigContent = Buffer.from(audit.signatures[0].contentBase64, "base64").toString("utf8");
+        expect(sigPath).toBe("sotano/Esther Colero estuvo aquí");
+        expect(sigContent).toContain("España y pingüino mágico en la mazmorra");
+
+        expect(treeText).toContain("Esther Colero estuvo aquí");
+
+        const sessionEnv = Buffer.from(audit.sessionEnvBase64, "base64").toString("utf8");
+        expect(sessionEnv).toContain("SAVED_PWD=/home/aventurero/bashcrawl/entrada/sotano");
+        expect(sessionEnv).toMatch(/I=espada\\?,amuleto/);
+        expect(sessionEnv).toContain("HP=15");
+
+        // 5. Mutar el estado actual (borrar firma y volver a entrada sin inventario) y probar RESTORE por chunks
+        mark = tty0Text.length;
+        sendTty0('rm "Esther Colero estuvo aquí" && cd .. && unset I HP\n');
+        await waitForTty0After(mark, /~\/bashcrawl\/entrada[^]*\$/);
+
+        const tarGzBytes = Buffer.from(audit.checkpointTarGzBase64, "base64");
+        const tarSha256 = createHash("sha256").update(tarGzBytes).digest("hex");
+        const b64Payload = audit.checkpointTarGzBase64 as string;
+        const chunkSize = 512;
+        const totalChunks = Math.ceil(b64Payload.length / chunkSize);
+
+        tty1Text = "";
+        sendTty1(`RESTORE_BEGIN ${totalChunks} ${tarSha256}\n`);
+        await waitForTty1(/RESTORE_READY\n/);
+
+        for (let seq = 0; seq < totalChunks; seq++) {
+          const slice = b64Payload.slice(seq * chunkSize, (seq + 1) * chunkSize);
+          tty1Text = "";
+          sendTty1(`RESTORE_CHUNK ${seq} ${slice}\n`);
+          await waitForTty1(new RegExp(`OK ${seq}\\n`));
+        }
+
+        const tty0BeforeRestore = tty0Text.length;
+        tty1Text = "";
+        sendTty1("RESTORE_COMMIT\n");
+        await waitForTty1(/RESTORE_OK\n/);
+
+        // Esperar al nuevo prompt tras el reinicio de sesión ttyS0 en sotano
+        await waitForTty0After(tty0BeforeRestore, /~\/bashcrawl\/entrada\/sotano[^]*\$/);
+
+        mark = tty0Text.length;
+        sendTty0('echo "CHECK:$PWD|$I|$HP" && cat "Esther Colero estuvo aquí"\n');
+        await waitForTty0After(mark, /CHECK:\/home\/aventurero\/bashcrawl\/entrada\/sotano\|espada,amuleto\|15/);
+        await waitForTty0After(mark, /España y pingüino mágico en la mazmorra/);
+      } finally {
+        await emulator.stop();
+        await emulator.destroy();
+      }
+    },
+    180000,
+  );
+});
