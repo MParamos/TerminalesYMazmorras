@@ -1,0 +1,19 @@
+{
+  "name": "terminales-y-mazmorras",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "workspaces": ["web"],
+  "scripts": {
+    "fetch:v86": "bun run scripts/fetch-v86.ts",
+    "build:guest": "./alpine/build-guest.sh",
+    "build:snapshot": "bun run scripts/generate-snapshot.ts",
+    "build:web": "bun run scripts/build-web.ts",
+    "typecheck": "bun run --cwd web typecheck",
+    "test": "bun test",
+    "test:unit": "bun test tests/unit"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.2"
+  }
+}

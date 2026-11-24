@@ -23,11 +23,13 @@ b64_file() {
     fi
 }
 
-bool_json() {
+bool_var() {
+    local _target="$1"
+    shift
     if "$@"; then
-        printf 'true'
+        printf -v "$_target" 'true'
     else
-        printf 'false'
+        printf -v "$_target" 'false'
     fi
 }
 
@@ -47,18 +49,18 @@ handle_resize() {
 
 handle_audit() {
     local loot1_in loot1_orig loot2_in loot2_orig loot3_in loot3_orig loot4_in loot4_orig
-    loot1_in=$(bool_json test -f "$ENTRADA/loot_1.txt")
-    loot1_orig=$(bool_json test -f "$ENTRADA/sotano/armeria/loot_1.txt")
-    loot2_in=$(bool_json test -f "$ENTRADA/loot_2.txt")
-    loot2_orig=$(bool_json test -f "$ENTRADA/.capilla/patio/aviario/loot_2.txt" -o -f "$ENTRADA/capilla/patio/aviario/loot_2.txt")
-    loot3_in=$(bool_json test -f "$ENTRADA/loot_3.txt")
-    loot3_orig=$(bool_json test -f "$ENTRADA/.boveda/fortaleza/loot_3.txt" -o -f "$ENTRADA/boveda/fortaleza/loot_3.txt")
-    loot4_in=$(bool_json test -f "$ENTRADA/loot_4.txt")
-    loot4_orig=$(bool_json test -f "$ENTRADA/.grieta/aguja/loot_4.txt")
+    bool_var loot1_in test -f "$ENTRADA/loot_1.txt"
+    bool_var loot1_orig test -f "$ENTRADA/sotano/armeria/loot_1.txt"
+    bool_var loot2_in test -f "$ENTRADA/loot_2.txt"
+    bool_var loot2_orig test -f "$ENTRADA/.capilla/patio/aviario/loot_2.txt" -o -f "$ENTRADA/capilla/patio/aviario/loot_2.txt"
+    bool_var loot3_in test -f "$ENTRADA/loot_3.txt"
+    bool_var loot3_orig test -f "$ENTRADA/.boveda/fortaleza/loot_3.txt" -o -f "$ENTRADA/boveda/fortaleza/loot_3.txt"
+    bool_var loot4_in test -f "$ENTRADA/loot_4.txt"
+    bool_var loot4_orig test -f "$ENTRADA/.grieta/aguja/loot_4.txt"
 
     local mural_in mural_orig
-    mural_in=$(bool_json test -f "$ENTRADA/mensaje_pared.txt")
-    mural_orig=$(bool_json test -f "$ENTRADA/sotano/armeria/camara/mensaje_pared.txt")
+    bool_var mural_in test -f "$ENTRADA/mensaje_pared.txt"
+    bool_var mural_orig test -f "$ENTRADA/sotano/armeria/camara/mensaje_pared.txt"
 
     local bombs_json="["
     local first_bomb=1
@@ -84,19 +86,19 @@ handle_audit() {
     sigs_json+="]"
 
     local m_capilla m_boveda m_nota m_pedazos m_despojos m_orbe2 m_orbe3 m_pocion m_tambor_del m_mago m_fin m_armadura m_robot
-    m_capilla=$(bool_json test -d "$ENTRADA/capilla")
-    m_boveda=$(bool_json test -d "$ENTRADA/boveda")
-    m_nota=$(bool_json test -f "$ENTRADA/nota")
-    m_pedazos=$(bool_json test -f "$ENTRADA/sotano/armeria/camara/pedazos")
-    m_despojos=$(bool_json test -f "$ENTRADA/.capilla/patio/aviario/salon/despojos" -o -f "$ENTRADA/capilla/patio/aviario/salon/despojos")
-    m_orbe2=$(bool_json test -e "$ENTRADA/.boveda/fortaleza/orbe2" -o -e "$ENTRADA/boveda/fortaleza/orbe2")
-    m_orbe3=$(bool_json test -e "$ENTRADA/.boveda/fortaleza/orbe3" -o -e "$ENTRADA/boveda/fortaleza/orbe3")
-    m_pocion=$(bool_json test -f "$ENTRADA/.boveda/fortaleza/vivero/pocion" -o -f "$ENTRADA/boveda/fortaleza/vivero/pocion")
-    m_tambor_del=$(bool_json test ! -e "$ENTRADA/.grieta/arena/foso/tambor")
-    m_mago=$(bool_json test -e "$ENTRADA/.grieta/arena/foso/mago-oscuro")
-    m_fin=$(bool_json test -e "$ENTRADA/.grieta/arena/foso/fin")
-    m_armadura=$(bool_json test -e "$ENTRADA/.grieta/armadura")
-    m_robot=$(bool_json test -x "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/robot")
+    bool_var m_capilla test -d "$ENTRADA/capilla"
+    bool_var m_boveda test -d "$ENTRADA/boveda"
+    bool_var m_nota test -f "$ENTRADA/nota"
+    bool_var m_pedazos test -f "$ENTRADA/sotano/armeria/camara/pedazos"
+    bool_var m_despojos test -f "$ENTRADA/.capilla/patio/aviario/salon/despojos" -o -f "$ENTRADA/capilla/patio/aviario/salon/despojos"
+    bool_var m_orbe2 test -e "$ENTRADA/.boveda/fortaleza/orbe2" -o -e "$ENTRADA/boveda/fortaleza/orbe2"
+    bool_var m_orbe3 test -e "$ENTRADA/.boveda/fortaleza/orbe3" -o -e "$ENTRADA/boveda/fortaleza/orbe3"
+    bool_var m_pocion test -f "$ENTRADA/.boveda/fortaleza/vivero/pocion" -o -f "$ENTRADA/boveda/fortaleza/vivero/pocion"
+    bool_var m_tambor_del test ! -e "$ENTRADA/.grieta/arena/foso/tambor"
+    bool_var m_mago test -e "$ENTRADA/.grieta/arena/foso/mago-oscuro"
+    bool_var m_fin test -e "$ENTRADA/.grieta/arena/foso/fin"
+    bool_var m_armadura test -e "$ENTRADA/.grieta/armadura"
+    bool_var m_robot test -x "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/robot"
 
     local tree_b64 hist_b64 env_b64 tar_b64
     tree_b64=$(/usr/bin/tree -n -a -F --charset=ascii "$ENTRADA" 2>/dev/null | /bin/base64 -w 0 || true)
@@ -106,7 +108,7 @@ handle_audit() {
     local tar_targets=("bashcrawl/entrada")
     [ -f "$HISTORY_FILE" ] && tar_targets+=(".bash_history")
     [ -f "$SESSION_ENV" ] && tar_targets+=(".bashcrawl_session.env")
-    tar_b64=$(/bin/tar -czf - -C "$HOME_DIR" "${tar_targets[@]}" 2>/dev/null | /bin/base64 -w 0 || true)
+    tar_b64=$(/bin/tar -cf - -C "$HOME_DIR" "${tar_targets[@]}" 2>/dev/null | /bin/gzip -1 | /bin/base64 -w 0 || true)
 
     printf '<<<BASHCRAWL_AUDIT_START>>>\n' >&3
     printf '{"loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"robotEnsamblado":%s},"treeBase64":"%s","historyBase64":"%s","sessionEnvBase64":"%s","checkpointTarGzBase64":"%s"}\n' \

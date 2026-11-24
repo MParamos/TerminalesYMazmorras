@@ -2,6 +2,7 @@
 dist/
 alpine/build/
 web/assets/v86/
+web/assets/vm/
 web/dist/
 node_modules/
 

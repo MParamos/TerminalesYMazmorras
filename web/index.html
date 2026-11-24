@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terminales y Mazmorras — Miguel Páramos</title>
+  <link rel="stylesheet" href="./assets/xterm.css" />
+  <link rel="stylesheet" href="./assets/main.css" />
+  <script src="./assets/v86/libv86.js" defer></script>
+  <script type="module" src="./assets/app.js"></script>
+</head>
+<body>
+  <div class="video-container" aria-hidden="true">
+    <video id="bg-video" autoplay muted loop playsinline>
+      <source src="/video/fondowebcomprimido.mp4" type="video/mp4" />
+    </video>
+  </div>
+
+  <div class="app-shell">
+    <header id="appHeader"></header>
+
+    <main class="main-stage">
+      <section class="terminal-card" aria-label="Terminal interactiva de Terminales y Mazmorras">
+        <div id="terminalContainer" class="terminal-container"></div>
+      </section>
+    </main>
+
+    <footer id="appFooter"></footer>
+  </div>
+
+  <div id="modalsRoot"></div>
+</body>
+</html>

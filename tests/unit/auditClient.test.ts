@@ -1,0 +1,126 @@
+import { describe, expect, test } from "bun:test";
+import { AuditClient, encodeBytesToBase64, type SerialChannel } from "../../web/src/audit/auditClient";
+
+const enc = new TextEncoder();
+const dec = new TextDecoder("utf-8");
+
+function createMockSerialChannel(onHostLine: (line: string, emitBytes: (text: string) => void) => void): SerialChannel {
+  const listeners = new Set<(b: number) => void>();
+  let rx = "";
+
+  const emitBytes = (text: string) => {
+    const bytes = enc.encode(text);
+    // Emitir byte a byte simulando fragmentación real de UART 16550
+    for (const byte of bytes) {
+      for (const fn of listeners) fn(byte);
+    }
+  };
+
+  return {
+    sendBytes(bytes) {
+      rx += dec.decode(bytes);
+      let nl = rx.indexOf("\n");
+      while (nl !== -1) {
+        const line = rx.slice(0, nl);
+        rx = rx.slice(nl + 1);
+        onHostLine(line, emitBytes);
+        nl = rx.indexOf("\n");
+      }
+    },
+    onOutputByte(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+describe("AuditClient (protocolo ttyS1)", () => {
+  test("ensambla tramas AUDIT byte a byte y decodifica UTF-8 Base64", async () => {
+    const channel = createMockSerialChannel((line, emit) => {
+      if (line === "AUDIT") {
+        const payload = {
+          loot: {
+            loot_1: { inEntrada: true, inOrigin: false },
+            loot_2: { inEntrada: false, inOrigin: true },
+            loot_3: { inEntrada: false, inOrigin: true },
+            loot_4: { inEntrada: false, inOrigin: true },
+          },
+          mural: { inEntrada: false, inOrigin: true },
+          bombsRemainingBase64: [encodeBytesToBase64(enc.encode("sotano/bomba.txt"))],
+          signatures: [
+            {
+              pathBase64: encodeBytesToBase64(enc.encode("biblioteca/Esther Colero estuvo aquí")),
+              contentBase64: encodeBytesToBase64(enc.encode("¡Hola España!")),
+            },
+          ],
+          milestones: {
+            capillaVisible: false,
+            bovedaVisible: false,
+            notaVisible: false,
+            estatuaDestruida: false,
+            monstruoDerrotado: false,
+            orbe2Creado: false,
+            orbe3Creado: false,
+            pocionCopiada: false,
+            tamborEliminado: false,
+            magoOscuro: false,
+            fosoFin: false,
+            armaduraCreada: false,
+            robotEnsamblado: false,
+          },
+          treeBase64: encodeBytesToBase64(enc.encode("entrada/\n")),
+          historyBase64: encodeBytesToBase64(enc.encode("#1700000001\nls -la\n")),
+          sessionEnvBase64: encodeBytesToBase64(enc.encode("SAVED_PWD=/home/aventurero/bashcrawl/entrada\n")),
+          checkpointTarGzBase64: encodeBytesToBase64(new Uint8Array([1, 2, 3])),
+        };
+        emit(`<<<BASHCRAWL_AUDIT_START>>>\n${JSON.stringify(payload)}\n<<<BASHCRAWL_AUDIT_END>>>\n`);
+      }
+    });
+
+    const client = new AuditClient(channel);
+    const report = await client.runAudit(2000);
+
+    expect(report.bombsRemaining).toEqual(["sotano/bomba.txt"]);
+    expect(report.signatures).toEqual([
+      { path: "biblioteca/Esther Colero estuvo aquí", content: "¡Hola España!" },
+    ]);
+    expect(report.historyCommands).toEqual(["ls -la"]);
+    expect(Array.from(report.checkpointTarGzBytes)).toEqual([1, 2, 3]);
+    client.dispose();
+  });
+
+  test("envía chunks RESTORE de 512 bytes esperando OK <seq> y valida commit", async () => {
+    const receivedChunks: number[] = [];
+    let committed = false;
+
+    const channel = createMockSerialChannel((line, emit) => {
+      if (line.startsWith("RESTORE_BEGIN ")) {
+        emit("RESTORE_READY\n");
+      } else if (line.startsWith("RESTORE_CHUNK ")) {
+        const seq = Number(line.split(" ")[1]);
+        receivedChunks.push(seq);
+        emit(`OK ${seq}\n`);
+      } else if (line === "RESTORE_COMMIT") {
+        committed = true;
+        emit("RESTORE_OK\n");
+      }
+    });
+
+    const client = new AuditClient(channel);
+    const sample = new Uint8Array(1200).fill(0x41);
+    const progressValues: number[] = [];
+    await client.restoreCheckpoint(sample, (pct) => progressValues.push(pct), 2000);
+
+    expect(receivedChunks).toEqual([0, 1, 2, 3]);
+    expect(committed).toBe(true);
+    expect(progressValues.at(-1)).toBe(100);
+    client.dispose();
+  });
+
+  test("lanza timeout explícito cuando ttyS1 no responde", async () => {
+    const silentChannel = createMockSerialChannel(() => {});
+    const client = new AuditClient(silentChannel);
+    await expect(client.ping(80)).rejects.toThrow(/Timeout/);
+    client.dispose();
+  });
+});

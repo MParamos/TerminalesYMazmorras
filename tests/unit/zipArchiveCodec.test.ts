@@ -1,0 +1,145 @@
+import { describe, expect, test } from "bun:test";
+import { gunzipSync, gzipSync, unzipSync, zipSync } from "fflate";
+import { buildPosixTar, parsePosixTar } from "../../web/src/domain/posixTar";
+import type { AuditReport } from "../../web/src/domain/types";
+import { buildSaveZip, parseSaveZip } from "../../web/src/domain/zipArchiveCodec";
+
+const enc = new TextEncoder();
+const dec = new TextDecoder("utf-8");
+
+function createSampleAudit(): AuditReport {
+  const tarBytes = buildPosixTar([
+    { name: "bashcrawl/entrada", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: "bashcrawl/entrada/sotano", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    {
+      name: "bashcrawl/entrada/sotano/tesoro",
+      type: "file",
+      mode: 0o755,
+      content: enc.encode("#!/bin/bash\necho oro\n"),
+    },
+    {
+      name: "bashcrawl/entrada/sotano/portal",
+      type: "symlink",
+      mode: 0o777,
+      content: new Uint8Array(0),
+      linkTarget: "../.capilla",
+    },
+    {
+      name: "bashcrawl/entrada/sotano/Lola Mento estuvo aquí",
+      type: "file",
+      mode: 0o644,
+      content: enc.encode("Saludos desde 4º ESO con ñ"),
+    },
+    {
+      name: ".bash_history",
+      type: "file",
+      mode: 0o600,
+      content: enc.encode("#1795470900\ncd sotano\n"),
+    },
+    {
+      name: ".bashcrawl_session.env",
+      type: "file",
+      mode: 0o644,
+      content: enc.encode("SAVED_PWD=/home/aventurero/bashcrawl/entrada/sotano\nI=espada\nHP=15\n"),
+    },
+  ]);
+
+  return {
+    loot: {
+      loot_1: { inEntrada: true, inOrigin: false },
+      loot_2: { inEntrada: false, inOrigin: true },
+      loot_3: { inEntrada: false, inOrigin: true },
+      loot_4: { inEntrada: false, inOrigin: true },
+    },
+    mural: { inEntrada: true, inOrigin: true },
+    bombsRemaining: [".grieta/arena/bomba.txt"],
+    signatures: [{ path: "sotano/Lola Mento estuvo aquí", content: "Saludos desde 4º ESO con ñ" }],
+    milestones: {
+      capillaVisible: true,
+      bovedaVisible: false,
+      notaVisible: true,
+      estatuaDestruida: true,
+      monstruoDerrotado: false,
+      orbe2Creado: false,
+      orbe3Creado: false,
+      pocionCopiada: false,
+      tamborEliminado: false,
+      magoOscuro: false,
+      fosoFin: false,
+      armaduraCreada: false,
+      robotEnsamblado: false,
+    },
+    treeText: "entrada/\n`-- sotano/\n    |-- Lola Mento estuvo aquí\n    `-- tesoro*\n",
+    rawHistoryText: "#1795470900\ncd sotano\n",
+    historyCommands: ["cd sotano"],
+    sessionEnvText: "SAVED_PWD=/home/aventurero/bashcrawl/entrada/sotano\nI=espada\nHP=15\n",
+    checkpointTarGzBytes: gzipSync(tarBytes),
+  };
+}
+
+describe("zipArchiveCodec", () => {
+  test("construye Entrega_Lola_Mento.zip navegable en Windows y restaura +x, symlinks e integridad SHA-256", async () => {
+    const audit = createSampleAudit();
+    const built = await buildSaveZip({
+      student: { firstName: "Lola", lastName: "Mento", group: "4º ESO A" },
+      audit,
+      sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
+      savedAtIso: "2026-11-24T08:30:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "\x1b[32maventurero$\x1b[0m cd sotano\r\n",
+    });
+
+    expect(built.filename).toBe("Entrega_Lola_Mento.zip");
+    expect(built.reportFilename).toBe("Entrega_Lola_Mento.txt");
+
+    // Verificar estructura interna visible desde Windows
+    const unzipped = unzipSync(built.zipBytes);
+    expect(unzipped["Entrega_Lola_Mento.txt"]).toBeDefined();
+    expect(unzipped["partida/estado.json"]).toBeDefined();
+    expect(unzipped["partida/bash_history"]).toBeDefined();
+    expect(unzipped["partida/sesion.env"]).toBeDefined();
+    expect(unzipped["partida/entrada/sotano/tesoro"]).toBeDefined();
+    expect(unzipped["partida/entrada/sotano/Lola Mento estuvo aquí"]).toBeDefined();
+
+    const txtContent = dec.decode(unzipped["Entrega_Lola_Mento.txt"]!);
+    expect(txtContent).toContain("TERMINALES Y MAZMORRAS");
+    expect(txtContent).toContain("Lola Mento");
+    expect(txtContent).toContain("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)");
+    expect(txtContent).toContain("Lola Mento estuvo aquí");
+
+    // Reimportar ZIP y verificar restauración exacta de permisos POSIX y symlinks
+    const parsed = await parseSaveZip(built.zipBytes);
+    expect(parsed.state.student.firstName).toBe("Lola");
+    expect(parsed.state.student.lastName).toBe("Mento");
+
+    const restoredTarEntries = parsePosixTar(gunzipSync(parsed.restoredTarGzBytes));
+    const tesoro = restoredTarEntries.find((e) => e.name === "bashcrawl/entrada/sotano/tesoro")!;
+    expect(tesoro.mode).toBe(0o755);
+
+    const portal = restoredTarEntries.find((e) => e.name === "bashcrawl/entrada/sotano/portal")!;
+    expect(portal.type).toBe("symlink");
+    expect(portal.linkTarget).toBe("../.capilla");
+  });
+
+  test("rechaza un .zip manipulado cuya integridad SHA-256 no coincide", async () => {
+    const audit = createSampleAudit();
+    const built = await buildSaveZip({
+      student: { firstName: "Armando", lastName: "Bronca", group: "4º ESO C" },
+      audit,
+      sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
+      savedAtIso: "2026-11-24T08:15:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "ls\n",
+    });
+
+    const tamperedEntries = unzipSync(built.zipBytes);
+    tamperedEntries["partida/entrada/sotano/tesoro"] = enc.encode("#!/bin/bash\necho manipulado\n");
+    const tamperedZip = zipSync(tamperedEntries);
+
+    await expect(parseSaveZip(tamperedZip)).rejects.toThrow(/integridad SHA-256/);
+  });
+
+  test("rechaza archivos que no son ZIP válidos", async () => {
+    await expect(parseSaveZip(enc.encode("no soy un zip"))).rejects.toThrow(/\.zip válido/);
+  });
+});

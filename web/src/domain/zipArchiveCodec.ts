@@ -1,0 +1,311 @@
+import { gunzipSync, gzipSync, unzipSync, zipSync, type Zippable } from "fflate";
+import { buildPosixTar, parsePosixTar, type TarEntry } from "./posixTar";
+import {
+  buildDeliveryBaseName,
+  formatDeliveryReport,
+  mergeTranscripts,
+} from "./reportFormatter";
+import type {
+  AuditReport,
+  ParsedSaveZip,
+  PosixManifestEntry,
+  SavedGameStateJson,
+  StudentProfile,
+} from "./types";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8");
+
+const ENTRADA_TAR_PREFIX = "bashcrawl/entrada";
+const ZIP_ENTRADA_PREFIX = "partida/entrada";
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256Hex(chunks: readonly Uint8Array[]): Promise<string> {
+  const totalLen = chunks.reduce((acc, c) => acc + c.byteLength, 0);
+  const merged = new Uint8Array(totalLen);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const digest = await crypto.subtle.digest("SHA-256", merged);
+  return toHex(new Uint8Array(digest));
+}
+
+async function computeSaveIntegrityHash(params: {
+  student: StudentProfile;
+  sessionStartedAtIso: string;
+  savedAtIso: string;
+  priorTranscript: string;
+  posixManifest: readonly PosixManifestEntry[];
+  historyBytes: Uint8Array;
+  sessionEnvBytes: Uint8Array;
+  fileContentsByRelPath: ReadonlyMap<string, Uint8Array>;
+}): Promise<string> {
+  const parts: Uint8Array[] = [
+    encoder.encode(
+      JSON.stringify({
+        v: 1,
+        student: params.student,
+        sessionStartedAtIso: params.sessionStartedAtIso,
+        savedAtIso: params.savedAtIso,
+        priorTranscript: params.priorTranscript,
+        posixManifest: params.posixManifest,
+      }),
+    ),
+    encoder.encode("\n--HIST--\n"),
+    params.historyBytes,
+    encoder.encode("\n--ENV--\n"),
+    params.sessionEnvBytes,
+  ];
+
+  const sortedPaths = [...params.fileContentsByRelPath.keys()].sort();
+  for (const relPath of sortedPaths) {
+    parts.push(encoder.encode(`\n--FILE:${relPath}--\n`));
+    parts.push(params.fileContentsByRelPath.get(relPath)!);
+  }
+
+  return sha256Hex(parts);
+}
+
+export interface BuildSaveZipParams {
+  readonly student: StudentProfile;
+  readonly audit: AuditReport;
+  readonly sessionStartedAtIso: string;
+  readonly savedAtIso: string;
+  readonly priorTranscript: string;
+  readonly currentRawTranscript: string;
+}
+
+export interface BuiltSaveZip {
+  readonly filename: string;
+  readonly reportFilename: string;
+  readonly reportText: string;
+  readonly zipBytes: Uint8Array;
+}
+
+/**
+ * Construye `Entrega_Nombre_Apellidos.zip` en memoria RAM del navegador:
+ * - `Entrega_Nombre_Apellidos.txt` en la raíz (informe + árbol final + historial + transcripción)
+ * - `partida/entrada/...` navegable en Windows
+ * - `partida/bash_history`, `partida/sesion.env` y `partida/estado.json` (manifiesto POSIX + SHA-256)
+ */
+export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSaveZip> {
+  const baseName = buildDeliveryBaseName(params.student);
+  const reportFilename = `${baseName}.txt`;
+  const filename = `${baseName}.zip`;
+
+  const mergedTranscript = mergeTranscripts(params.priorTranscript, params.currentRawTranscript);
+  const reportText = formatDeliveryReport({
+    student: params.student,
+    audit: params.audit,
+    sessionStartedAtIso: params.sessionStartedAtIso,
+    savedAtIso: params.savedAtIso,
+    mergedTranscript,
+  });
+
+  const rawTarBytes =
+    params.audit.checkpointTarGzBytes.byteLength > 0
+      ? gunzipSync(params.audit.checkpointTarGzBytes)
+      : new Uint8Array(0);
+  const tarEntries = parsePosixTar(rawTarBytes);
+  const posixManifest: PosixManifestEntry[] = [];
+  const fileContentsByRelPath = new Map<string, Uint8Array>();
+  const zipEntries: Zippable = {};
+
+  let historyBytes: Uint8Array = encoder.encode(params.audit.rawHistoryText);
+  let sessionEnvBytes: Uint8Array = encoder.encode(params.audit.sessionEnvText);
+
+  for (const entry of tarEntries) {
+    if (entry.name === ".bash_history" && entry.type === "file") {
+      historyBytes = entry.content;
+      continue;
+    }
+    if (entry.name === ".bashcrawl_session.env" && entry.type === "file") {
+      sessionEnvBytes = entry.content;
+      continue;
+    }
+    if (entry.name === ENTRADA_TAR_PREFIX) {
+      posixManifest.push({ path: "", type: "dir", mode: entry.mode || 0o755 });
+      continue;
+    }
+    if (!entry.name.startsWith(`${ENTRADA_TAR_PREFIX}/`)) {
+      continue;
+    }
+
+    const relPath = entry.name.slice(ENTRADA_TAR_PREFIX.length + 1);
+    if (!relPath || relPath.includes("..")) continue;
+
+    if (entry.type === "dir") {
+      posixManifest.push({ path: relPath, type: "dir", mode: entry.mode || 0o755 });
+      zipEntries[`${ZIP_ENTRADA_PREFIX}/${relPath}/`] = new Uint8Array(0);
+    } else if (entry.type === "symlink") {
+      posixManifest.push({
+        path: relPath,
+        type: "symlink",
+        mode: entry.mode || 0o777,
+        linkTarget: entry.linkTarget ?? "",
+      });
+    } else if (entry.type === "file") {
+      posixManifest.push({ path: relPath, type: "file", mode: entry.mode || 0o644 });
+      fileContentsByRelPath.set(relPath, entry.content);
+      zipEntries[`${ZIP_ENTRADA_PREFIX}/${relPath}`] = entry.content;
+    }
+  }
+
+  posixManifest.sort((a, b) => a.path.localeCompare(b.path));
+
+  const integritySha256 = await computeSaveIntegrityHash({
+    student: params.student,
+    sessionStartedAtIso: params.sessionStartedAtIso,
+    savedAtIso: params.savedAtIso,
+    priorTranscript: mergedTranscript,
+    posixManifest,
+    historyBytes,
+    sessionEnvBytes,
+    fileContentsByRelPath,
+  });
+
+  const stateJson: SavedGameStateJson = {
+    formatVersion: 1,
+    app: "Terminales y Mazmorras",
+    student: params.student,
+    sessionStartedAtIso: params.sessionStartedAtIso,
+    savedAtIso: params.savedAtIso,
+    priorTranscript: mergedTranscript,
+    posixManifest,
+    integritySha256,
+  };
+
+  zipEntries[reportFilename] = encoder.encode(reportText);
+  zipEntries["partida/bash_history"] = historyBytes;
+  zipEntries["partida/sesion.env"] = sessionEnvBytes;
+  zipEntries["partida/estado.json"] = encoder.encode(`${JSON.stringify(stateJson, null, 2)}\n`);
+
+  const zipBytes = zipSync(zipEntries, { level: 6 });
+  return { filename, reportFilename, reportText, zipBytes };
+}
+
+/**
+ * Valida un `.zip` guardado previamente, comprueba su integridad SHA-256 y reconstruye
+ * en RAM un `.tar.gz` POSIX exacto (restaurando permisos `+x` y symlinks desde `estado.json`).
+ */
+export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip> {
+  let extracted: Record<string, Uint8Array>;
+  try {
+    extracted = unzipSync(zipBytes);
+  } catch {
+    throw new Error("El archivo seleccionado no es un archivo .zip válido.");
+  }
+
+  const stateBytes = extracted["partida/estado.json"];
+  if (!stateBytes) {
+    throw new Error("Este archivo .zip no contiene una partida válida de Terminales y Mazmorras (falta partida/estado.json).");
+  }
+
+  let parsedState: SavedGameStateJson;
+  try {
+    parsedState = JSON.parse(decoder.decode(stateBytes)) as SavedGameStateJson;
+  } catch {
+    throw new Error("El archivo partida/estado.json está dañado o mal formado.");
+  }
+
+  if (
+    parsedState.formatVersion !== 1 ||
+    parsedState.app !== "Terminales y Mazmorras" ||
+    !parsedState.student?.firstName ||
+    !parsedState.student?.lastName ||
+    !Array.isArray(parsedState.posixManifest) ||
+    typeof parsedState.integritySha256 !== "string"
+  ) {
+    throw new Error("El formato de la partida guardada no es compatible.");
+  }
+
+  const historyBytes = extracted["partida/bash_history"] ?? new Uint8Array(0);
+  const sessionEnvBytes = extracted["partida/sesion.env"] ?? new Uint8Array(0);
+
+  const fileContentsByRelPath = new Map<string, Uint8Array>();
+  const tarEntries: TarEntry[] = [
+    { name: "bashcrawl", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: ENTRADA_TAR_PREFIX, type: "dir", mode: 0o755, content: new Uint8Array(0) },
+  ];
+
+  for (const item of parsedState.posixManifest) {
+    if (item.path.includes("..") || item.path.startsWith("/")) {
+      throw new Error(`Ruta inválida en el manifiesto de partida: ${item.path}`);
+    }
+    if (item.path === "") continue;
+
+    const tarName = `${ENTRADA_TAR_PREFIX}/${item.path}`;
+    if (item.type === "dir") {
+      tarEntries.push({
+        name: tarName,
+        type: "dir",
+        mode: item.mode || 0o755,
+        content: new Uint8Array(0),
+      });
+    } else if (item.type === "symlink") {
+      tarEntries.push({
+        name: tarName,
+        type: "symlink",
+        mode: item.mode || 0o777,
+        content: new Uint8Array(0),
+        linkTarget: item.linkTarget ?? "",
+      });
+    } else if (item.type === "file") {
+      const zipPath = `${ZIP_ENTRADA_PREFIX}/${item.path}`;
+      const content = extracted[zipPath];
+      if (!content) {
+        throw new Error(`Falta el archivo ${zipPath} dentro del .zip de la partida.`);
+      }
+      fileContentsByRelPath.set(item.path, content);
+      tarEntries.push({
+        name: tarName,
+        type: "file",
+        mode: item.mode || 0o644,
+        content,
+      });
+    }
+  }
+
+  const expectedSha = await computeSaveIntegrityHash({
+    student: parsedState.student,
+    sessionStartedAtIso: parsedState.sessionStartedAtIso,
+    savedAtIso: parsedState.savedAtIso,
+    priorTranscript: parsedState.priorTranscript,
+    posixManifest: parsedState.posixManifest,
+    historyBytes,
+    sessionEnvBytes,
+    fileContentsByRelPath,
+  });
+
+  if (expectedSha !== parsedState.integritySha256) {
+    throw new Error(
+      "La verificación de integridad SHA-256 ha fallado: el archivo .zip fue modificado o está corrupto.",
+    );
+  }
+
+  tarEntries.push({
+    name: ".bash_history",
+    type: "file",
+    mode: 0o600,
+    content: historyBytes,
+  });
+  tarEntries.push({
+    name: ".bashcrawl_session.env",
+    type: "file",
+    mode: 0o644,
+    content: sessionEnvBytes,
+  });
+
+  const tarBytes = buildPosixTar(tarEntries);
+  const restoredTarGzBytes = gzipSync(tarBytes, { level: 6 });
+
+  return {
+    state: parsedState,
+    restoredTarGzBytes,
+  };
+}

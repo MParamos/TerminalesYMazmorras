@@ -1,0 +1,162 @@
+import { APP_CONFIG } from "../config";
+import { cleanAnsiTranscript } from "./ansiCleaner";
+import type { AuditReport, StudentProfile } from "./types";
+
+export function sanitizeFileSlug(text: string): string {
+  const cleaned = text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return cleaned || "Aventurero";
+}
+
+export function buildDeliveryBaseName(student: StudentProfile): string {
+  const first = sanitizeFileSlug(student.firstName);
+  const last = sanitizeFileSlug(student.lastName);
+  return `Entrega_${first}_${last}`;
+}
+
+export function parseBashHistoryCommands(rawHistory: string): string[] {
+  const commands: string[] = [];
+  for (const line of rawHistory.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    // Ignorar líneas de timestamp de HISTTIMEFORMAT (#1795470934)
+    if (/^#\d{9,}$/.test(trimmed)) continue;
+    commands.push(trimmed);
+  }
+  return commands;
+}
+
+export function mergeTranscripts(priorTranscript: string, currentRawTranscript: string): string {
+  const currentClean = cleanAnsiTranscript(currentRawTranscript);
+  const priorClean = priorTranscript.trim();
+  if (!priorClean) return currentClean;
+  if (!currentClean) return priorClean;
+  return `${priorClean}\n\n--- SESIÓN REANUDADA ---\n\n${currentClean}`;
+}
+
+function fmtBool(ok: boolean): string {
+  return ok ? "[OK]" : "[PENDIENTE]";
+}
+
+export interface FormatDeliveryReportParams {
+  readonly student: StudentProfile;
+  readonly audit: AuditReport;
+  readonly sessionStartedAtIso: string;
+  readonly savedAtIso: string;
+  readonly mergedTranscript: string;
+}
+
+export function formatDeliveryReport(params: FormatDeliveryReportParams): string {
+  const { student, audit, sessionStartedAtIso, savedAtIso, mergedTranscript } = params;
+  const fullName = `${student.firstName.trim()} ${student.lastName.trim()}`.trim();
+  const groupLine = student.group.trim() ? `Grupo / Curso:      ${student.group.trim()}\n` : "";
+
+  const lootEntries = [
+    ["loot_1.txt (Armería)", audit.loot.loot_1],
+    ["loot_2.txt (Aviario)", audit.loot.loot_2],
+    ["loot_3.txt (Fortaleza)", audit.loot.loot_3],
+    ["loot_4.txt (Aguja)", audit.loot.loot_4],
+  ] as const;
+
+  const lootLines = lootEntries.map(([label, st]) => {
+    const movedCleanly = st.inEntrada && !st.inOrigin;
+    const detail = movedCleanly
+      ? "Movido correctamente a entrada/"
+      : st.inEntrada && st.inOrigin
+        ? "Copiado en entrada/, pero sigue existiendo en su origen (debía moverse con mv)"
+        : "Todavía no movido a entrada/";
+    return `  ${fmtBool(movedCleanly)} ${label}: ${detail}`;
+  });
+
+  const muralOk = audit.mural.inEntrada && audit.mural.inOrigin;
+  const muralDetail = muralOk
+    ? "Copiado a entrada/ manteniendo el original en camara/"
+    : audit.mural.inEntrada && !audit.mural.inOrigin
+      ? "En entrada/, pero falta el original en camara/ (debía copiarse con cp)"
+      : "No copiado aún a entrada/";
+
+  const bombsOk = audit.bombsRemaining.length === 0;
+  const bombsSection = bombsOk
+    ? "  [OK] Todas las bombas (bomba.txt) han sido desactivadas."
+    : [
+        `  [PENDIENTE] Quedan ${audit.bombsRemaining.length} bomba(s) sin desactivar:`,
+        ...audit.bombsRemaining.map((b) => `    - entrada/${b}`),
+      ].join("\n");
+
+  const sigSection =
+    audit.signatures.length === 0
+      ? "  [PENDIENTE] No se ha encontrado ningún archivo de firma (*estuvo aquí*)."
+      : audit.signatures
+          .map(
+            (sig) =>
+              `  [OK] Archivo: entrada/${sig.path}\n       Contenido: ${sig.content.trim() || "(vacío)"}`,
+          )
+          .join("\n");
+
+  const m = audit.milestones;
+  const milestoneLines = [
+    `  ${fmtBool(m.capillaVisible)} .capilla revelada (renombrada a capilla)`,
+    `  ${fmtBool(m.bovedaVisible)} .boveda revelada (renombrada a boveda)`,
+    `  ${fmtBool(m.notaVisible)} .nota revelada (renombrada a nota)`,
+    `  ${fmtBool(m.estatuaDestruida)} Estatua destruida (pedazos en camara/)`,
+    `  ${fmtBool(m.monstruoDerrotado)} Monstruo derrotado (despojos en salon/)`,
+    `  ${fmtBool(m.orbe2Creado && m.orbe3Creado)} Orbes duplicados en fortaleza/ (orbe2=${m.orbe2Creado ? "sí" : "no"}, orbe3=${m.orbe3Creado ? "sí" : "no"})`,
+    `  ${fmtBool(m.pocionCopiada)} Poción en vivero/`,
+    `  ${fmtBool(m.tamborEliminado)} Tambor eliminado en foso/`,
+    `  ${fmtBool(m.magoOscuro && m.fosoFin)} Enfrentamiento final en foso/ (mago-oscuro=${m.magoOscuro ? "sí" : "no"}, fin=${m.fosoFin ? "sí" : "no"})`,
+    `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/`,
+    `  ${fmtBool(m.robotEnsamblado)} Robot ensamblado y ejecutable en .satelite/`,
+  ];
+
+  const historyLines =
+    audit.historyCommands.length === 0
+      ? "  (Sin comandos registrados en .bash_history)"
+      : audit.historyCommands.map((cmd, idx) => `  ${String(idx + 1).padStart(3, " ")}. ${cmd}`).join("\n");
+
+  return [
+    "======================================================================",
+    `  ${APP_CONFIG.title.toUpperCase()} — INFORME DE PROGRESO / ENTREGA`,
+    "======================================================================",
+    `Alumno/a:           ${fullName}`,
+    `${groupLine}Inicio de sesión:   ${sessionStartedAtIso}`,
+    `Fecha de guardado:  ${savedAtIso}`,
+    "Privacidad:         Generado 100% en local (navegador del alumno).",
+    "",
+    "----------------------------------------------------------------------",
+    "1. RESUMEN DE AUDITORÍA AUTOMÁTICA",
+    "----------------------------------------------------------------------",
+    "Botines (mv hacia entrada/):",
+    ...lootLines,
+    "",
+    "Mensaje mural (cp hacia entrada/):",
+    `  ${fmtBool(muralOk)} mensaje_pared.txt: ${muralDetail}`,
+    "",
+    "Bombas (rm bomba.txt):",
+    bombsSection,
+    "",
+    "Firma en la mazmorra (cat > \"Nombre Apellidos estuvo aquí\"):",
+    sigSection,
+    "",
+    "Hitos de exploración y juego:",
+    ...milestoneLines,
+    "",
+    "----------------------------------------------------------------------",
+    "2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)",
+    "----------------------------------------------------------------------",
+    audit.treeText.trim() || "(Árbol no disponible)",
+    "",
+    "----------------------------------------------------------------------",
+    "3. HISTORIAL DE COMANDOS (.bash_history)",
+    "----------------------------------------------------------------------",
+    historyLines,
+    "",
+    "----------------------------------------------------------------------",
+    "4. TRANSCRIPCIÓN COMPLETA DE LA CONSOLA",
+    "----------------------------------------------------------------------",
+    mergedTranscript || "(Sin salida registrada)",
+    "",
+  ].join("\n");
+}
