@@ -1,0 +1,8 @@
+.git
+node_modules
+web/node_modules
+dist
+alpine/build
+web/assets/v86
+web/assets/vm
+*.log

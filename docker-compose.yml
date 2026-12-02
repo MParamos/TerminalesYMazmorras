@@ -1,0 +1,13 @@
+services:
+  bashcrawl_web:
+    build: .
+    container_name: bashcrawl_web
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - proxy_network
+
+networks:
+  proxy_network:
+    external: true

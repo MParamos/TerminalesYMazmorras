@@ -36,6 +36,30 @@ Aplicación web 100 % estática de **Bashcrawl en Español (Edición Ampliada)**
 - **Docker** (soporte multi-arquitectura `linux/386` para el invitado Alpine)
 - **Bun** (gestión de paquetes, compilación TypeScript y `bun test`; sin `npm`)
 
+### Comandos habituales
+
+```bash
+# Instalar dependencias locales
+bun install --frozen-lockfile
+
+# Construir sistema invitado Alpine i386, descargar v86 y generar State Snapshot
+bun run build:guest
+bun run fetch:v86
+bun run build:snapshot
+
+# Compilar frontend estático en dist/
+bun run typecheck
+bun run build:web
+
+# Ejecutar tests (unitarios, integración VM y E2E en Chromium real)
+bun run test:unit
+bun test
+bun run test:e2e
+
+# Despliegue contenerizado (nginx:1.27-alpine en red proxy_network)
+docker compose up -d --build
+```
+
 ---
 
 ## Créditos y licencias

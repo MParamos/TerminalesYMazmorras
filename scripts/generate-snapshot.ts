@@ -37,8 +37,8 @@ async function generateSnapshot(): Promise<void> {
   const startMs = Date.now();
   let tty0Text = "";
   let tty1Text = "";
-  const tty0Decoder = new TextDecoder("utf-8", { stream: true });
-  const tty1Decoder = new TextDecoder("utf-8", { stream: true });
+  const tty0Decoder = new TextDecoder("utf-8");
+  const tty1Decoder = new TextDecoder("utf-8");
 
   const emulator = new V86({
     wasm_path: join(V86_DIR, "v86.wasm"),

@@ -43,52 +43,59 @@ async function main(): Promise<void> {
   const executablePath = CHROMIUM_CANDIDATES.find((p) => existsSync(p));
   assert(executablePath, "No se encontró un binario de Chromium para ejecutar las pruebas E2E.");
 
-  const server = Bun.serve({
-    port: 0,
-    hostname: "127.0.0.1",
-    fetch(req) {
-      const url = new URL(req.url);
-      if (url.pathname === SUBPATH) {
-        return new Response(null, {
-          status: 301,
-          headers: { Location: `${SUBPATH}/` },
-        });
-      }
+  const externalTargetUrl = process.env.E2E_TARGET_URL?.trim();
+  const server = externalTargetUrl
+    ? null
+    : Bun.serve({
+        port: 0,
+        hostname: "127.0.0.1",
+        fetch(req) {
+          const url = new URL(req.url);
+          if (url.pathname === SUBPATH) {
+            return new Response(null, {
+              status: 301,
+              headers: { Location: `${SUBPATH}/` },
+            });
+          }
 
-      if (url.pathname.startsWith(`${SUBPATH}/`)) {
-        let rel = url.pathname.slice(`${SUBPATH}/`.length);
-        if (!rel || rel.endsWith("/")) rel += "index.html";
-        const filePath = resolve(DIST_DIR, rel);
-        if (!filePath.startsWith(DIST_DIR) || !existsSync(filePath)) {
+          if (url.pathname.startsWith(`${SUBPATH}/`)) {
+            let rel = url.pathname.slice(`${SUBPATH}/`.length);
+            if (!rel || rel.endsWith("/")) rel += "index.html";
+            const filePath = resolve(DIST_DIR, rel);
+            if (!filePath.startsWith(DIST_DIR) || !existsSync(filePath)) {
+              return new Response("Not Found", { status: 404 });
+            }
+            const mime = MIME_MAP[extname(filePath)] || "application/octet-stream";
+            return new Response(Bun.file(filePath), {
+              headers: {
+                "Content-Type": mime,
+                "Content-Security-Policy": CSP_HEADER,
+              },
+            });
+          }
+
+          // Simular recursos del mismo origen www.miguelparamos.com (/video/... y /img/...)
+          if (url.pathname.startsWith("/video/") || url.pathname.startsWith("/img/")) {
+            const decoded = decodeURIComponent(url.pathname.slice(1));
+            const filePath = resolve(MPARAMOS_MAIN_DIR, decoded);
+            if (filePath.startsWith(MPARAMOS_MAIN_DIR) && existsSync(filePath)) {
+              const mime = MIME_MAP[extname(filePath)] || "application/octet-stream";
+              return new Response(Bun.file(filePath), { headers: { "Content-Type": mime } });
+            }
+            return new Response(null, { status: 204 });
+          }
+
           return new Response("Not Found", { status: 404 });
-        }
-        const mime = MIME_MAP[extname(filePath)] || "application/octet-stream";
-        return new Response(Bun.file(filePath), {
-          headers: {
-            "Content-Type": mime,
-            "Content-Security-Policy": CSP_HEADER,
-          },
-        });
-      }
+        },
+      });
 
-      // Simular recursos del mismo origen www.miguelparamos.com (/video/... y /img/...)
-      if (url.pathname.startsWith("/video/") || url.pathname.startsWith("/img/")) {
-        const decoded = decodeURIComponent(url.pathname.slice(1));
-        const filePath = resolve(MPARAMOS_MAIN_DIR, decoded);
-        if (filePath.startsWith(MPARAMOS_MAIN_DIR) && existsSync(filePath)) {
-          const mime = MIME_MAP[extname(filePath)] || "application/octet-stream";
-          return new Response(Bun.file(filePath), { headers: { "Content-Type": mime } });
-        }
-        return new Response(null, { status: 204 });
-      }
-
-      return new Response("Not Found", { status: 404 });
-    },
-  });
-
-  const baseUrl = `http://127.0.0.1:${server.port}${SUBPATH}/`;
+  const baseUrl = externalTargetUrl || `http://127.0.0.1:${server!.port}${SUBPATH}/`;
   const tempDownloadDir = mkdtempSync(join(tmpdir(), "terminales-e2e-"));
-  const browser = await chromium.launch({ executablePath, headless: true });
+  const launchArgs: string[] = [];
+  if (process.env.E2E_HOST_RESOLVER_RULES) {
+    launchArgs.push(`--host-resolver-rules=${process.env.E2E_HOST_RESOLVER_RULES}`);
+  }
+  const browser = await chromium.launch({ executablePath, headless: true, args: launchArgs });
 
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
@@ -286,7 +293,7 @@ async function main(): Promise<void> {
     console.log("[E2E] TODAS LAS ASERCIONES SUPERADAS (0 errores, 0 fugas de privacidad).");
   } finally {
     await browser.close();
-    server.stop(true);
+    server?.stop(true);
     rmSync(tempDownloadDir, { recursive: true, force: true });
   }
 }
