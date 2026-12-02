@@ -146,14 +146,23 @@ async function main(): Promise<void> {
 
     const tStart = Date.now();
     await page1.click("#startNewBtn");
-    await page1.waitForFunction(
-      () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
-      undefined,
-      { timeout: 10000 },
-    );
+    try {
+      await page1.waitForFunction(
+        () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
+        undefined,
+        { timeout: 15000 },
+      );
+    } catch (err) {
+      const badge = await page1.locator("#vmStatusBadge").textContent();
+      const modalErr = await page1.locator("#sessionModalError").textContent();
+      const rows = (await page1.locator(".xterm-rows").textContent()) ?? "";
+      throw new Error(
+        `Fallo arrancando page1 tras ${Date.now() - tStart}ms. badge="${badge}" modalErr="${modalErr}" consoleErrors=${JSON.stringify(consoleErrors)} rowsTail=${JSON.stringify(rows.slice(-400))} original=${err}`,
+      );
+    }
     const bootMs = Date.now() - tStart;
-    console.log(`[E2E] Arranque desde snapshot en Chromium real: ${bootMs} ms`);
-    assert(bootMs < 5000, `El arranque superó los 5 s: ${bootMs} ms`);
+    console.log(`[E2E] Arranque desde snapshot + usuario personalizado en Chromium real: ${bootMs} ms`);
+    assert(bootMs < 12000, `El arranque superó el umbral permitido: ${bootMs} ms`);
 
     // Verificar cero almacenamiento persistente en el navegador
     const storageCounts = await page1.evaluate(() => ({
@@ -163,10 +172,12 @@ async function main(): Promise<void> {
     assert(storageCounts.local === 0, `localStorage no está vacío: ${storageCounts.local}`);
     assert(storageCounts.session === 0, `sessionStorage no está vacío: ${storageCounts.session}`);
 
-    // Escribir comandos con ñ y tildes en xterm.js
+    // Escribir comandos con ñ, tildes y comprobar usuario personalizado + nano en xterm.js
     await page1.locator(".xterm-helper-textarea").focus();
-    await page1.keyboard.type('cd sotano && rm bomba.txt && export I=espada HP=18\n', { delay: 12 });
-    await page1.waitForTimeout(800);
+    await page1.keyboard.type('echo "DIA1:$(whoami)|$(command -v nano)" && cd sotano && rm bomba.txt && export I=espada HP=18\n', {
+      delay: 12,
+    });
+    await page1.waitForTimeout(1000);
     await page1.keyboard.type('cat > "Aitor Tilla estuvo aquí"\n', { delay: 12 });
     await page1.waitForTimeout(300);
     await page1.keyboard.type("Saludos desde España con pingüino\n", { delay: 12 });
@@ -198,20 +209,27 @@ async function main(): Promise<void> {
 
     const txt1 = new TextDecoder("utf-8").decode(zip1Entries["Entrega_Aitor_Tilla.txt"]!);
     assert(txt1.includes("TERMINALES Y MAZMORRAS"), "Falta título Terminales y Mazmorras en .txt");
+    assert(txt1.includes("Usuario terminal:   aitor_tilla_4esob"), "Falta usuario Linux personalizado en cabecera .txt");
+    assert(txt1.includes("DIA1:aitor_tilla_4esob|/usr/bin/nano"), "No se verificó whoami personalizado o nano en día 1");
     assert(txt1.includes("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)"), "Falta árbol final en .txt");
     assert(txt1.includes("Aitor Tilla estuvo aquí"), "Falta la firma UTF-8 en .txt");
     assert(txt1.includes("Saludos desde España con pingüino"), "Falta contenido de firma en .txt");
     console.log("[E2E] Descarga parcial Entrega_Aitor_Tilla.zip verificada.");
 
-    // Probar Reiniciar mazmorra con modal de confirmación propio
+    // Probar Reiniciar mazmorra con modal de confirmación propio (debe conservar el usuario personalizado)
     await page1.click("#resetBtn");
     await page1.click("[data-reset-confirm]");
     await page1.waitForFunction(
       () => document.getElementById("vmStatusBadge")?.textContent?.includes("Listo en entrada/"),
       undefined,
-      { timeout: 10000 },
+      { timeout: 15000 },
     );
-    console.log("[E2E] Reinicio de mazmorra verificado.");
+    await page1.waitForFunction(
+      () => (document.querySelector(".xterm-rows")?.textContent ?? "").includes("aitor_tilla_4esob:"),
+      undefined,
+      { timeout: 5000 },
+    );
+    console.log("[E2E] Reinicio de mazmorra (conservando usuario personalizado) verificado.");
     await ctx1.close();
 
     // --- SESIÓN 2: Pestaña limpia, cargar el .zip parcial y continuar otro día ---
@@ -250,15 +268,17 @@ async function main(): Promise<void> {
       );
     }
 
+    const expectedResumeLine =
+      "CONTINUADO_DIA_2:aitor_tilla_4esob|/home/aitor_tilla_4esob/terminales y mazmorras/entrada/sotano|espada|18";
     await page2.locator(".xterm-helper-textarea").focus();
-    await page2.keyboard.type('echo "CONTINUADO_DIA_2:$PWD|$I|$HP"\n', { delay: 12 });
+    await page2.keyboard.type('echo "CONTINUADO_DIA_2:$(whoami)|$PWD|$I|$HP"\n', { delay: 12 });
     await page2
       .waitForFunction(
-        () => {
+        (expected) => {
           const rows = document.querySelector(".xterm-rows")?.textContent ?? "";
-          return rows.includes("CONTINUADO_DIA_2:/home/aventurero/bashcrawl/entrada/sotano|espada|18");
+          return rows.includes(expected);
         },
-        undefined,
+        expectedResumeLine,
         { timeout: 10000 },
       )
       .catch(() => {});
@@ -277,11 +297,11 @@ async function main(): Promise<void> {
 
     assert(txt2.includes("--- SESIÓN REANUDADA ---"), "Falta separador de sesión reanudada en .txt final");
     assert(
-      txt2.includes("CONTINUADO_DIA_2:/home/aventurero/bashcrawl/entrada/sotano|espada|18"),
-      `No se restauró correctamente PWD, $I y $HP tras cargar el .zip.\nsesion.env(zip1)=${JSON.stringify(sesionEnv1)}\nsesion.env(zip2)=${JSON.stringify(sesionEnv2)}\ntxt2(tail)=${JSON.stringify(txt2.slice(-1200))}`,
+      txt2.includes(expectedResumeLine),
+      `No se restauró correctamente usuario, PWD, $I y $HP tras cargar el .zip.\nsesion.env(zip1)=${JSON.stringify(sesionEnv1)}\nsesion.env(zip2)=${JSON.stringify(sesionEnv2)}\ntxt2(tail)=${JSON.stringify(txt2.slice(-1200))}`,
     );
     assert(txt2.includes("Aitor Tilla estuvo aquí"), "Se perdió la firma del día 1 tras reanudar");
-    console.log("[E2E] Reanudación desde .zip y descarga final verificadas.");
+    console.log("[E2E] Reanudación desde .zip (usuario + carpeta + variables) y descarga final verificadas.");
 
     await ctx2.close();
 

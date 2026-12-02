@@ -3,12 +3,20 @@ set -u
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
 
-HOME_DIR="/home/aventurero"
-ENTRADA="$HOME_DIR/bashcrawl/entrada"
-HISTORY_FILE="$HOME_DIR/.bash_history"
-SESSION_ENV="$HOME_DIR/.bashcrawl_session.env"
-RESUME_ENV="$HOME_DIR/.bashcrawl_resume.env"
+ACTIVE_USER="aventurero"
+GAME_DIR_NAME="terminales y mazmorras"
 RESTORE_DIR="/tmp/bashcrawl_restore"
+
+update_user_paths() {
+    HOME_DIR="/home/$ACTIVE_USER"
+    GAME_DIR="$HOME_DIR/$GAME_DIR_NAME"
+    ENTRADA="$GAME_DIR/entrada"
+    HISTORY_FILE="$HOME_DIR/.bash_history"
+    SESSION_ENV="$HOME_DIR/.bashcrawl_session.env"
+    RESUME_ENV="$HOME_DIR/.bashcrawl_resume.env"
+}
+
+update_user_paths
 
 exec 3<>/dev/ttyS1
 /bin/stty -F /dev/ttyS1 115200 raw -echo -icrnl -onlcr -ixon -ixoff 2>/dev/null || true
@@ -33,13 +41,61 @@ bool_var() {
     fi
 }
 
+kill_player_processes() {
+    local sig="${1:-KILL}"
+    /usr/bin/pkill "-$sig" -u 1000 2>/dev/null || true
+}
+
+handle_set_user() {
+    local new_user="$1"
+    local mode="${2:-respawn}"
+
+    if ! [[ "$new_user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
+        printf 'SET_USER_ERR invalid_username\n' >&3
+        return
+    fi
+
+    if [ "$new_user" != "$ACTIVE_USER" ]; then
+        if /bin/grep -q "^${new_user}:" /etc/passwd /etc/group 2>/dev/null; then
+            printf 'SET_USER_ERR user_exists\n' >&3
+            return
+        fi
+
+        local old_user="$ACTIVE_USER"
+        local old_home="$HOME_DIR"
+        local new_home="/home/$new_user"
+
+        printf '%s\n' "$new_user" > /run/bashcrawl_user
+        /bin/sed -i -e "s|^${old_user}:|${new_user}:|" -e "s|:${old_home}:|:${new_home}:|" /etc/passwd /etc/shadow /etc/group
+
+        if [ -d "$old_home" ] && [ ! -e "$new_home" ]; then
+            /bin/mv "$old_home" "$new_home"
+        fi
+
+        ACTIVE_USER="$new_user"
+        update_user_paths
+
+        if [ "$mode" != "norespawn" ]; then
+            printf 'SAVED_PWD=%q\nI=\nHP=\n' "$ENTRADA" > "$SESSION_ENV"
+        fi
+    else
+        printf '%s\n' "$ACTIVE_USER" > /run/bashcrawl_user
+    fi
+
+    if [ "$mode" != "norespawn" ]; then
+        kill_player_processes KILL
+    fi
+
+    printf 'SET_USER_OK %s\n' "$ACTIVE_USER" >&3
+}
+
 handle_resize() {
     local cols="$1"
     local rows="$2"
     if [[ "$cols" =~ ^[0-9]+$ ]] && [[ "$rows" =~ ^[0-9]+$ ]]; then
         if [ "$cols" -ge 20 ] && [ "$cols" -le 300 ] && [ "$rows" -ge 10 ] && [ "$rows" -le 200 ]; then
             /bin/stty -F /dev/ttyS0 cols "$cols" rows "$rows" 2>/dev/null || true
-            /usr/bin/pkill -WINCH -u aventurero 2>/dev/null || true
+            kill_player_processes WINCH
             printf 'RESIZE_OK\n' >&3
             return
         fi
@@ -105,7 +161,7 @@ handle_audit() {
     hist_b64=$(b64_file "$HISTORY_FILE")
     env_b64=$(b64_file "$SESSION_ENV")
 
-    local tar_targets=("bashcrawl/entrada")
+    local tar_targets=("$GAME_DIR_NAME/entrada")
     [ -f "$HISTORY_FILE" ] && tar_targets+=(".bash_history")
     [ -f "$SESSION_ENV" ] && tar_targets+=(".bashcrawl_session.env")
     tar_b64=$(/bin/tar -cf - -C "$HOME_DIR" "${tar_targets[@]}" 2>/dev/null | /bin/gzip -1 | /bin/base64 -w 0 || true)
@@ -183,16 +239,23 @@ handle_restore_commit() {
         printf 'RESTORE_ERR untar_failed\n' >&3
         return
     fi
-    if [ ! -d "$RESTORE_DIR/unpack/bashcrawl/entrada" ]; then
+
+    local unpacked_entrada=""
+    if [ -d "$RESTORE_DIR/unpack/$GAME_DIR_NAME/entrada" ]; then
+        unpacked_entrada="$RESTORE_DIR/unpack/$GAME_DIR_NAME/entrada"
+    elif [ -d "$RESTORE_DIR/unpack/bashcrawl/entrada" ]; then
+        unpacked_entrada="$RESTORE_DIR/unpack/bashcrawl/entrada"
+    else
         printf 'RESTORE_ERR missing_entrada\n' >&3
         return
     fi
 
+    /bin/mkdir -p "$GAME_DIR"
     /bin/rm -rf "${ENTRADA}.old"
     if [ -d "$ENTRADA" ]; then
         /bin/mv "$ENTRADA" "${ENTRADA}.old"
     fi
-    /bin/mv "$RESTORE_DIR/unpack/bashcrawl/entrada" "$ENTRADA"
+    /bin/mv "$unpacked_entrada" "$ENTRADA"
     /bin/rm -rf "${ENTRADA}.old"
 
     if [ -f "$RESTORE_DIR/unpack/.bash_history" ]; then
@@ -206,15 +269,15 @@ handle_restore_commit() {
         /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_session.env" "$RESUME_ENV"
     fi
 
-    /bin/chown -R aventurero:aventurero "$HOME_DIR/bashcrawl" "$HISTORY_FILE" "$SESSION_ENV" 2>/dev/null || true
-    [ -f "$RESUME_ENV" ] && /bin/chown aventurero:aventurero "$RESUME_ENV" 2>/dev/null || true
+    /bin/chown -R 1000:1000 "$GAME_DIR" "$HISTORY_FILE" "$SESSION_ENV" 2>/dev/null || true
+    [ -f "$RESUME_ENV" ] && /bin/chown 1000:1000 "$RESUME_ENV" 2>/dev/null || true
 
     /bin/rm -rf "$RESTORE_DIR"
     expected_chunks=0
     expected_sha256=""
     next_seq=0
 
-    /usr/bin/pkill -9 -u aventurero 2>/dev/null || true
+    kill_player_processes KILL
     printf 'RESTORE_OK\n' >&3
 }
 
@@ -225,6 +288,10 @@ while IFS= read -r -u 3 line; do
     case "$line" in
         PING)
             printf 'PONG\n' >&3
+            ;;
+        SET_USER\ *)
+            read -r _ new_user mode <<< "$line"
+            handle_set_user "${new_user:-}" "${mode:-respawn}"
             ;;
         RESIZE\ *)
             read -r _ cols rows <<< "$line"

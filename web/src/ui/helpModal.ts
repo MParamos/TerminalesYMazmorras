@@ -29,6 +29,8 @@ export function mountAuxModals(root: HTMLElement): {
         <dd>Entra en una habitación o retrocede al nivel anterior.</dd>
         <dt><code>cat pergamino</code></dt>
         <dd>Lee el contenido de un archivo de texto.</dd>
+        <dt><code>nano archivo</code></dt>
+        <dd>Abre el editor de texto <code>nano</code> (guardar con <code>Ctrl+O</code>, salir con <code>Ctrl+X</code>).</dd>
         <dt><code>./programa</code></dt>
         <dd>Ejecuta un archivo con permiso de ejecución (marcado con <code>*</code>).</dd>
         <dt><code>Ctrl + D</code> / <code>Ctrl + C</code></dt>

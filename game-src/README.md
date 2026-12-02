@@ -1,6 +1,6 @@
-# ¡Bienvenido a Bashcrawl!
+# ¡Bienvenido a Terminales y Mazmorras!
 
-Este es un juego para enseñarte los conceptos básicos del uso de una terminal POSIX (Linux, BSD, UNIX).
+Este juego (basado en **Bashcrawl**, GNU GPLv3) sirve para enseñarte los conceptos básicos del uso de una terminal POSIX (Linux, BSD, UNIX).
 
 ## Pruébalo en tu máquina
 
@@ -10,7 +10,7 @@ Escribe las letras "cd " (solo las letras, sin las comillas) en la terminal...
 
 Luego un espacio (pulsa la barra espaciadora)...
 
-Después arrastra y suelta el directorio ``entrada`` de esta carpeta dentro de tu terminal.
+Después arrastra y suelta el directorio ``entrada`` de la carpeta ``terminales y mazmorras`` dentro de tu terminal.
 
 Si tu terminal te pregunta qué quieres hacer con lo que acabas de arrastrar, selecciona "Pegar ubicación" ("Paste location").
 Si no pregunta, pegará directamente la ruta de la carpeta que acabas de arrastrar.
@@ -18,11 +18,11 @@ Si no pregunta, pegará directamente la ruta de la carpeta que acabas de arrastr
 Una vez que tengas algo como:
 
 ```
-$ cd /home/tu_usuario/Downloads/bashcrawl/entrada
+$ cd "/home/tu_usuario/terminales y mazmorras/entrada"
 ```
 
 en la ventana de tu terminal, pulsa INTRO (RETURN).
-La ruta exacta a `entrada` variará dependiendo de dónde hayas guardado el juego.
+La ruta exacta a `entrada` variará dependiendo de dónde hayas guardado el juego (recuerda usar comillas si la ruta contiene espacios).
 
 Tu primer movimiento es muy importante.
 Escribe esto en tu terminal:
@@ -43,33 +43,24 @@ A partir del segundo nivel de carpetas (como `sotano`), los pergaminos te guiar�
 - `cp`: Copia el mensaje grabado en el muro (`mensaje_pared.txt`) a la carpeta `entrada`, además de duplicar objetos mágicos.
 - `cat >`: En la habitación más profunda de las catacumbas, deja constancia de tu visita ejecutando `cat > "Nombre Apellidos estuvo aquí"` (escribe tu mensaje, pulsa INTRO y finaliza con `Ctrl+D`).
 
-## Pruébalo en línea con mybinder
+## Basado en Bashcrawl
 
-- Sigue este enlace: [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gl/nthiery%2Fbashcrawl/HEAD).
-- Espera unos segundos o un minuto hasta que aparezca el lanzador.
-- Haz clic en el icono de Terminal.
+Esta edición en español forma parte de **Terminales y Mazmorras** y está basada en la obra original **Bashcrawl** (GNU GPLv3).
 
-Nota: las sesiones de mybinder son temporales; el juego se reinicia cada vez que te desconectas.
-[Más información sobre el servicio mybinder](https://mybinder.readthedocs.io/en/latest/).
+- Versión original en línea en mybinder: [![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gl/nthiery%2Fbashcrawl/HEAD).
 
 ## NOTAS PARA macOS X
 
-Parece que hay un problema con la `Utilidad de Compresión` (`Archive Utility`) estándar que se invoca desde `Finder` cuando se hace doble clic en un archivo zip para extraerlo en la carpeta actual, si descargas el archivo desde GitLab en lugar de usar `git clone`. Es posible que todos los archivos de la carpeta de destino queden marcados como ejecutables. Esto causará gran confusión al jugar, ya que los archivos de texto plano serán indistinguibles de los scripts ejecutables. Para evitar este problema:
+Si descargas el código fuente en formato ZIP en macOS con `Finder` / `Archive Utility`, es posible que los archivos queden marcados como ejecutables. Para evitarlo, descomprime desde la terminal:
 
 1. Abre tu aplicación de terminal favorita (por ejemplo, `Terminal.app` o `iTerm2`).
 2. Navega hasta el directorio donde quieras descomprimir el archivo zip:
    ```
    cd /ruta/al/destino
    ```
-3. Escribe `unzip ` ('unzip' seguido de al menos un *espacio*).
-4. Desde el `Finder`, arrastra el archivo zip a la ventana de tu terminal:
+3. Descomprime el archivo con `unzip` y entra en la carpeta de inicio del juego:
    ```
-   unzip /Users/${USER}/Downloads/bashcrawl-master.zip
-   ```
-5. Pulsa `Intro` para descomprimir el contenido en el directorio actual.
-6. En la ventana de la terminal, cambia al directorio `entrada`:
-   ```
-   cd bashcrawl-master/entrada
+   cd "terminales y mazmorras/entrada"
    ```
 
 ¡En este punto ya estás dentro del juego! ¡Diviértete!

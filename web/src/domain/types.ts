@@ -81,6 +81,7 @@ export interface SavedGameStateJson {
   readonly formatVersion: 1;
   readonly app: "Terminales y Mazmorras";
   readonly student: StudentProfile;
+  readonly posixUsername?: string;
   readonly sessionStartedAtIso: string;
   readonly savedAtIso: string;
   readonly priorTranscript: string;

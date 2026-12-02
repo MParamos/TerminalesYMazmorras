@@ -12,29 +12,29 @@ RUN apk add --no-cache \
     sed \
     findutils \
     ncurses \
-    tree
+    tree \
+    nano
 
 RUN addgroup -g 1000 aventurero \
     && adduser -D -u 1000 -G aventurero -s /bin/bash -h /home/aventurero aventurero \
     && passwd -d aventurero
 
-RUN mkdir -p /home/aventurero/bashcrawl /out
+RUN mkdir -p "/home/aventurero/terminales y mazmorras" /out
 
-COPY game-src/entrada /home/aventurero/bashcrawl/entrada
+COPY ["game-src/entrada", "/home/aventurero/terminales y mazmorras/entrada"]
 COPY alpine/rootfs-overlay/ /
 
 RUN chmod 0755 /init /usr/local/bin/bashcrawl-login /usr/local/sbin/bashcrawl-audit-daemon \
     && touch /home/aventurero/.bash_history \
-    && printf 'SAVED_PWD=/home/aventurero/bashcrawl/entrada\nI=\nHP=\n' > /home/aventurero/.bashcrawl_session.env \
-    && chown -R aventurero:aventurero /home/aventurero
+    && printf "SAVED_PWD='/home/aventurero/terminales y mazmorras/entrada'\nI=\nHP=\n" > /home/aventurero/.bashcrawl_session.env \
+    && chown -R 1000:1000 /home/aventurero
 
 RUN { \
       echo "# Terminales y Mazmorras — Paquetes Alpine Linux (i386 / 3.21)"; \
       echo "# Código fuente oficial: https://git.alpinelinux.org/aports/"; \
       echo ""; \
       apk list -I | sort; \
-    } > /ALPINE_PACKAGES.txt \
-    && cp /ALPINE_PACKAGES.txt /out/ALPINE_PACKAGES.txt \
+    } > /out/ALPINE_PACKAGES.txt \
     && cp /boot/vmlinuz-virt /out/vmlinuz-virt
 
 RUN rm -rf \

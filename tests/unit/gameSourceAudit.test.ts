@@ -43,6 +43,14 @@ describe("Fase 0: Auditoría estática de game-src", () => {
     expect(content).not.toContain("perl");
   });
 
+  test("ningún script ejecutable usa basename $PWD sin comillas (seguridad con espacios en ruta)", () => {
+    const unquoted = executables.filter((scriptPath) => {
+      const content = readFileSync(scriptPath, "utf8");
+      return /basename\s+\$PWD\b/.test(content);
+    });
+    expect(unquoted).toEqual([]);
+  });
+
   test("todos los scripts ejecutables pasan bash -n sin errores de sintaxis", () => {
     for (const scriptPath of executables) {
       const result = spawnSync("bash", ["-n", scriptPath], { encoding: "utf8" });

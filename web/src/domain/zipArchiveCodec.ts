@@ -5,6 +5,7 @@ import {
   formatDeliveryReport,
   mergeTranscripts,
 } from "./reportFormatter";
+import { buildPosixUsername } from "./studentIdentity";
 import type {
   AuditReport,
   ParsedSaveZip,
@@ -16,7 +17,9 @@ import type {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8");
 
-const ENTRADA_TAR_PREFIX = "bashcrawl/entrada";
+const GAME_DIR_NAME = "terminales y mazmorras";
+const ENTRADA_TAR_PREFIX = `${GAME_DIR_NAME}/entrada`;
+const LEGACY_ENTRADA_TAR_PREFIX = "bashcrawl/entrada";
 const ZIP_ENTRADA_PREFIX = "partida/entrada";
 
 function toHex(bytes: Uint8Array): string {
@@ -37,6 +40,7 @@ async function sha256Hex(chunks: readonly Uint8Array[]): Promise<string> {
 
 async function computeSaveIntegrityHash(params: {
   student: StudentProfile;
+  posixUsername?: string;
   sessionStartedAtIso: string;
   savedAtIso: string;
   priorTranscript: string;
@@ -45,17 +49,20 @@ async function computeSaveIntegrityHash(params: {
   sessionEnvBytes: Uint8Array;
   fileContentsByRelPath: ReadonlyMap<string, Uint8Array>;
 }): Promise<string> {
+  const metadata: Record<string, unknown> = {
+    v: 1,
+    student: params.student,
+    sessionStartedAtIso: params.sessionStartedAtIso,
+    savedAtIso: params.savedAtIso,
+    priorTranscript: params.priorTranscript,
+    posixManifest: params.posixManifest,
+  };
+  if (params.posixUsername !== undefined) {
+    metadata.posixUsername = params.posixUsername;
+  }
+
   const parts: Uint8Array[] = [
-    encoder.encode(
-      JSON.stringify({
-        v: 1,
-        student: params.student,
-        sessionStartedAtIso: params.sessionStartedAtIso,
-        savedAtIso: params.savedAtIso,
-        priorTranscript: params.priorTranscript,
-        posixManifest: params.posixManifest,
-      }),
-    ),
+    encoder.encode(JSON.stringify(metadata)),
     encoder.encode("\n--HIST--\n"),
     params.historyBytes,
     encoder.encode("\n--ENV--\n"),
@@ -71,8 +78,21 @@ async function computeSaveIntegrityHash(params: {
   return sha256Hex(parts);
 }
 
+function extractEntradaRelPath(tarEntryName: string): { isRoot: boolean; relPath: string | null } {
+  for (const prefix of [ENTRADA_TAR_PREFIX, LEGACY_ENTRADA_TAR_PREFIX]) {
+    if (tarEntryName === prefix) {
+      return { isRoot: true, relPath: "" };
+    }
+    if (tarEntryName.startsWith(`${prefix}/`)) {
+      return { isRoot: false, relPath: tarEntryName.slice(prefix.length + 1) };
+    }
+  }
+  return { isRoot: false, relPath: null };
+}
+
 export interface BuildSaveZipParams {
   readonly student: StudentProfile;
+  readonly posixUsername?: string;
   readonly audit: AuditReport;
   readonly sessionStartedAtIso: string;
   readonly savedAtIso: string;
@@ -97,10 +117,12 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
   const baseName = buildDeliveryBaseName(params.student);
   const reportFilename = `${baseName}.txt`;
   const filename = `${baseName}.zip`;
+  const posixUsername = params.posixUsername || buildPosixUsername(params.student);
 
   const mergedTranscript = mergeTranscripts(params.priorTranscript, params.currentRawTranscript);
   const reportText = formatDeliveryReport({
     student: params.student,
+    posixUsername,
     audit: params.audit,
     sessionStartedAtIso: params.sessionStartedAtIso,
     savedAtIso: params.savedAtIso,
@@ -128,16 +150,15 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
       sessionEnvBytes = entry.content;
       continue;
     }
-    if (entry.name === ENTRADA_TAR_PREFIX) {
+
+    const { isRoot, relPath } = extractEntradaRelPath(entry.name);
+    if (isRoot) {
       posixManifest.push({ path: "", type: "dir", mode: entry.mode || 0o755 });
       continue;
     }
-    if (!entry.name.startsWith(`${ENTRADA_TAR_PREFIX}/`)) {
+    if (!relPath || relPath.includes("..")) {
       continue;
     }
-
-    const relPath = entry.name.slice(ENTRADA_TAR_PREFIX.length + 1);
-    if (!relPath || relPath.includes("..")) continue;
 
     if (entry.type === "dir") {
       posixManifest.push({ path: relPath, type: "dir", mode: entry.mode || 0o755 });
@@ -160,6 +181,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
 
   const integritySha256 = await computeSaveIntegrityHash({
     student: params.student,
+    posixUsername,
     sessionStartedAtIso: params.sessionStartedAtIso,
     savedAtIso: params.savedAtIso,
     priorTranscript: mergedTranscript,
@@ -173,6 +195,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
     formatVersion: 1,
     app: "Terminales y Mazmorras",
     student: params.student,
+    posixUsername,
     sessionStartedAtIso: params.sessionStartedAtIso,
     savedAtIso: params.savedAtIso,
     priorTranscript: mergedTranscript,
@@ -229,7 +252,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
 
   const fileContentsByRelPath = new Map<string, Uint8Array>();
   const tarEntries: TarEntry[] = [
-    { name: "bashcrawl", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: GAME_DIR_NAME, type: "dir", mode: 0o755, content: new Uint8Array(0) },
     { name: ENTRADA_TAR_PREFIX, type: "dir", mode: 0o755, content: new Uint8Array(0) },
   ];
 
@@ -273,6 +296,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
 
   const expectedSha = await computeSaveIntegrityHash({
     student: parsedState.student,
+    posixUsername: parsedState.posixUsername,
     sessionStartedAtIso: parsedState.sessionStartedAtIso,
     savedAtIso: parsedState.savedAtIso,
     priorTranscript: parsedState.priorTranscript,

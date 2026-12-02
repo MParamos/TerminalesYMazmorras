@@ -128,6 +128,25 @@ export class AuditClient {
     });
   }
 
+  setUser(username: string, respawn = true, timeoutMs = 8000): Promise<string> {
+    return this.enqueue(async () => {
+      const mode = respawn ? "respawn" : "norespawn";
+      this.buffer = "";
+      this.sendLine(`SET_USER ${username} ${mode}`);
+      const res = await this.waitForMatch(
+        (b) => /SET_USER_OK [a-z_][a-z0-9_-]*\n/.test(b) || b.includes("SET_USER_ERR"),
+        timeoutMs,
+        "SET_USER",
+      );
+      this.buffer = "";
+      if (res.includes("SET_USER_ERR")) {
+        throw new Error(`Error configurando usuario Linux: ${res.trim()}`);
+      }
+      const match = res.match(/SET_USER_OK ([a-z_][a-z0-9_-]*)\n/);
+      return match?.[1] ?? username;
+    });
+  }
+
   resize(cols: number, rows: number, timeoutMs = 3000): Promise<void> {
     const safeCols = Math.max(20, Math.min(300, Math.floor(cols)));
     const safeRows = Math.max(10, Math.min(200, Math.floor(rows)));

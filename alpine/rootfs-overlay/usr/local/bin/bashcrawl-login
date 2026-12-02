@@ -2,4 +2,11 @@
 export TERM=xterm-256color
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
-exec /bin/login -f aventurero
+ACTIVE_USER="aventurero"
+if [ -r /run/bashcrawl_user ]; then
+    IFS= read -r CANDIDATE < /run/bashcrawl_user || CANDIDATE=""
+    if [ -n "$CANDIDATE" ]; then
+        ACTIVE_USER="$CANDIDATE"
+    fi
+fi
+exec /bin/login -f "$ACTIVE_USER"

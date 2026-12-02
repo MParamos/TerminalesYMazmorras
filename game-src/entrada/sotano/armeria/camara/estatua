@@ -21,11 +21,11 @@ mazmorra. Encuentras los siguientes objetos en el cadáver:
 $I
 
 EOF
-    curr=`basename $PWD`
+    curr=$(basename "$PWD")
     while [ "$curr" != "entrada" ]; do
         pushd .. &> /dev/null
         dirs -c
-        curr=`basename $PWD`
+        curr=$(basename "$PWD")
     done
     unset I
     unset HP

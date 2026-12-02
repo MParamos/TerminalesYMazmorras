@@ -7,25 +7,25 @@ import { buildSaveZip, parseSaveZip } from "../../web/src/domain/zipArchiveCodec
 const enc = new TextEncoder();
 const dec = new TextDecoder("utf-8");
 
-function createSampleAudit(): AuditReport {
+function createSampleAudit(tarPrefix = "terminales y mazmorras/entrada"): AuditReport {
   const tarBytes = buildPosixTar([
-    { name: "bashcrawl/entrada", type: "dir", mode: 0o755, content: new Uint8Array(0) },
-    { name: "bashcrawl/entrada/sotano", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: tarPrefix, type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: `${tarPrefix}/sotano`, type: "dir", mode: 0o755, content: new Uint8Array(0) },
     {
-      name: "bashcrawl/entrada/sotano/tesoro",
+      name: `${tarPrefix}/sotano/tesoro`,
       type: "file",
       mode: 0o755,
       content: enc.encode("#!/bin/bash\necho oro\n"),
     },
     {
-      name: "bashcrawl/entrada/sotano/portal",
+      name: `${tarPrefix}/sotano/portal`,
       type: "symlink",
       mode: 0o777,
       content: new Uint8Array(0),
       linkTarget: "../.capilla",
     },
     {
-      name: "bashcrawl/entrada/sotano/Lola Mento estuvo aquí",
+      name: `${tarPrefix}/sotano/Lola Mento estuvo aquí`,
       type: "file",
       mode: 0o644,
       content: enc.encode("Saludos desde 4º ESO con ñ"),
@@ -40,7 +40,7 @@ function createSampleAudit(): AuditReport {
       name: ".bashcrawl_session.env",
       type: "file",
       mode: 0o644,
-      content: enc.encode("SAVED_PWD=/home/aventurero/bashcrawl/entrada/sotano\nI=espada\nHP=15\n"),
+      content: enc.encode("SAVED_PWD='/home/lola_mento_4esoa/terminales y mazmorras/entrada/sotano'\nI=espada\nHP=15\n"),
     },
   ]);
 
@@ -72,13 +72,13 @@ function createSampleAudit(): AuditReport {
     treeText: "entrada/\n`-- sotano/\n    |-- Lola Mento estuvo aquí\n    `-- tesoro*\n",
     rawHistoryText: "#1795470900\ncd sotano\n",
     historyCommands: ["cd sotano"],
-    sessionEnvText: "SAVED_PWD=/home/aventurero/bashcrawl/entrada/sotano\nI=espada\nHP=15\n",
+    sessionEnvText: "SAVED_PWD='/home/lola_mento_4esoa/terminales y mazmorras/entrada/sotano'\nI=espada\nHP=15\n",
     checkpointTarGzBytes: gzipSync(tarBytes),
   };
 }
 
 describe("zipArchiveCodec", () => {
-  test("construye Entrega_Lola_Mento.zip navegable en Windows y restaura +x, symlinks e integridad SHA-256", async () => {
+  test("construye Entrega_Lola_Mento.zip navegable en Windows y restaura +x, symlinks, posixUsername e integridad SHA-256", async () => {
     const audit = createSampleAudit();
     const built = await buildSaveZip({
       student: { firstName: "Lola", lastName: "Mento", group: "4º ESO A" },
@@ -86,7 +86,7 @@ describe("zipArchiveCodec", () => {
       sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
       savedAtIso: "2026-11-24T08:30:00.000Z",
       priorTranscript: "",
-      currentRawTranscript: "\x1b[32maventurero$\x1b[0m cd sotano\r\n",
+      currentRawTranscript: "\x1b[32mlola_mento_4esoa$\x1b[0m cd sotano\r\n",
     });
 
     expect(built.filename).toBe("Entrega_Lola_Mento.zip");
@@ -104,6 +104,7 @@ describe("zipArchiveCodec", () => {
     const txtContent = dec.decode(unzipped["Entrega_Lola_Mento.txt"]!);
     expect(txtContent).toContain("TERMINALES Y MAZMORRAS");
     expect(txtContent).toContain("Lola Mento");
+    expect(txtContent).toContain("Usuario terminal:   lola_mento_4esoa");
     expect(txtContent).toContain("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)");
     expect(txtContent).toContain("Lola Mento estuvo aquí");
 
@@ -111,14 +112,30 @@ describe("zipArchiveCodec", () => {
     const parsed = await parseSaveZip(built.zipBytes);
     expect(parsed.state.student.firstName).toBe("Lola");
     expect(parsed.state.student.lastName).toBe("Mento");
+    expect(parsed.state.posixUsername).toBe("lola_mento_4esoa");
 
     const restoredTarEntries = parsePosixTar(gunzipSync(parsed.restoredTarGzBytes));
-    const tesoro = restoredTarEntries.find((e) => e.name === "bashcrawl/entrada/sotano/tesoro")!;
+    const tesoro = restoredTarEntries.find((e) => e.name === "terminales y mazmorras/entrada/sotano/tesoro")!;
     expect(tesoro.mode).toBe(0o755);
 
-    const portal = restoredTarEntries.find((e) => e.name === "bashcrawl/entrada/sotano/portal")!;
+    const portal = restoredTarEntries.find((e) => e.name === "terminales y mazmorras/entrada/sotano/portal")!;
     expect(portal.type).toBe("symlink");
     expect(portal.linkTarget).toBe("../.capilla");
+  });
+
+  test("mantiene compatibilidad al importar checkpoints TAR con prefijo legado bashcrawl/entrada", async () => {
+    const legacyAudit = createSampleAudit("bashcrawl/entrada");
+    const built = await buildSaveZip({
+      student: { firstName: "Zoila", lastName: "Guerra", group: "4º ESO B" },
+      audit: legacyAudit,
+      sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
+      savedAtIso: "2026-11-24T08:10:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "",
+    });
+    const parsed = await parseSaveZip(built.zipBytes);
+    const restoredTarEntries = parsePosixTar(gunzipSync(parsed.restoredTarGzBytes));
+    expect(restoredTarEntries.some((e) => e.name === "terminales y mazmorras/entrada/sotano/tesoro")).toBe(true);
   });
 
   test("rechaza un .zip manipulado cuya integridad SHA-256 no coincide", async () => {

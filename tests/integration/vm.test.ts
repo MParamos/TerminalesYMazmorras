@@ -98,7 +98,7 @@ async function bootVmFromSnapshot() {
       }, 30);
     });
 
-  const runCmd = async (cmd: string, expectedPrompt = /aventurero(?:\x1b\[[0-9;]*m)*:[^$]*\$ /) => {
+  const runCmd = async (cmd: string, expectedPrompt = /[a-z_][a-z0-9_-]*(?:\x1b\[[0-9;]*m)*:[^$]*\$ /) => {
     const mark = tty0Text.length;
     await sendTty0(`${cmd}\n`);
     await waitTty0After(mark, expectedPrompt);
@@ -120,31 +120,43 @@ async function bootVmFromSnapshot() {
   };
 }
 
-describe("Fase 4 Integración VM: Recorrido Bashcrawl + Guardar ZIP + Restaurar en segunda VM", () => {
+describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP + Restaurar en segunda VM", () => {
   test(
-    "verifica mecánicas del juego (sed en estatua, mv, cp, rm, caja, satelite, firma UTF-8) y restauración íntegra desde ZIP",
+    "verifica usuario personalizado, carpeta con espacios, nano, mecánicas del juego (estatua, caja con $USER, satelite, firma UTF-8) y restauración íntegra desde ZIP",
     async () => {
       const vm1 = await bootVmFromSnapshot();
       let builtZipBytes: Uint8Array;
       let builtReportText: string;
+      const expectedUser = "esther_colero_4esoa";
 
       try {
+        // 0. Configurar usuario personalizado del alumno por ttyS1 y verificar nano disponible
+        const beforeUser = vm1.getTty0Text().length;
+        const applied = await vm1.auditClient.setUser(expectedUser, true, 15000);
+        expect(applied).toBe(expectedUser);
+        await vm1.waitTty0After(beforeUser, /esther_colero_4esoa(?:\x1b\[[0-9;]*m)*:[^$]*\$ /, 20000);
+
+        const envOut = await vm1.runCmd("whoami && pwd && nano --version | head -n 1");
+        expect(envOut).toContain(expectedUser);
+        expect(envOut).toContain(`/home/${expectedUser}/terminales y mazmorras/entrada`);
+        expect(envOut).toContain("GNU nano");
+
         // 1. Sótano: desactivar bomba
         await vm1.runCmd("cd sotano && rm bomba.txt");
 
         // 2. Armería: mover loot_1.txt a entrada/ y preparar espada + HP
         await vm1.runCmd("cd armeria && mv loot_1.txt ../.. && export I=espada,amuleto HP=15");
 
-        // 3. Cámara: copiar mensaje_pared.txt a entrada/ y derrotar estatua (verifica sed -i sin perl)
+        // 3. Cámara: copiar mensaje_pared.txt a entrada/ y derrotar estatua (verifica sed -i y basename "$PWD" con espacios)
         await vm1.runCmd("cd camara && cp mensaje_pared.txt ../../..");
         const estatuaOut = await vm1.runCmd("printf 's\\ns\\n' | ./estatua");
         expect(estatuaOut).toContain("pedazos");
         const tesoroChanged = await vm1.runCmd("grep -q diamantes ./tesoro && echo SED_DIAMANTES_OK");
         expect(tesoroChanged).toContain("SED_DIAMANTES_OK");
 
-        // 4. Grieta: verificar caja con $USER=aventurero y ensamblado de robot en .satelite
-        await vm1.runCmd("cd /home/aventurero/bashcrawl/entrada/.grieta");
-        const cajaOut = await vm1.runCmd("printf 's\\naventurero\\n' | ./caja");
+        // 4. Grieta: verificar caja con $USER personalizado y ensamblado de robot en .satelite
+        await vm1.runCmd(`cd "/home/${expectedUser}/terminales y mazmorras/entrada/.grieta"`);
+        const cajaOut = await vm1.runCmd(`printf 's\\n${expectedUser}\\n' | ./caja`);
         expect(cajaOut).toContain("Sientes magia en el aire.");
 
         await vm1.runCmd("cd aguja/entresuelo/.ascensor/.satelite");
@@ -154,12 +166,12 @@ describe("Fase 4 Integración VM: Recorrido Bashcrawl + Guardar ZIP + Restaurar 
         expect(satOut).toContain("robot: OK");
 
         // 5. Biblioteca: dejar firma con ñ y tildes mediante cat > + Ctrl+D
-        await vm1.runCmd("cd /home/aventurero/bashcrawl/entrada/.capilla/patio/aviario/salon/biblioteca");
+        await vm1.runCmd(`cd "/home/${expectedUser}/terminales y mazmorras/entrada/.capilla/patio/aviario/salon/biblioteca"`);
         const sigMark = vm1.getTty0Text().length;
         await vm1.sendTty0('cat > "Esther Colero estuvo aquí"\n');
-        await vm1.waitTty0After(sigMark, /estuvo aquí"(?:\x1b\[[0-?]*[ -/]*[@-~]|[ \t])*[\r\n]+/);
+        await vm1.waitTty0After(sigMark, /estuvo aquí"[^\n]*\n/);
         await vm1.sendTty0("Firmado desde España con ñ y pingüino\n");
-        await vm1.waitTty0After(sigMark, /Firmado desde España con ñ y pingüino(?:\x1b\[[0-?]*[ -/]*[@-~]|[ \t])*[\r\n]+/);
+        await vm1.waitTty0After(sigMark, /Firmado desde España con ñ y pingüino[^\n]*\n/);
         await vm1.sendTty0("\x04");
         await vm1.waitTty0After(sigMark, /biblioteca[^$]*\$ /);
 
@@ -177,6 +189,7 @@ describe("Fase 4 Integración VM: Recorrido Bashcrawl + Guardar ZIP + Restaurar 
 
         const built = await buildSaveZip({
           student: { firstName: "Esther", lastName: "Colero", group: "4º ESO A" },
+          posixUsername: expectedUser,
           audit,
           sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
           savedAtIso: "2026-11-24T08:45:00.000Z",
@@ -188,6 +201,7 @@ describe("Fase 4 Integración VM: Recorrido Bashcrawl + Guardar ZIP + Restaurar 
 
         expect(built.filename).toBe("Entrega_Esther_Colero.zip");
         expect(builtReportText).toContain("TERMINALES Y MAZMORRAS");
+        expect(builtReportText).toContain(`Usuario terminal:   ${expectedUser}`);
         expect(builtReportText).toContain("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)");
         expect(builtReportText).toContain("Esther Colero estuvo aquí");
 
@@ -200,19 +214,22 @@ describe("Fase 4 Integración VM: Recorrido Bashcrawl + Guardar ZIP + Restaurar 
         await vm1.dispose();
       }
 
-      // 7. Arrancar una SEGUNDA VM completamente limpia y restaurar el ZIP descargado
+      // 7. Arrancar una SEGUNDA VM completamente limpia y restaurar usuario + ZIP descargado
       const parsed = await parseSaveZip(builtZipBytes);
+      expect(parsed.state.posixUsername).toBe(expectedUser);
+
       const vm2 = await bootVmFromSnapshot();
       try {
+        await vm2.auditClient.setUser(parsed.state.posixUsername!, false, 15000);
         const beforeRestore = vm2.getTty0Text().length;
         await vm2.auditClient.restoreCheckpoint(parsed.restoredTarGzBytes, undefined, 25000);
-        await vm2.waitTty0After(beforeRestore, /biblioteca[^$]*\$ /, 20000);
+        await vm2.waitTty0After(beforeRestore, /esther_colero_4esoa(?:\x1b\[[0-9;]*m)*:.*biblioteca[^$]*\$ /, 20000);
 
         const stateCheck = await vm2.runCmd(
-          'echo "RESUME:$PWD|$I|$HP" && cat "Esther Colero estuvo aquí" && test -x /home/aventurero/bashcrawl/entrada/.grieta/aguja/entresuelo/.ascensor/.satelite/robot && echo ROBOT_EXEC_OK',
+          `echo "RESUME:$(whoami)|$PWD|$I|$HP" && cat "Esther Colero estuvo aquí" && test -x "/home/${expectedUser}/terminales y mazmorras/entrada/.grieta/aguja/entresuelo/.ascensor/.satelite/robot" && echo ROBOT_EXEC_OK`,
         );
         expect(stateCheck).toContain(
-          "RESUME:/home/aventurero/bashcrawl/entrada/.capilla/patio/aviario/salon/biblioteca|espada,amuleto|15",
+          `RESUME:${expectedUser}|/home/${expectedUser}/terminales y mazmorras/entrada/.capilla/patio/aviario/salon/biblioteca|espada,amuleto|15`,
         );
         expect(stateCheck).toContain("Firmado desde España con ñ y pingüino");
         expect(stateCheck).toContain("ROBOT_EXEC_OK");

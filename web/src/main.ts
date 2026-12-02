@@ -1,5 +1,6 @@
 import { AuditClient } from "./audit/auditClient";
 import { APP_CONFIG } from "./config";
+import { buildPosixUsername, escapeRegExp } from "./domain/studentIdentity";
 import type { StudentProfile } from "./domain/types";
 import { buildSaveZip } from "./domain/zipArchiveCodec";
 import { TerminalController } from "./terminal/terminalController";
@@ -23,6 +24,10 @@ function triggerLocalBlobDownload(bytes: Uint8Array, filename: string, mimeType:
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+function makeUserPromptRegex(username: string): RegExp {
+  return new RegExp(`${escapeRegExp(username)}:[^\\n]*\\$$`);
+}
+
 function bootstrap(): void {
   const headerEl = document.getElementById("appHeader")!;
   const terminalContainer = document.getElementById("terminalContainer")!;
@@ -32,6 +37,7 @@ function bootstrap(): void {
   const vmBridge = new V86Bridge();
   let auditClient: AuditClient | null = null;
   let activeStudent: StudentProfile | null = null;
+  let activePosixUser = "aventurero";
   let sessionStartedAtIso = "";
   let priorTranscript = "";
   let sessionActive = false;
@@ -60,6 +66,17 @@ function bootstrap(): void {
     terminal.writeByte(byte);
   });
 
+  async function applyStudentLinuxUser(username: string, respawn: boolean): Promise<string> {
+    const beforeOffset = terminal.getTranscriptLength();
+    const appliedUser = await auditClient!.setUser(username, respawn);
+    if (respawn) {
+      await terminal.waitForCleanOutputAfter(beforeOffset, makeUserPromptRegex(appliedUser), 15_000);
+      const { cols, rows } = terminal.getDimensions();
+      void auditClient!.resize(cols, rows).catch(() => {});
+    }
+    return appliedUser;
+  }
+
   const topBar = mountTopBar(headerEl, {
     onOpenHelp: () => auxModals.openHelp(),
     onReset: async () => {
@@ -72,6 +89,9 @@ function bootstrap(): void {
       topBar.setStatus("Reiniciando mazmorra...", "busy");
       try {
         await startFreshVm();
+        terminal.clearScreen();
+        terminal.resetTranscript();
+        activePosixUser = await applyStudentLinuxUser(activePosixUser, true);
         priorTranscript = "";
         sessionStartedAtIso = new Date().toISOString();
         terminal.clearScreen();
@@ -99,6 +119,7 @@ function bootstrap(): void {
         const audit = await auditClient.runAudit(25_000);
         const built = await buildSaveZip({
           student: activeStudent,
+          posixUsername: activePosixUser,
           audit,
           sessionStartedAtIso,
           savedAtIso: new Date().toISOString(),
@@ -126,8 +147,6 @@ function bootstrap(): void {
     await vmBridge.bootFromSnapshot((msg) => topBar.setStatus(msg, "loading"));
     auditClient = new AuditClient(vmBridge.getSerial1Channel());
     await auditClient.ping(8_000);
-    const { cols, rows } = terminal.getDimensions();
-    await auditClient.resize(cols, rows).catch(() => {});
   }
 
   async function handleSessionStart(result: SessionStartResult): Promise<void> {
@@ -143,6 +162,10 @@ function bootstrap(): void {
         sessionStartedAtIso = new Date().toISOString();
         priorTranscript = "";
         topBar.setStudent(activeStudent);
+        topBar.setStatus("Preparando sesión de usuario...", "busy");
+        activePosixUser = await applyStudentLinuxUser(buildPosixUsername(activeStudent), true);
+        terminal.clearScreen();
+        terminal.resetTranscript();
         terminal.writeSystemNotice(
           `Bienvenido/a a ${APP_CONFIG.title}. Escribe \`cat pergamino\` y pulsa INTRO para empezar.`,
         );
@@ -153,17 +176,20 @@ function bootstrap(): void {
         sessionStartedAtIso = state.sessionStartedAtIso;
         priorTranscript = state.priorTranscript;
         topBar.setStudent(activeStudent);
-        topBar.setStatus("Restaurando partida guardada...", "busy");
+        topBar.setStatus("Configurando usuario y restaurando partida...", "busy");
+
+        const targetPosixUser = state.posixUsername || buildPosixUsername(activeStudent);
+        activePosixUser = await applyStudentLinuxUser(targetPosixUser, false);
 
         const beforeRestoreOffset = terminal.getTranscriptLength();
         await auditClient!.restoreCheckpoint(restoredTarGzBytes, (pct) => {
           topBar.setStatus(`Restaurando partida (${pct}%)...`, "busy");
         });
 
-        // Esperar al respawn real de getty/login/bash tras RESTORE_COMMIT (pkill -9)
+        // Esperar al respawn real de getty/login/bash tras RESTORE_COMMIT (ya con el usuario del alumno)
         topBar.setStatus("Iniciando sesión restaurada...", "busy");
-        const SHELL_PROMPT_RE = /aventurero:[^\n]*\$$/;
-        await terminal.waitForCleanOutputAfter(beforeRestoreOffset, SHELL_PROMPT_RE, 20_000);
+        const promptRe = makeUserPromptRegex(activePosixUser);
+        await terminal.waitForCleanOutputAfter(beforeRestoreOffset, promptRe, 20_000);
 
         const { cols, rows } = terminal.getDimensions();
         await auditClient!.resize(cols, rows).catch(() => {});
@@ -175,7 +201,7 @@ function bootstrap(): void {
         );
         const afterNoticeOffset = terminal.getTranscriptLength();
         vmBridge.sendTty0Text("pwd\n");
-        await terminal.waitForCleanOutputAfter(afterNoticeOffset, SHELL_PROMPT_RE, 5_000);
+        await terminal.waitForCleanOutputAfter(afterNoticeOffset, promptRe, 5_000);
       }
 
       sessionActive = true;

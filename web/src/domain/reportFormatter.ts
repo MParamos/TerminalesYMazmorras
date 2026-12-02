@@ -1,5 +1,6 @@
 import { APP_CONFIG } from "../config";
 import { cleanAnsiTranscript } from "./ansiCleaner";
+import { buildPosixUsername } from "./studentIdentity";
 import type { AuditReport, StudentProfile } from "./types";
 
 export function sanitizeFileSlug(text: string): string {
@@ -43,6 +44,7 @@ function fmtBool(ok: boolean): string {
 
 export interface FormatDeliveryReportParams {
   readonly student: StudentProfile;
+  readonly posixUsername?: string;
   readonly audit: AuditReport;
   readonly sessionStartedAtIso: string;
   readonly savedAtIso: string;
@@ -52,6 +54,7 @@ export interface FormatDeliveryReportParams {
 export function formatDeliveryReport(params: FormatDeliveryReportParams): string {
   const { student, audit, sessionStartedAtIso, savedAtIso, mergedTranscript } = params;
   const fullName = `${student.firstName.trim()} ${student.lastName.trim()}`.trim();
+  const posixUser = params.posixUsername || buildPosixUsername(student);
   const groupLine = student.group.trim() ? `Grupo / Curso:      ${student.group.trim()}\n` : "";
 
   const lootEntries = [
@@ -121,7 +124,8 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
     `  ${APP_CONFIG.title.toUpperCase()} — INFORME DE PROGRESO / ENTREGA`,
     "======================================================================",
     `Alumno/a:           ${fullName}`,
-    `${groupLine}Inicio de sesión:   ${sessionStartedAtIso}`,
+    `${groupLine}Usuario terminal:   ${posixUser}`,
+    `Inicio de sesión:   ${sessionStartedAtIso}`,
     `Fecha de guardado:  ${savedAtIso}`,
     "Privacidad:         Generado 100% en local (navegador del alumno).",
     "",

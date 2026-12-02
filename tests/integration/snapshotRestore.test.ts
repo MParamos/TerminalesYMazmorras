@@ -25,8 +25,8 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
     const t0 = Date.now();
     let tty0Text = "";
     let tty1Text = "";
-    const dec0 = new TextDecoder("utf-8", { stream: true });
-    const dec1 = new TextDecoder("utf-8", { stream: true });
+    const dec0 = new TextDecoder("utf-8");
+    const dec1 = new TextDecoder("utf-8");
 
     const emulator = new V86({
       wasm_path: join(V86_DIR, "v86.wasm"),
@@ -83,7 +83,7 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
 
       emulator.serial_send_bytes(0, new TextEncoder().encode("pwd\n"));
       await waitUntil(
-        () => /\/home\/aventurero\/bashcrawl\/entrada/.test(tty0Text),
+        () => /\/home\/aventurero\/terminales y mazmorras\/entrada/.test(tty0Text),
         "pwd en entrada por ttyS0",
         5000,
       );

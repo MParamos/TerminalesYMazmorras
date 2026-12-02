@@ -53,11 +53,11 @@ mazmorra. Encuentras los siguientes objetos en el cadáver:
 ${I}
 
 EOF
-    curr=`basename $PWD`
+    curr=$(basename "$PWD")
     while [ "$curr" != "entrada" ]; do
         pushd .. &> /dev/null
         dirs -c
-        curr=`basename $PWD`
+        curr=$(basename "$PWD")
     done
     unset I
     unset HP
@@ -126,7 +126,7 @@ como para usarlo en tus actividades cotidianas. La práctica hace
 al maestro, así que asegúrate de usarlo a menudo.
 
 ¡Y con el tiempo, esperamos verte contribuir con tus propias
-habitaciones de mazmorra a Bashcrawl!
+habitaciones de mazmorra a Terminales y Mazmorras (basado en Bashcrawl)!
 
 EOF
 

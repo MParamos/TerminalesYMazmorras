@@ -103,32 +103,44 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
 
       try {
         // 1. Esperar al prompt automático de aventurero en entrada
-        await waitForTty0After(0, /~\/bashcrawl\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
+        await waitForTty0After(0, /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
 
-        // Verificar entorno inicial sin contaminar
+        // Verificar entorno inicial + nano disponible + ausencia de /ALPINE_PACKAGES.txt en raíz
         let mark = tty0Text.length;
-        await sendTty0("pwd && echo USER=$USER LANG=$LANG\n");
-        await waitForTty0After(mark, /\/home\/aventurero\/bashcrawl\/entrada[\r\n]+USER=aventurero LANG=C\.UTF-8/);
-        await waitForTty0After(mark, /~\/bashcrawl\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
+        await sendTty0("pwd && echo USER=$USER LANG=$LANG && command -v nano && test ! -e /ALPINE_PACKAGES.txt && echo ROOT_CLEAN\n");
+        await waitForTty0After(
+          mark,
+          /\/home\/aventurero\/terminales y mazmorras\/entrada[\r\n]+USER=aventurero LANG=C\.UTF-8[\r\n]+\/usr\/bin\/nano[\r\n]+ROOT_CLEAN/,
+        );
+        await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
 
-        // 2. Verificar PING -> PONG en ttyS1
+        // 2. Verificar PING -> PONG y SET_USER en ttyS1
         tty1Text = "";
         sendTty1("PING\n");
         await waitForTty1(/PONG\n/);
         expect(tty0Text).not.toContain("PONG");
 
+        mark = tty0Text.length;
+        tty1Text = "";
+        sendTty1("SET_USER esther_colero_4esoa respawn\n");
+        await waitForTty1(/SET_USER_OK esther_colero_4esoa\n/);
+        await waitForTty0After(
+          mark,
+          /esther_colero_4esoa(?:\x1b\[[0-9;]*m)*:(?:\x1b\[[0-9;]*m)*~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /,
+        );
+
         // 3. Cambiar a sotano, establecer inventario/HP y crear firma UTF-8 con ñ y tildes
         mark = tty0Text.length;
         await sendTty0("export I=espada,amuleto HP=15 && cd sotano\n");
-        await waitForTty0After(mark, /~\/bashcrawl\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
+        await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
 
         mark = tty0Text.length;
         await sendTty0('cat > "Esther Colero estuvo aquí"\n');
-        await waitForTty0After(mark, /estuvo aquí"(?:\x1b\[[0-?]*[ -/]*[@-~]|[ \t])*[\r\n]+/);
+        await waitForTty0After(mark, /estuvo aquí"[^\n]*\n/);
         await sendTty0("España y pingüino mágico en la mazmorra\n");
-        await waitForTty0After(mark, /España y pingüino mágico en la mazmorra(?:\x1b\[[0-?]*[ -/]*[@-~]|[ \t])*[\r\n]+/);
+        await waitForTty0After(mark, /España y pingüino mágico en la mazmorra[^\n]*\n/);
         await sendTty0("\x04"); // Ctrl+D
-        await waitForTty0After(mark, /~\/bashcrawl\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
+        await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
 
         // 4. Ejecutar AUDIT por ttyS1 y validar JSON + treeBase64 + firma
         tty1Text = "";
@@ -154,14 +166,14 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
         expect(treeText).toContain("Esther Colero estuvo aquí");
 
         const sessionEnv = Buffer.from(audit.sessionEnvBase64, "base64").toString("utf8");
-        expect(sessionEnv).toContain("SAVED_PWD=/home/aventurero/bashcrawl/entrada/sotano");
+        expect(sessionEnv).toContain("/home/esther_colero_4esoa/terminales");
         expect(sessionEnv).toMatch(/I=espada\\?,amuleto/);
         expect(sessionEnv).toContain("HP=15");
 
         // 5. Mutar el estado actual (borrar firma y volver a entrada sin inventario) y probar RESTORE por chunks
         mark = tty0Text.length;
         await sendTty0('rm "Esther Colero estuvo aquí" && cd .. && unset I HP\n');
-        await waitForTty0After(mark, /~\/bashcrawl\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
+        await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
 
         const tarGzBytes = Buffer.from(audit.checkpointTarGzBase64, "base64");
         const tarSha256 = createHash("sha256").update(tarGzBytes).digest("hex");
@@ -186,11 +198,14 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
         await waitForTty1(/RESTORE_OK\n/);
 
         // Esperar al nuevo prompt tras el reinicio de sesión ttyS0 en sotano
-        await waitForTty0After(tty0BeforeRestore, /~\/bashcrawl\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
+        await waitForTty0After(tty0BeforeRestore, /~\/terminales y mazmorras\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
 
         mark = tty0Text.length;
-        await sendTty0('echo "CHECK:$PWD|$I|$HP" && cat "Esther Colero estuvo aquí"\n');
-        await waitForTty0After(mark, /CHECK:\/home\/aventurero\/bashcrawl\/entrada\/sotano\|espada,amuleto\|15/);
+        await sendTty0('echo "CHECK:$(whoami)|$PWD|$I|$HP" && cat "Esther Colero estuvo aquí"\n');
+        await waitForTty0After(
+          mark,
+          /CHECK:esther_colero_4esoa\|\/home\/esther_colero_4esoa\/terminales y mazmorras\/entrada\/sotano\|espada,amuleto\|15/,
+        );
         await waitForTty0After(mark, /España y pingüino mágico en la mazmorra/);
       } finally {
         await emulator.stop();

@@ -78,7 +78,7 @@ directorio que queda en la cima, usa "popd", así:
 popd
 
 Aquí tienes un ejemplo. Estás en una habitación (directorio) llamada 
-~/bashcrawl/entrada/campo/, con las siguientes otras habitaciones:
+~/terminales y mazmorras/entrada/campo/, con las siguientes otras habitaciones:
 
 cementerio/ calabozo/ mazmorra/
 
@@ -90,11 +90,11 @@ pushd cementerio
 Ahora, la pila de directorios (salida del comando "dirs"),
 muestra esto:
 
-~/bashcrawl/entrada/campo/cementerio ~/bashcrawl/entrada/campo
+~/terminales y mazmorras/entrada/campo/cementerio ~/terminales y mazmorras/entrada/campo
 
 ...y tu directorio actual (guardado en la variable \$PWD) es
 el cementerio. Para volver al campo, ejecuta "popd". La pila
-volverá a ~/bashcrawl/entrada/campo, y tu directorio actual
+volverá a ~/terminales y mazmorras/entrada/campo, y tu directorio actual
 será ese directorio. Puedes combinar "pushd" con "cd",
 y solo los directorios que añadas con "pushd" estarán en la
 pila. Esto es muy útil para regresar rápidamente a otro directorio

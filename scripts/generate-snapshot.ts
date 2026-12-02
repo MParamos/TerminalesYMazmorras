@@ -66,7 +66,7 @@ async function generateSnapshot(): Promise<void> {
 
   const waitForTty0Prompt = (timeoutMs = 120000): Promise<void> =>
     new Promise((resolveWait, rejectWait) => {
-      const promptPattern = /~\/bashcrawl\/entrada(?:\x1b\[[0-9;]*m)*\$ /;
+      const promptPattern = /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /;
       if (promptPattern.test(tty0Text)) {
         resolveWait();
         return;
