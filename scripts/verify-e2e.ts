@@ -303,6 +303,77 @@ async function main(): Promise<void> {
     assert(txt2.includes("Aitor Tilla estuvo aquí"), "Se perdió la firma del día 1 tras reanudar");
     console.log("[E2E] Reanudación desde .zip (usuario + carpeta + variables) y descarga final verificadas.");
 
+    // --- VERIFICACIÓN MÓVIL (360x640 y 360x480) sobre sesión activa ---
+    await page2.setViewportSize({ width: 360, height: 640 });
+    await page2.click("#helpBtn");
+    await page2.waitForSelector("#helpModal:not(.is-hidden)", { timeout: 5000 });
+
+    const mobileMetrics = await page2.evaluate(() => {
+      const card = document.querySelector<HTMLElement>("#helpModal .modal-card")!;
+      const body = document.querySelector<HTMLElement>("#helpModal .modal-body")!;
+      const closeBtn = document.querySelector<HTMLElement>("#helpModal .modal-actions [data-close-help]")!;
+      const cardRect = card.getBoundingClientRect();
+      const closeRect = closeBtn.getBoundingClientRect();
+      const bodyStyle = window.getComputedStyle(body);
+      return {
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        cardTop: cardRect.top,
+        cardBottom: cardRect.bottom,
+        cardLeft: cardRect.left,
+        cardRight: cardRect.right,
+        closeTop: closeRect.top,
+        closeBottom: closeRect.bottom,
+        overflowY: bodyStyle.overflowY,
+      };
+    });
+
+    assert(
+      mobileMetrics.cardTop >= 0 && mobileMetrics.cardBottom <= mobileMetrics.vh + 1,
+      `El modal de ayuda desborda verticalmente en móvil: ${JSON.stringify(mobileMetrics)}`,
+    );
+    assert(
+      mobileMetrics.cardLeft >= 0 && mobileMetrics.cardRight <= mobileMetrics.vw + 1,
+      `El modal de ayuda desborda horizontalmente en móvil: ${JSON.stringify(mobileMetrics)}`,
+    );
+    assert(
+      mobileMetrics.closeTop >= 0 && mobileMetrics.closeBottom <= mobileMetrics.vh + 1,
+      `El botón 'Entendido' queda fuera de pantalla en móvil: ${JSON.stringify(mobileMetrics)}`,
+    );
+    assert(
+      mobileMetrics.overflowY === "auto" || mobileMetrics.overflowY === "scroll",
+      `El cuerpo del modal de ayuda no tiene scroll en móvil: overflowY=${mobileMetrics.overflowY}`,
+    );
+
+    // Probar también pantalla muy baja (360x480) comprobando scroll interno real
+    await page2.setViewportSize({ width: 360, height: 480 });
+    const shortMetrics = await page2.evaluate(() => {
+      const body = document.querySelector<HTMLElement>("#helpModal .modal-body")!;
+      const closeRect = document
+        .querySelector<HTMLElement>("#helpModal .modal-actions [data-close-help]")!
+        .getBoundingClientRect();
+      body.scrollTop = 100;
+      return {
+        vh: window.innerHeight,
+        scrollHeight: body.scrollHeight,
+        clientHeight: body.clientHeight,
+        scrollTop: body.scrollTop,
+        closeBottom: closeRect.bottom,
+      };
+    });
+    assert(
+      shortMetrics.scrollHeight > shortMetrics.clientHeight && shortMetrics.scrollTop > 0,
+      `El modal de ayuda no desplazó internamente en viewport bajo (360x480): ${JSON.stringify(shortMetrics)}`,
+    );
+    assert(
+      shortMetrics.closeBottom <= shortMetrics.vh + 1,
+      `El botón 'Entendido' quedó fuera en viewport 360x480: ${JSON.stringify(shortMetrics)}`,
+    );
+
+    await page2.click("#helpModal .modal-actions [data-close-help]");
+    await page2.waitForSelector("#helpModal", { state: "hidden", timeout: 5000 });
+    console.log("[E2E] Modal de Ayuda rápida en móvil (360x640 y 360x480) verificado (encaja, scrollea y cierra).");
+
     await ctx2.close();
 
     assert(piiLeakRequests.length === 0, `Fuga de PII o método no-GET detectado: ${piiLeakRequests.join(", ")}`);
