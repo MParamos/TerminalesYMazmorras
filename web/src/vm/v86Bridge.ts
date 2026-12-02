@@ -51,6 +51,8 @@ export class V86Bridge {
   private readonly tty0Listeners = new Set<(byte: number) => void>();
   private readonly tty1Listeners = new Set<(byte: number) => void>();
   private readonly encoder = new TextEncoder();
+  private tty0SendQueue: Uint8Array[] = [];
+  private tty0DrainTimer: ReturnType<typeof setTimeout> | null = null;
 
   async preloadAssets(onStatus?: (msg: string) => void): Promise<void> {
     if (this.biosBuffer && this.vgaBiosBuffer && this.compressedSnapshot) {
@@ -123,7 +125,28 @@ export class V86Bridge {
 
   sendTty0Text(text: string): void {
     if (!this.emulator || !text) return;
-    this.emulator.serial_send_bytes(0, this.encoder.encode(text));
+    const bytes = this.encoder.encode(text);
+    if (bytes.length <= 8 && this.tty0SendQueue.length === 0) {
+      this.emulator.serial_send_bytes(0, bytes);
+      return;
+    }
+    for (let i = 0; i < bytes.length; i += 8) {
+      this.tty0SendQueue.push(bytes.subarray(i, i + 8));
+    }
+    this.drainTty0Queue();
+  }
+
+  private drainTty0Queue(): void {
+    if (this.tty0DrainTimer || !this.emulator) return;
+    const next = this.tty0SendQueue.shift();
+    if (!next) return;
+    this.emulator.serial_send_bytes(0, next);
+    if (this.tty0SendQueue.length > 0) {
+      this.tty0DrainTimer = setTimeout(() => {
+        this.tty0DrainTimer = null;
+        this.drainTty0Queue();
+      }, 8);
+    }
   }
 
   onTty0Byte(listener: (byte: number) => void): () => void {
@@ -147,6 +170,11 @@ export class V86Bridge {
   }
 
   async destroyEmulator(): Promise<void> {
+    if (this.tty0DrainTimer) {
+      clearTimeout(this.tty0DrainTimer);
+      this.tty0DrainTimer = null;
+    }
+    this.tty0SendQueue = [];
     if (!this.emulator) return;
     const current = this.emulator;
     this.emulator = null;

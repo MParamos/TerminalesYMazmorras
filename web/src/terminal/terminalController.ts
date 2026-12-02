@@ -1,5 +1,6 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
+import { TranscriptBuffer } from "./transcriptBuffer";
 
 export interface TerminalControllerOptions {
   readonly container: HTMLElement;
@@ -17,7 +18,7 @@ export class TerminalController {
   private readonly decoder = new TextDecoder("utf-8");
   private readonly resizeObserver: ResizeObserver;
   private resizeTimer: ReturnType<typeof setTimeout> | null = null;
-  private rawTranscriptChunks: string[] = [];
+  private readonly transcript = new TranscriptBuffer();
   private lastCols = 0;
   private lastRows = 0;
 
@@ -74,7 +75,7 @@ export class TerminalController {
   writeByte(byte: number): void {
     const text = this.decoder.decode(new Uint8Array([byte]), { stream: true });
     if (text) {
-      this.rawTranscriptChunks.push(text);
+      this.transcript.append(text);
       this.terminal.write(text);
     }
   }
@@ -106,16 +107,25 @@ export class TerminalController {
   }
 
   resetTranscript(): void {
-    this.rawTranscriptChunks = [];
+    this.transcript.reset();
+  }
+
+  getTranscriptLength(): number {
+    return this.transcript.getLength();
   }
 
   getRawTranscript(): string {
-    return this.rawTranscriptChunks.join("");
+    return this.transcript.getRaw();
+  }
+
+  waitForCleanOutputAfter(fromRawOffset: number, pattern: RegExp, timeoutMs = 15_000): Promise<boolean> {
+    return this.transcript.waitForCleanMatchAfter(fromRawOffset, pattern, timeoutMs);
   }
 
   dispose(): void {
     if (this.resizeTimer) clearTimeout(this.resizeTimer);
     this.resizeObserver.disconnect();
+    this.transcript.dispose();
     this.terminal.dispose();
   }
 }

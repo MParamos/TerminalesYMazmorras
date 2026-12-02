@@ -155,18 +155,27 @@ function bootstrap(): void {
         topBar.setStudent(activeStudent);
         topBar.setStatus("Restaurando partida guardada...", "busy");
 
+        const beforeRestoreOffset = terminal.getTranscriptLength();
         await auditClient!.restoreCheckpoint(restoredTarGzBytes, (pct) => {
           topBar.setStatus(`Restaurando partida (${pct}%)...`, "busy");
         });
 
-        // Esperar brevemente al autologin de ttyS0 tras RESTORE_COMMIT
-        await new Promise((r) => setTimeout(r, 800));
+        // Esperar al respawn real de getty/login/bash tras RESTORE_COMMIT (pkill -9)
+        topBar.setStatus("Iniciando sesión restaurada...", "busy");
+        const SHELL_PROMPT_RE = /aventurero:[^\n]*\$$/;
+        await terminal.waitForCleanOutputAfter(beforeRestoreOffset, SHELL_PROMPT_RE, 20_000);
+
+        const { cols, rows } = terminal.getDimensions();
+        await auditClient!.resize(cols, rows).catch(() => {});
+
         terminal.clearScreen();
         terminal.resetTranscript();
         terminal.writeSystemNotice(
           `Partida restaurada correctamente (${activeStudent.firstName} ${activeStudent.lastName}). Continúa donde lo dejaste.`,
         );
+        const afterNoticeOffset = terminal.getTranscriptLength();
         vmBridge.sendTty0Text("pwd\n");
+        await terminal.waitForCleanOutputAfter(afterNoticeOffset, SHELL_PROMPT_RE, 5_000);
       }
 
       sessionActive = true;

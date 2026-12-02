@@ -1,0 +1,297 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join, resolve } from "node:path";
+import { unzipSync } from "fflate";
+import { chromium } from "playwright-core";
+
+const PROJECT_ROOT = resolve(import.meta.dir, "..");
+const DIST_DIR = join(PROJECT_ROOT, "dist");
+const MPARAMOS_MAIN_DIR = resolve(PROJECT_ROOT, "../Main");
+const SUBPATH = "/docencia/4eso/digitalizacion/sistemas-operativos/terminales-y-mazmorras";
+
+const CHROMIUM_CANDIDATES = [
+  process.env.CHROMIUM_PATH,
+  "/home/mparamos/.cache/ms-playwright/chromium-1200/chrome-linux64/chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/usr/bin/google-chrome",
+].filter((p): p is string => Boolean(p));
+
+const MIME_MAP: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".bin": "application/octet-stream",
+  ".gz": "application/gzip",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".mp4": "video/mp4",
+};
+
+const CSP_HEADER =
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) {
+    throw new Error(`E2E ASSERTION FAILED: ${message}`);
+  }
+}
+
+async function main(): Promise<void> {
+  const executablePath = CHROMIUM_CANDIDATES.find((p) => existsSync(p));
+  assert(executablePath, "No se encontró un binario de Chromium para ejecutar las pruebas E2E.");
+
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(req) {
+      const url = new URL(req.url);
+      if (url.pathname === SUBPATH) {
+        return new Response(null, {
+          status: 301,
+          headers: { Location: `${SUBPATH}/` },
+        });
+      }
+
+      if (url.pathname.startsWith(`${SUBPATH}/`)) {
+        let rel = url.pathname.slice(`${SUBPATH}/`.length);
+        if (!rel || rel.endsWith("/")) rel += "index.html";
+        const filePath = resolve(DIST_DIR, rel);
+        if (!filePath.startsWith(DIST_DIR) || !existsSync(filePath)) {
+          return new Response("Not Found", { status: 404 });
+        }
+        const mime = MIME_MAP[extname(filePath)] || "application/octet-stream";
+        return new Response(Bun.file(filePath), {
+          headers: {
+            "Content-Type": mime,
+            "Content-Security-Policy": CSP_HEADER,
+          },
+        });
+      }
+
+      // Simular recursos del mismo origen www.miguelparamos.com (/video/... y /img/...)
+      if (url.pathname.startsWith("/video/") || url.pathname.startsWith("/img/")) {
+        const decoded = decodeURIComponent(url.pathname.slice(1));
+        const filePath = resolve(MPARAMOS_MAIN_DIR, decoded);
+        if (filePath.startsWith(MPARAMOS_MAIN_DIR) && existsSync(filePath)) {
+          const mime = MIME_MAP[extname(filePath)] || "application/octet-stream";
+          return new Response(Bun.file(filePath), { headers: { "Content-Type": mime } });
+        }
+        return new Response(null, { status: 204 });
+      }
+
+      return new Response("Not Found", { status: 404 });
+    },
+  });
+
+  const baseUrl = `http://127.0.0.1:${server.port}${SUBPATH}/`;
+  const tempDownloadDir = mkdtempSync(join(tmpdir(), "terminales-e2e-"));
+  const browser = await chromium.launch({ executablePath, headless: true });
+
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  const piiLeakRequests: string[] = [];
+  const failedRequests: string[] = [];
+
+  try {
+    // --- SESIÓN 1: Nueva partida, UTF-8, descarga parcial (.zip) y verificación de privacidad ---
+    const ctx1 = await browser.newContext({ acceptDownloads: true });
+    const page1 = await ctx1.newPage();
+
+    page1.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page1.on("pageerror", (err) => pageErrors.push(err.message));
+    page1.on("request", (req) => {
+      const payload = `${req.url()} ${req.postData() ?? ""}`;
+      if (/aitor|tilla/i.test(payload) || req.method() !== "GET") {
+        piiLeakRequests.push(`${req.method()} ${req.url()}`);
+      }
+    });
+    page1.on("response", (res) => {
+      if (res.status() >= 400) {
+        failedRequests.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    await page1.goto(baseUrl, { waitUntil: "domcontentloaded" });
+
+    // Comprobar estética y pie con atribución y enlace al repo
+    const footerText = await page1.locator("#appFooter").textContent();
+    assert(footerText?.includes("Miguel Páramos"), "Falta autoría Miguel Páramos en footer");
+    assert(footerText?.includes("Bashcrawl"), "Falta atribución a Bashcrawl en footer");
+    assert(footerText?.includes("v86"), "Falta atribución a v86 en footer");
+    assert(footerText?.includes("xterm.js"), "Falta atribución a xterm.js en footer");
+    assert(footerText?.includes("Código fuente"), "Falta enlace al repositorio en footer");
+
+    // Esperar a que los assets estén precargados para medir el arranque real desde snapshot
+    await page1.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("Entorno listo"),
+      undefined,
+      { timeout: 15000 },
+    );
+
+    await page1.fill("#studentFirstName", "Aitor");
+    await page1.fill("#studentLastName", "Tilla");
+    await page1.fill("#studentGroup", "4º ESO B");
+
+    const tStart = Date.now();
+    await page1.click("#startNewBtn");
+    await page1.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
+      undefined,
+      { timeout: 10000 },
+    );
+    const bootMs = Date.now() - tStart;
+    console.log(`[E2E] Arranque desde snapshot en Chromium real: ${bootMs} ms`);
+    assert(bootMs < 5000, `El arranque superó los 5 s: ${bootMs} ms`);
+
+    // Verificar cero almacenamiento persistente en el navegador
+    const storageCounts = await page1.evaluate(() => ({
+      local: window.localStorage.length,
+      session: window.sessionStorage.length,
+    }));
+    assert(storageCounts.local === 0, `localStorage no está vacío: ${storageCounts.local}`);
+    assert(storageCounts.session === 0, `sessionStorage no está vacío: ${storageCounts.session}`);
+
+    // Escribir comandos con ñ y tildes en xterm.js
+    await page1.locator(".xterm-helper-textarea").focus();
+    await page1.keyboard.type('cd sotano && rm bomba.txt && export I=espada HP=18\n', { delay: 12 });
+    await page1.waitForTimeout(800);
+    await page1.keyboard.type('cat > "Aitor Tilla estuvo aquí"\n', { delay: 12 });
+    await page1.waitForTimeout(300);
+    await page1.keyboard.type("Saludos desde España con pingüino\n", { delay: 12 });
+    await page1.waitForTimeout(200);
+    await page1.keyboard.press("Control+d");
+    await page1.waitForTimeout(800);
+
+    // Pulsar botón único Guardar partida (.zip)
+    const [download1] = await Promise.all([
+      page1.waitForEvent("download", { timeout: 20000 }),
+      page1.click("#saveZipBtn"),
+    ]);
+    assert(
+      download1.suggestedFilename() === "Entrega_Aitor_Tilla.zip",
+      `Nombre de descarga inesperado: ${download1.suggestedFilename()}`,
+    );
+
+    const zip1Path = join(tempDownloadDir, "Entrega_Aitor_Tilla.zip");
+    await download1.saveAs(zip1Path);
+    const zip1Bytes = new Uint8Array(readFileSync(zip1Path));
+    const zip1Entries = unzipSync(zip1Bytes);
+
+    assert(zip1Entries["Entrega_Aitor_Tilla.txt"], "Falta Entrega_Aitor_Tilla.txt en el ZIP");
+    assert(zip1Entries["partida/estado.json"], "Falta partida/estado.json en el ZIP");
+    assert(
+      zip1Entries["partida/entrada/sotano/Aitor Tilla estuvo aquí"],
+      "Falta la firma UTF-8 dentro de partida/entrada/sotano/",
+    );
+
+    const txt1 = new TextDecoder("utf-8").decode(zip1Entries["Entrega_Aitor_Tilla.txt"]!);
+    assert(txt1.includes("TERMINALES Y MAZMORRAS"), "Falta título Terminales y Mazmorras en .txt");
+    assert(txt1.includes("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)"), "Falta árbol final en .txt");
+    assert(txt1.includes("Aitor Tilla estuvo aquí"), "Falta la firma UTF-8 en .txt");
+    assert(txt1.includes("Saludos desde España con pingüino"), "Falta contenido de firma en .txt");
+    console.log("[E2E] Descarga parcial Entrega_Aitor_Tilla.zip verificada.");
+
+    // Probar Reiniciar mazmorra con modal de confirmación propio
+    await page1.click("#resetBtn");
+    await page1.click("[data-reset-confirm]");
+    await page1.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("Listo en entrada/"),
+      undefined,
+      { timeout: 10000 },
+    );
+    console.log("[E2E] Reinicio de mazmorra verificado.");
+    await ctx1.close();
+
+    // --- SESIÓN 2: Pestaña limpia, cargar el .zip parcial y continuar otro día ---
+    const ctx2 = await browser.newContext({ acceptDownloads: true });
+    const page2 = await ctx2.newPage();
+    page2.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page2.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page2.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page2.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("Entorno listo"),
+      undefined,
+      { timeout: 15000 },
+    );
+    await page2.click('[data-tab="resume"]');
+    await page2.setInputFiles("#resumeZipInput", zip1Path);
+    await page2.waitForSelector("#resumePreview:not(.is-hidden)", { timeout: 5000 });
+
+    const tResumeStart = Date.now();
+    await page2.click("#startResumeBtn");
+
+    try {
+      await page2.waitForFunction(
+        () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
+        undefined,
+        { timeout: 45000 },
+      );
+      console.log(`[E2E] Reanudación completada en ${Date.now() - tResumeStart} ms`);
+    } catch (err) {
+      const badge = await page2.locator("#vmStatusBadge").textContent();
+      const modalErr = await page2.locator("#sessionModalError").textContent();
+      throw new Error(
+        `Fallo reanudando en page2 tras ${Date.now() - tResumeStart}ms. badge="${badge}" modalErr="${modalErr}" consoleErrors=${JSON.stringify(consoleErrors)} original=${err}`,
+      );
+    }
+
+    await page2.locator(".xterm-helper-textarea").focus();
+    await page2.keyboard.type('echo "CONTINUADO_DIA_2:$PWD|$I|$HP"\n', { delay: 12 });
+    await page2
+      .waitForFunction(
+        () => {
+          const rows = document.querySelector(".xterm-rows")?.textContent ?? "";
+          return rows.includes("CONTINUADO_DIA_2:/home/aventurero/bashcrawl/entrada/sotano|espada|18");
+        },
+        undefined,
+        { timeout: 10000 },
+      )
+      .catch(() => {});
+    await page2.waitForTimeout(300);
+
+    const [download2] = await Promise.all([
+      page2.waitForEvent("download", { timeout: 20000 }),
+      page2.click("#saveZipBtn"),
+    ]);
+    const zip2Path = join(tempDownloadDir, "Entrega_Aitor_Tilla_dia2.zip");
+    await download2.saveAs(zip2Path);
+    const zip2Entries = unzipSync(new Uint8Array(readFileSync(zip2Path)));
+    const txt2 = new TextDecoder("utf-8").decode(zip2Entries["Entrega_Aitor_Tilla.txt"]!);
+    const sesionEnv1 = new TextDecoder("utf-8").decode(zip1Entries["partida/sesion.env"] ?? new Uint8Array());
+    const sesionEnv2 = new TextDecoder("utf-8").decode(zip2Entries["partida/sesion.env"] ?? new Uint8Array());
+
+    assert(txt2.includes("--- SESIÓN REANUDADA ---"), "Falta separador de sesión reanudada en .txt final");
+    assert(
+      txt2.includes("CONTINUADO_DIA_2:/home/aventurero/bashcrawl/entrada/sotano|espada|18"),
+      `No se restauró correctamente PWD, $I y $HP tras cargar el .zip.\nsesion.env(zip1)=${JSON.stringify(sesionEnv1)}\nsesion.env(zip2)=${JSON.stringify(sesionEnv2)}\ntxt2(tail)=${JSON.stringify(txt2.slice(-1200))}`,
+    );
+    assert(txt2.includes("Aitor Tilla estuvo aquí"), "Se perdió la firma del día 1 tras reanudar");
+    console.log("[E2E] Reanudación desde .zip y descarga final verificadas.");
+
+    await ctx2.close();
+
+    assert(piiLeakRequests.length === 0, `Fuga de PII o método no-GET detectado: ${piiLeakRequests.join(", ")}`);
+    assert(failedRequests.length === 0, `Peticiones HTTP fallidas: ${failedRequests.join(", ")}`);
+    assert(consoleErrors.length === 0, `Errores en consola del navegador: ${consoleErrors.join(" | ")}`);
+    assert(pageErrors.length === 0, `Excepciones no capturadas en página: ${pageErrors.join(" | ")}`);
+
+    console.log("[E2E] TODAS LAS ASERCIONES SUPERADAS (0 errores, 0 fugas de privacidad).");
+  } finally {
+    await browser.close();
+    server.stop(true);
+    rmSync(tempDownloadDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

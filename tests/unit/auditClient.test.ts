@@ -89,7 +89,7 @@ describe("AuditClient (protocolo ttyS1)", () => {
     client.dispose();
   });
 
-  test("envía chunks RESTORE de 512 bytes esperando OK <seq> y valida commit", async () => {
+  test("envía chunks RESTORE de 2048 bytes esperando OK <seq> y valida commit", async () => {
     const receivedChunks: number[] = [];
     let committed = false;
 
@@ -107,7 +107,7 @@ describe("AuditClient (protocolo ttyS1)", () => {
     });
 
     const client = new AuditClient(channel);
-    const sample = new Uint8Array(1200).fill(0x41);
+    const sample = new Uint8Array(5000).fill(0x41);
     const progressValues: number[] = [];
     await client.restoreCheckpoint(sample, (pct) => progressValues.push(pct), 2000);
 

@@ -11,9 +11,11 @@
     "build:web": "bun run scripts/build-web.ts",
     "typecheck": "bun run --cwd web typecheck",
     "test": "bun test",
-    "test:unit": "bun test tests/unit"
+    "test:unit": "bun test tests/unit",
+    "test:e2e": "bun run scripts/verify-e2e.ts"
   },
   "devDependencies": {
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "playwright-core": "^1.65.1"
   }
 }

@@ -8,7 +8,7 @@ export interface SerialChannel {
 
 const AUDIT_START_MARKER = "<<<BASHCRAWL_AUDIT_START>>>\n";
 const AUDIT_END_MARKER = "<<<BASHCRAWL_AUDIT_END>>>\n";
-const RESTORE_CHUNK_SIZE = 512;
+const RESTORE_CHUNK_SIZE = 2048;
 
 const encoder = new TextEncoder();
 

@@ -1,0 +1,225 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { unzipSync } from "fflate";
+import V86 from "../../web/assets/v86/libv86.mjs";
+import { AuditClient } from "../../web/src/audit/auditClient";
+import { buildSaveZip, parseSaveZip } from "../../web/src/domain/zipArchiveCodec";
+import { VM_HARDWARE_CONFIG } from "../../web/src/vm/vmConfig";
+
+const PROJECT_ROOT = resolve(import.meta.dir, "../..");
+const V86_DIR = join(PROJECT_ROOT, "web/assets/v86");
+const SNAPSHOT_GZ_PATH = join(PROJECT_ROOT, "web/assets/vm/initial_state.bin.gz");
+
+function toArrayBuffer(filePath: string): ArrayBuffer {
+  const buf = readFileSync(filePath);
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+}
+
+async function bootVmFromSnapshot() {
+  const gzBytes = new Uint8Array(readFileSync(SNAPSHOT_GZ_PATH));
+  const rawBytes = Bun.gunzipSync(gzBytes);
+  const stateBuffer = rawBytes.buffer.slice(
+    rawBytes.byteOffset,
+    rawBytes.byteOffset + rawBytes.byteLength,
+  );
+
+  let tty0Text = "";
+  const dec0 = new TextDecoder("utf-8");
+  const tty1Listeners = new Set<(byte: number) => void>();
+
+  const emulator = new V86({
+    wasm_path: join(V86_DIR, "v86.wasm"),
+    memory_size: VM_HARDWARE_CONFIG.memory_size,
+    vga_memory_size: VM_HARDWARE_CONFIG.vga_memory_size,
+    uart1: VM_HARDWARE_CONFIG.uart1,
+    disable_keyboard: true,
+    disable_mouse: VM_HARDWARE_CONFIG.disable_mouse,
+    disable_speaker: VM_HARDWARE_CONFIG.disable_speaker,
+    bios: { buffer: toArrayBuffer(join(V86_DIR, "seabios.bin")) },
+    vga_bios: { buffer: toArrayBuffer(join(V86_DIR, "vgabios.bin")) },
+    initial_state: { buffer: stateBuffer },
+    autostart: true,
+  });
+
+  emulator.add_listener("serial0-output-byte", (byte: number) => {
+    tty0Text += dec0.decode(new Uint8Array([byte]), { stream: true });
+  });
+  emulator.add_listener("serial1-output-byte", (byte: number) => {
+    for (const fn of tty1Listeners) fn(byte);
+  });
+
+  await new Promise<void>((resolveReady, rejectReady) => {
+    const timer = setTimeout(() => rejectReady(new Error("Timeout esperando emulator-ready")), 10000);
+    emulator.add_listener("emulator-ready", () => {
+      clearTimeout(timer);
+      resolveReady();
+    });
+  });
+  await new Promise((r) => setTimeout(r, 200));
+
+  const auditClient = new AuditClient({
+    sendBytes: (bytes) => emulator.serial_send_bytes(1, bytes),
+    onOutputByte: (listener) => {
+      tty1Listeners.add(listener);
+      return () => tty1Listeners.delete(listener);
+    },
+  });
+
+  await auditClient.ping(5000);
+
+  const sendTty0 = async (text: string) => {
+    const bytes = new TextEncoder().encode(text);
+    // Enviar en bloques pequeños para respetar la FIFO de 16 bytes del UART 16550
+    for (let i = 0; i < bytes.byteLength; i += 8) {
+      emulator.serial_send_bytes(0, bytes.subarray(i, Math.min(i + 8, bytes.byteLength)));
+      await new Promise((r) => setTimeout(r, 8));
+    }
+  };
+
+  const waitTty0After = (offset: number, pattern: RegExp, timeoutMs = 20000): Promise<void> =>
+    new Promise((resolveWait, rejectWait) => {
+      if (pattern.test(tty0Text.slice(offset))) {
+        resolveWait();
+        return;
+      }
+      const deadline = setTimeout(() => {
+        clearInterval(timer);
+        rejectWait(
+          new Error(`Timeout esperando ${pattern}. Tail:\n${tty0Text.slice(offset).slice(-600)}`),
+        );
+      }, timeoutMs);
+      const timer = setInterval(() => {
+        if (pattern.test(tty0Text.slice(offset))) {
+          clearTimeout(deadline);
+          clearInterval(timer);
+          resolveWait();
+        }
+      }, 30);
+    });
+
+  const runCmd = async (cmd: string, expectedPrompt = /aventurero(?:\x1b\[[0-9;]*m)*:[^$]*\$ /) => {
+    const mark = tty0Text.length;
+    await sendTty0(`${cmd}\n`);
+    await waitTty0After(mark, expectedPrompt);
+    return tty0Text.slice(mark);
+  };
+
+  return {
+    emulator,
+    auditClient,
+    getTty0Text: () => tty0Text,
+    sendTty0,
+    waitTty0After,
+    runCmd,
+    dispose: async () => {
+      auditClient.dispose();
+      await emulator.stop();
+      await emulator.destroy();
+    },
+  };
+}
+
+describe("Fase 4 Integración VM: Recorrido Bashcrawl + Guardar ZIP + Restaurar en segunda VM", () => {
+  test(
+    "verifica mecánicas del juego (sed en estatua, mv, cp, rm, caja, satelite, firma UTF-8) y restauración íntegra desde ZIP",
+    async () => {
+      const vm1 = await bootVmFromSnapshot();
+      let builtZipBytes: Uint8Array;
+      let builtReportText: string;
+
+      try {
+        // 1. Sótano: desactivar bomba
+        await vm1.runCmd("cd sotano && rm bomba.txt");
+
+        // 2. Armería: mover loot_1.txt a entrada/ y preparar espada + HP
+        await vm1.runCmd("cd armeria && mv loot_1.txt ../.. && export I=espada,amuleto HP=15");
+
+        // 3. Cámara: copiar mensaje_pared.txt a entrada/ y derrotar estatua (verifica sed -i sin perl)
+        await vm1.runCmd("cd camara && cp mensaje_pared.txt ../../..");
+        const estatuaOut = await vm1.runCmd("printf 's\\ns\\n' | ./estatua");
+        expect(estatuaOut).toContain("pedazos");
+        const tesoroChanged = await vm1.runCmd("grep -q diamantes ./tesoro && echo SED_DIAMANTES_OK");
+        expect(tesoroChanged).toContain("SED_DIAMANTES_OK");
+
+        // 4. Grieta: verificar caja con $USER=aventurero y ensamblado de robot en .satelite
+        await vm1.runCmd("cd /home/aventurero/bashcrawl/entrada/.grieta");
+        const cajaOut = await vm1.runCmd("printf 's\\naventurero\\n' | ./caja");
+        expect(cajaOut).toContain("Sientes magia en el aire.");
+
+        await vm1.runCmd("cd aguja/entresuelo/.ascensor/.satelite");
+        const satOut = await vm1.runCmd(
+          "cat delta beta alpha gamma | base64 -d > robot && chmod +x robot && sha256sum -c sha256sums",
+        );
+        expect(satOut).toContain("robot: OK");
+
+        // 5. Biblioteca: dejar firma con ñ y tildes mediante cat > + Ctrl+D
+        await vm1.runCmd("cd /home/aventurero/bashcrawl/entrada/.capilla/patio/aviario/salon/biblioteca");
+        const sigMark = vm1.getTty0Text().length;
+        await vm1.sendTty0('cat > "Esther Colero estuvo aquí"\n');
+        await vm1.waitTty0After(sigMark, /estuvo aquí"(?:\x1b\[[0-?]*[ -/]*[@-~]|[ \t])*[\r\n]+/);
+        await vm1.sendTty0("Firmado desde España con ñ y pingüino\n");
+        await vm1.waitTty0After(sigMark, /Firmado desde España con ñ y pingüino(?:\x1b\[[0-?]*[ -/]*[@-~]|[ \t])*[\r\n]+/);
+        await vm1.sendTty0("\x04");
+        await vm1.waitTty0After(sigMark, /biblioteca[^$]*\$ /);
+
+        // 6. Ejecutar AUDIT real y generar Entrega_Esther_Colero.zip
+        const audit = await vm1.auditClient.runAudit(40000);
+        expect(audit.loot.loot_1).toEqual({ inEntrada: true, inOrigin: false });
+        expect(audit.mural).toEqual({ inEntrada: true, inOrigin: true });
+        expect(audit.bombsRemaining).not.toContain("sotano/bomba.txt");
+        expect(audit.milestones.estatuaDestruida).toBe(true);
+        expect(audit.milestones.armaduraCreada).toBe(true);
+        expect(audit.milestones.robotEnsamblado).toBe(true);
+        expect(audit.signatures.length).toBe(1);
+        expect(audit.signatures[0]!.path).toContain("biblioteca/Esther Colero estuvo aquí");
+        expect(audit.signatures[0]!.content).toContain("Firmado desde España con ñ y pingüino");
+
+        const built = await buildSaveZip({
+          student: { firstName: "Esther", lastName: "Colero", group: "4º ESO A" },
+          audit,
+          sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
+          savedAtIso: "2026-11-24T08:45:00.000Z",
+          priorTranscript: "",
+          currentRawTranscript: vm1.getTty0Text(),
+        });
+        builtZipBytes = built.zipBytes;
+        builtReportText = built.reportText;
+
+        expect(built.filename).toBe("Entrega_Esther_Colero.zip");
+        expect(builtReportText).toContain("TERMINALES Y MAZMORRAS");
+        expect(builtReportText).toContain("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)");
+        expect(builtReportText).toContain("Esther Colero estuvo aquí");
+
+        const zipFiles = unzipSync(builtZipBytes);
+        expect(zipFiles["Entrega_Esther_Colero.txt"]).toBeDefined();
+        expect(
+          zipFiles["partida/entrada/.capilla/patio/aviario/salon/biblioteca/Esther Colero estuvo aquí"],
+        ).toBeDefined();
+      } finally {
+        await vm1.dispose();
+      }
+
+      // 7. Arrancar una SEGUNDA VM completamente limpia y restaurar el ZIP descargado
+      const parsed = await parseSaveZip(builtZipBytes);
+      const vm2 = await bootVmFromSnapshot();
+      try {
+        const beforeRestore = vm2.getTty0Text().length;
+        await vm2.auditClient.restoreCheckpoint(parsed.restoredTarGzBytes, undefined, 25000);
+        await vm2.waitTty0After(beforeRestore, /biblioteca[^$]*\$ /, 20000);
+
+        const stateCheck = await vm2.runCmd(
+          'echo "RESUME:$PWD|$I|$HP" && cat "Esther Colero estuvo aquí" && test -x /home/aventurero/bashcrawl/entrada/.grieta/aguja/entresuelo/.ascensor/.satelite/robot && echo ROBOT_EXEC_OK',
+        );
+        expect(stateCheck).toContain(
+          "RESUME:/home/aventurero/bashcrawl/entrada/.capilla/patio/aviario/salon/biblioteca|espada,amuleto|15",
+        );
+        expect(stateCheck).toContain("Firmado desde España con ñ y pingüino");
+        expect(stateCheck).toContain("ROBOT_EXEC_OK");
+      } finally {
+        await vm2.dispose();
+      }
+    },
+    180000,
+  );
+});
