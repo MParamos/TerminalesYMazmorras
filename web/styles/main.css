@@ -80,6 +80,7 @@ a.footer-link {
   display: inline-block;
   vertical-align: baseline;
   color: #10b981;
+  font-weight: 500;
   text-decoration: none;
   transition: transform 0.2s ease;
 }
@@ -89,7 +90,6 @@ a.mparamos-link:hover,
 a.footer-link:hover {
   transform: scale(1.05);
   color: transparent;
-  font-weight: 700;
   background-image: linear-gradient(90deg, #10b981, #3b82f6, #10b981);
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -417,7 +417,7 @@ a.footer-link:hover {
 }
 
 .footer-inner {
-  max-width: 1440px;
+  max-width: 1600px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -430,6 +430,10 @@ a.footer-link:hover {
   justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
+}
+
+.footer-right {
+  min-width: 0;
 }
 
 .footer-left-row {

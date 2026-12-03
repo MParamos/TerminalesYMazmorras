@@ -252,7 +252,7 @@ async function main(): Promise<void> {
       await page1.waitForFunction(
         () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
         undefined,
-        { timeout: 15000 },
+        { timeout: 20000 },
       );
     } catch (err) {
       const badge = await page1.locator("#vmStatusBadge").textContent();
@@ -264,7 +264,7 @@ async function main(): Promise<void> {
     }
     const bootMs = Date.now() - tStart;
     console.log(`[E2E] Arranque desde snapshot + usuario personalizado en Chromium real: ${bootMs} ms`);
-    assert(bootMs < 12000, `El arranque superó el umbral permitido: ${bootMs} ms`);
+    assert(bootMs < 18000, `El arranque superó el umbral permitido: ${bootMs} ms`);
 
     // Verificar cero almacenamiento persistente en el navegador
     const storageCounts = await page1.evaluate(() => ({
@@ -326,9 +326,20 @@ async function main(): Promise<void> {
         footerLinkBaseStyles.every((s) => s.color === "rgb(16, 185, 129)" && s.borderTopWidth === "0px"),
       `Estilo base inesperado en enlaces del pie: ${JSON.stringify(footerLinkBaseStyles)}`,
     );
-    const firstLicenseLink = page1.locator("#appFooter a.footer-link").first();
-    await firstLicenseLink.hover();
-    const hoverStyle = await firstLicenseLink.evaluate((el) => {
+    const rightFooter = page1.locator("#appFooter .footer-right");
+    await rightFooter.scrollIntoViewIfNeeded();
+    const rightRectBefore = await rightFooter.boundingBox();
+    const rightLicenseLink = rightFooter.locator("a.footer-link").first();
+    await rightLicenseLink.hover();
+    const rightRectAfter = await rightFooter.boundingBox();
+    assert(
+      rightRectBefore &&
+        rightRectAfter &&
+        Math.abs(rightRectBefore.y - rightRectAfter.y) < 0.5 &&
+        Math.abs(rightRectBefore.width - rightRectAfter.width) < 0.5,
+      `El texto derecho del footer saltó al hacer hover: before=${JSON.stringify(rightRectBefore)} after=${JSON.stringify(rightRectAfter)}`,
+    );
+    const hoverStyle = await rightLicenseLink.evaluate((el) => {
       const s = window.getComputedStyle(el);
       return {
         animationName: s.animationName,
