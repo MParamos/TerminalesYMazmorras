@@ -19,8 +19,8 @@ export function mountFooter(footerEl: HTMLElement, i18n: I18nStore): void {
             <span data-i18n="footer_by">${i18n.t("footer_by")}</span>
             <a href="${APP_CONFIG.authorUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link">${APP_CONFIG.authorName}</a>
             © ${APP_CONFIG.copyrightYear} ·
-            <a href="${APP_CONFIG.licenseUrl}" target="_blank" rel="noopener noreferrer" class="footer-link">${APP_CONFIG.licenseName}</a> ·
-            <a href="${APP_CONFIG.repoUrl}" target="_blank" rel="noopener noreferrer" class="footer-link" data-i18n="footer_source_code">${i18n.t("footer_source_code")}</a> ·
+            <a href="${APP_CONFIG.licenseUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">${APP_CONFIG.licenseName}</a> ·
+            <a href="${APP_CONFIG.repoUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link" data-i18n="footer_source_code">${i18n.t("footer_source_code")}</a> ·
             <span data-i18n="footer_local_ram">${i18n.t("footer_local_ram")}</span>
           </span>
           ${renderFlagSelectorHtml(i18n.t("lang_selector_aria"))}
@@ -28,11 +28,11 @@ export function mountFooter(footerEl: HTMLElement, i18n: I18nStore): void {
       </div>
       <div class="footer-right">
         <p>
-          <span data-i18n="footer_based_on">${i18n.t("footer_based_on")}</span> <strong>Bashcrawl</strong> (<a href="${licenses.gplv3}" target="_blank" rel="noopener noreferrer" class="footer-link">GPLv3</a>) ·
-          <span data-i18n="footer_engine">${i18n.t("footer_engine")}</span> <strong>v86</strong> (<a href="${licenses.bsd2Clause}" target="_blank" rel="noopener noreferrer" class="footer-link">BSD 2-Clause</a>) ·
-          <strong>xterm.js</strong> (<a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="footer-link">MIT</a>) ·
-          <strong>fflate</strong> (<a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="footer-link">MIT</a>) ·
-          <strong>Alpine Linux</strong> (<a href="${licenses.gplv2}" target="_blank" rel="noopener noreferrer" class="footer-link">GPLv2</a> / <a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="footer-link">MIT</a> · <a href="${alpinePackagesUrl}" target="_blank" rel="noopener noreferrer" class="footer-link" data-i18n="footer_packages">${i18n.t("footer_packages")}</a>)
+          <span data-i18n="footer_based_on">${i18n.t("footer_based_on")}</span> <strong>Bashcrawl</strong> (<a href="${licenses.gplv3}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">GPLv3</a>) ·
+          <span data-i18n="footer_engine">${i18n.t("footer_engine")}</span> <strong>v86</strong> (<a href="${licenses.bsd2Clause}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">BSD 2-Clause</a>) ·
+          <strong>xterm.js</strong> (<a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">MIT</a>) ·
+          <strong>fflate</strong> (<a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">MIT</a>) ·
+          <strong>Alpine Linux</strong> (<a href="${licenses.gplv2}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">GPLv2</a> / <a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">MIT</a> · <a href="${alpinePackagesUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link" data-i18n="footer_packages">${i18n.t("footer_packages")}</a>)
         </p>
       </div>
     </div>

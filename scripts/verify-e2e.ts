@@ -244,6 +244,41 @@ async function main(): Promise<void> {
     assert(storageCounts.local === 0, `localStorage no está vacío: ${storageCounts.local}`);
     assert(storageCounts.session === 0, `sessionStorage no está vacío: ${storageCounts.session}`);
 
+    // Verificar estilo unificado de enlaces del pie (verde #10b981 y hover degradado animado sin recuadro)
+    const footerLinkBaseStyles = await page1.locator("#appFooter a").evaluateAll((els) =>
+      els.map((el) => {
+        const s = window.getComputedStyle(el);
+        return {
+          text: (el.textContent ?? "").trim(),
+          color: s.color,
+          borderTopWidth: s.borderTopWidth,
+        };
+      }),
+    );
+    assert(
+      footerLinkBaseStyles.length >= 10 &&
+        footerLinkBaseStyles.every((s) => s.color === "rgb(16, 185, 129)" && s.borderTopWidth === "0px"),
+      `Estilo base inesperado en enlaces del pie: ${JSON.stringify(footerLinkBaseStyles)}`,
+    );
+    const firstLicenseLink = page1.locator("#appFooter a.footer-link").first();
+    await firstLicenseLink.hover();
+    const hoverStyle = await firstLicenseLink.evaluate((el) => {
+      const s = window.getComputedStyle(el);
+      return {
+        animationName: s.animationName,
+        backgroundClip: s.backgroundClip,
+        borderTopWidth: s.borderTopWidth,
+        backgroundImage: s.backgroundImage,
+      };
+    });
+    assert(
+      hoverStyle.animationName === "rotarColores" &&
+        hoverStyle.backgroundClip === "text" &&
+        hoverStyle.borderTopWidth === "0px" &&
+        hoverStyle.backgroundImage.includes("linear-gradient"),
+      `Estilo hover inesperado en enlaces del pie: ${JSON.stringify(hoverStyle)}`,
+    );
+
     // Escribir comandos con ñ, tildes y comprobar usuario personalizado + nano en xterm.js
     await page1.locator(".xterm-helper-textarea").focus();
     await page1.keyboard.type('echo "DIA1:$(whoami)|$(command -v nano)" && cd sotano && rm bomba.txt && export I=espada HP=18\n', {
