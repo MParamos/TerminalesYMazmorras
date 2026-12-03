@@ -109,3 +109,32 @@ export function resolveLoadingStep(
     detailKey: target.detailKey,
   };
 }
+
+/**
+ * Devuelve el porcentaje máximo al que puede acercarse el avance simulado
+ * sin cruzar el divisor del siguiente hito (`nextPercent - 1`).
+ */
+export function getSegmentCeiling(mode: LoadingFlowMode, milestoneId: LoadingMilestoneId): number {
+  const list = LOADING_FLOWS[mode].milestones;
+  if (milestoneId === "init") {
+    return Math.max(0, (list[0]?.percent ?? 1) - 1);
+  }
+  const idx = list.findIndex((m) => m.id === milestoneId);
+  if (idx === -1 || idx >= list.length - 1) {
+    return 100;
+  }
+  const current = list[idx]!.percent;
+  const next = list[idx + 1]!.percent;
+  return Math.max(current, next - 1);
+}
+
+/**
+ * Avanza asintóticamente `currentPct` hacia `ceilingPct` para dar sensación
+ * de progreso continuo mientras se completa un hito largo, sin cruzarlo nunca.
+ */
+export function computeTricklePercent(currentPct: number, ceilingPct: number): number {
+  if (!Number.isFinite(currentPct) || !Number.isFinite(ceilingPct)) return 0;
+  if (currentPct >= ceilingPct) return currentPct;
+  const step = Math.max(0.18, (ceilingPct - currentPct) * 0.08);
+  return Math.min(ceilingPct, currentPct + step);
+}

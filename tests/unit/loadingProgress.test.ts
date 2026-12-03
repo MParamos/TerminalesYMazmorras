@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
   clampPercent,
+  computeTricklePercent,
   getMilestoneMarkers,
+  getSegmentCeiling,
   LOADING_FLOWS,
   resolveLoadingStep,
   type LoadingFlowMode,
@@ -39,6 +41,28 @@ describe("loadingProgress", () => {
     expect(resolveLoadingStep("resume", "transferring", 50).percent).toBe(68);
     expect(resolveLoadingStep("resume", "transferring", 100).percent).toBe(85);
     expect(resolveLoadingStep("resume", "ready").percent).toBe(100);
+  });
+
+  test("getSegmentCeiling y computeTricklePercent avanzan sin cruzar el siguiente hito", () => {
+    expect(getSegmentCeiling("new", "init")).toBe(14);
+    expect(getSegmentCeiling("new", "booting")).toBe(71);
+    expect(getSegmentCeiling("new", "user")).toBe(99);
+    expect(getSegmentCeiling("new", "ready")).toBe(100);
+
+    let p = 55;
+    const ceiling = getSegmentCeiling("new", "booting");
+    for (let i = 0; i < 40; i++) {
+      const next = computeTricklePercent(p, ceiling);
+      if (p < ceiling) {
+        expect(next).toBeGreaterThan(p);
+      } else {
+        expect(next).toBe(ceiling);
+      }
+      expect(next).toBeLessThanOrEqual(ceiling);
+      p = next;
+    }
+    expect(p).toBe(ceiling);
+    expect(computeTricklePercent(ceiling, ceiling)).toBe(ceiling);
   });
 
   test("clampPercent acota valores fuera de rango y NaN", () => {

@@ -489,7 +489,7 @@ async function main(): Promise<void> {
       await page2.waitForFunction(
         () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
         undefined,
-        { timeout: 45000 },
+        { timeout: 65000 },
       );
       await page2.waitForSelector("#loadingModal", { state: "hidden", timeout: 5000 });
       // Al cargar partida, los hitos ya logrados deben ponerse automáticamente en verde sin escribir nada

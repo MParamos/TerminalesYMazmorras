@@ -1,6 +1,7 @@
 import {
-  clampPercent,
+  computeTricklePercent,
   getMilestoneMarkers,
+  getSegmentCeiling,
   LOADING_FLOWS,
   resolveLoadingStep,
   type LoadingFlowMode,
@@ -18,10 +19,12 @@ export interface LoadingModalController {
   close(): void;
 }
 
+const TRICKLE_INTERVAL_MS = 120;
+
 /**
  * Modal de progreso en primer plano para arranque, restauración de partida (.zip)
- * y reinicio de instancia. Muestra una barra 0-100 % separada en hitos y un
- * texto descriptivo debajo con la operación en curso.
+ * y reinicio de instancia. Muestra una barra 0-100 % separada en hitos, con
+ * avance fluido entre hitos y texto descriptivo debajo.
  */
 export function mountLoadingModal(root: HTMLElement, i18n: I18nStore): LoadingModalController {
   const overlay = document.createElement("div");
@@ -69,8 +72,46 @@ export function mountLoadingModal(root: HTMLElement, i18n: I18nStore): LoadingMo
 
   let currentMode: LoadingFlowMode = "new";
   let currentPercent = 0;
+  let currentCeiling = 0;
   let currentDetailKey: TranslationKey = "loading_step_init";
   let currentVars: Record<string, string | number> | undefined;
+  let trickleTimer: ReturnType<typeof setInterval> | null = null;
+
+  function stopTrickle(): void {
+    if (trickleTimer) {
+      clearInterval(trickleTimer);
+      trickleTimer = null;
+    }
+  }
+
+  function startTrickle(): void {
+    stopTrickle();
+    trickleTimer = setInterval(() => {
+      if (currentPercent >= currentCeiling) return;
+      currentPercent = computeTricklePercent(currentPercent, currentCeiling);
+      renderProgressOnly();
+    }, TRICKLE_INTERVAL_MS);
+  }
+
+  function displayPercent(): number {
+    return currentPercent >= 100 ? 100 : Math.floor(currentPercent);
+  }
+
+  function renderProgressOnly(): void {
+    const shown = displayPercent();
+    pctEl.textContent = `${shown}%`;
+    trackEl.setAttribute("aria-valuenow", String(shown));
+    fillEl.style.width = `${currentPercent.toFixed(2)}%`;
+
+    const markerNodes = markersEl.querySelectorAll<HTMLSpanElement>(".loading-marker");
+    const markers = getMilestoneMarkers(currentMode);
+    markerNodes.forEach((node, index) => {
+      const pos = markers[index];
+      if (pos !== undefined) {
+        node.classList.toggle("is-reached", currentPercent >= pos);
+      }
+    });
+  }
 
   function renderMarkers(): void {
     const markers = getMilestoneMarkers(currentMode);
@@ -84,19 +125,8 @@ export function mountLoadingModal(root: HTMLElement, i18n: I18nStore): LoadingMo
 
   function renderState(): void {
     titleEl.textContent = i18n.t(LOADING_FLOWS[currentMode].titleKey);
-    pctEl.textContent = `${currentPercent}%`;
-    trackEl.setAttribute("aria-valuenow", String(currentPercent));
-    fillEl.style.width = `${currentPercent}%`;
     detailEl.textContent = i18n.t(currentDetailKey, currentVars);
-
-    const markerNodes = markersEl.querySelectorAll<HTMLSpanElement>(".loading-marker");
-    const markers = getMilestoneMarkers(currentMode);
-    markerNodes.forEach((node, index) => {
-      const pos = markers[index];
-      if (pos !== undefined) {
-        node.classList.toggle("is-reached", currentPercent >= pos);
-      }
-    });
+    renderProgressOnly();
   }
 
   i18n.subscribe(() => {
@@ -109,20 +139,28 @@ export function mountLoadingModal(root: HTMLElement, i18n: I18nStore): LoadingMo
     open(mode: LoadingFlowMode): void {
       currentMode = mode;
       currentPercent = 0;
+      currentCeiling = getSegmentCeiling(mode, "init");
       currentDetailKey = "loading_step_init";
       currentVars = undefined;
       renderMarkers();
       renderState();
       overlay.classList.remove("is-hidden");
+      startTrickle();
     },
     setMilestone(milestoneId, options): void {
       const step = resolveLoadingStep(currentMode, milestoneId, options?.subProgressPct);
-      currentPercent = clampPercent(Math.max(currentPercent, step.percent));
+      currentPercent = Math.max(currentPercent, step.percent);
+      currentCeiling = getSegmentCeiling(currentMode, milestoneId);
       currentDetailKey = step.detailKey;
       currentVars = options?.vars;
+      if (milestoneId === "ready" || currentPercent >= 100) {
+        currentPercent = 100;
+        stopTrickle();
+      }
       renderState();
     },
     close(): void {
+      stopTrickle();
       overlay.classList.add("is-hidden");
     },
   };
