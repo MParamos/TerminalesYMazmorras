@@ -32,10 +32,16 @@ te permitirá atravesar una puerta invisible contenida
 en la pared.
 
 En Bash, un enlace simbólico (symlink) es un *atajo* o acceso
-directo a otro archivo o directorio. Crea uno desde esta habitación
-hacia la adyacente:
+directo a otro archivo o directorio. Este portal será un atajo
+desde esta cámara hasta el salón de la capilla (lo más profundo
+de esa rama). Para crearlo, ejecuta este comando AQUÍ, en esta cámara:
 
 ln -fs ../../../capilla/patio/aviario/salon portal
+
+(Si falla, es que aún no has revelado "capilla": recoge antes el
+tesoro de la armería o la poción para que aparezca en "entrada".)
+
+Después comprueba con ls -F que ves portal@ y cruza con: cd portal
 
 EOF
     else

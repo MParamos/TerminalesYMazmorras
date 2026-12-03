@@ -26,6 +26,8 @@ function makeEmptySnapshot(): ProgressSnapshot {
       magoOscuro: false,
       fosoFin: false,
       armaduraCreada: false,
+      portalCamara: false,
+      portalGrieta: false,
       robotEnsamblado: false,
       robotDerrotado: false,
       robotMataAlumno: false,
@@ -34,10 +36,10 @@ function makeEmptySnapshot(): ProgressSnapshot {
 }
 
 describe("progressChecklist", () => {
-  test("devuelve los 18 hitos pendientes al inicio de partida", () => {
+  test("devuelve los 20 hitos pendientes al inicio de partida", () => {
     const list = buildChecklist(makeEmptySnapshot());
     expect(list.map((i) => i.id)).toEqual([...CHECKLIST_ORDER]);
-    expect(list.length).toBe(18);
+    expect(list.length).toBe(20);
     expect(list.every((i) => !i.done)).toBe(true);
   });
 

@@ -18,6 +18,8 @@ export type HardChecklistItemId =
   | "tambor"
   | "foso"
   | "armadura"
+  | "portal_camara"
+  | "portal_grieta"
   | "robot";
 
 export type EasyChecklistItemId =
@@ -39,7 +41,7 @@ export interface ChecklistItem {
   readonly done: boolean;
 }
 
-/** Orden narrativo de los 18 hitos del Modo Difícil. */
+/** Orden narrativo de los 20 hitos del Modo Difícil. */
 export const CHECKLIST_ORDER: readonly HardChecklistItemId[] = [
   "loot_armeria",
   "mural",
@@ -47,6 +49,7 @@ export const CHECKLIST_ORDER: readonly HardChecklistItemId[] = [
   "firma",
   "capilla",
   "estatua",
+  "portal_camara",
   "monstruo",
   "loot_aviario",
   "boveda",
@@ -54,6 +57,7 @@ export const CHECKLIST_ORDER: readonly HardChecklistItemId[] = [
   "pocion",
   "loot_fortaleza",
   "nota",
+  "portal_grieta",
   "armadura",
   "tambor",
   "foso",
@@ -103,7 +107,7 @@ export function buildEmptyChecklist(difficulty: GameDifficulty = "hard"): Checkl
 /**
  * Traduce el estado de la mazmorra a la lista de hitos según el modo activo:
  * - Modo fácil: 10 hitos básicos (rm, mkdir, rmdir, ./, cp, mv, ls -a, cat + crear ficheros).
- * - Modo difícil: 18 hitos completos de Bashcrawl-ES (el robot cuenta si se ensambló, se derrotó o abatió al alumno).
+ * - Modo difícil: 20 hitos completos de Bashcrawl-ES (el robot cuenta si se ensambló, se derrotó o abatió al alumno).
  */
 export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
   if (progress.difficulty === "easy") {
@@ -142,6 +146,8 @@ export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
     tambor: m.tamborEliminado,
     foso: m.magoOscuro && m.fosoFin,
     armadura: m.armaduraCreada,
+    portal_camara: m.portalCamara,
+    portal_grieta: m.portalGrieta,
     robot: m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno,
   };
   return CHECKLIST_ORDER.map((id) => ({ id, done: doneById[id] }));

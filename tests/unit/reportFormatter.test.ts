@@ -49,6 +49,8 @@ describe("reportFormatter", () => {
         magoOscuro: true,
         fosoFin: true,
         armaduraCreada: true,
+        portalCamara: true,
+        portalGrieta: true,
         robotEnsamblado: true,
         robotDerrotado: false,
         robotMataAlumno: false,

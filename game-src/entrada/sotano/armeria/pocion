@@ -50,9 +50,19 @@ Puedes comprobar tu salud en cualquier momento:
 echo \$HP
 
 EOF
+REVEAL=0
+[ -d ../../.capilla ] && REVEAL=1
 mv ../../.capilla ../../capilla 2>/dev/null
 mv ../../.boveda ../../boveda 2>/dev/null
 mv ../../.nota ../../nota 2>/dev/null
+if [ "$REVEAL" = 1 ]; then
+    cat << EOF
+
+¡Algo ha cambiado en la entrada! Las carpetas ocultas se han hecho
+visibles: ahora hay "capilla", "boveda" y un pergamino llamado "nota".
+Vuelve a "entrada", mira con ls -F y lee la nota con cat nota.
+EOF
+fi
 
 
 

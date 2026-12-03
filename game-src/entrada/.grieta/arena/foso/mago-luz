@@ -22,8 +22,8 @@ EOF
 else
     cat << EOF
 Sientes una presencia. Probablemente sea solo tu imaginación...
-(Aunque recuerdas la pintura de la bóveda: donde hay luz `mago-luz`,
-también debe haber una copia oscura `mago-oscuro` creada con `cp`).
+(Pista: a este mago de luz le falta su reflejo oscuro. Crea su copia
+con:  cp mago-luz mago-oscuro   y luego vuelve a ejecutar ./mago-luz)
 
 EOF
 fi

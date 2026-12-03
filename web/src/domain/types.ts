@@ -47,6 +47,8 @@ export interface MilestoneStatus {
   readonly magoOscuro: boolean;
   readonly fosoFin: boolean;
   readonly armaduraCreada: boolean;
+  readonly portalCamara: boolean;
+  readonly portalGrieta: boolean;
   readonly robotEnsamblado: boolean;
   readonly robotDerrotado: boolean;
   readonly robotMataAlumno: boolean;

@@ -17,8 +17,8 @@ if [ -e tambor ]; then
 Los tambores de guerra retumban en la distancia, dándole fuerza
 a Nyarlathotep.
 
-¡Si conoces un hechizo para desinvocar el tambor (`tambor`),
-Nyarlathotep probablemente se debilitaría! Consulta el comando "mv" o "rm".
+¡Si desinvocas el tambor ("tambor"), Nyarlathotep se debilitará!
+Bórralo con:  rm tambor
 
 EOF
 else

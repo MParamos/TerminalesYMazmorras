@@ -12,3 +12,12 @@
 #
 # (Sustituye "Nombre Apellidos" por tu nombre y apellidos reales,
 # escribe tu firma tras pulsar INTRO y termina con Ctrl+D).
+#
+# Para vencer a Nyarlathotep, sigue este orden dentro del foso:
+#
+# 1) rm tambor                  (silencia los tambores de guerra)
+# 2) cp mago-luz mago-oscuro    (libera al mago Arnnisen, tu aliado)
+# 3) ./nyarlathotep             (el combate final)
+#
+# Si Nyarlathotep te derrota, perderás tu inventario y tu vida (I y HP):
+# vuelve a recogerlos y reinténtalo con ./nyarlathotep

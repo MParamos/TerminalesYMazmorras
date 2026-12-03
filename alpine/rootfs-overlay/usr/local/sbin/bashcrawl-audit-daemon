@@ -157,7 +157,7 @@ build_progress_json() {
     local mural_in="false" mural_orig="false"
     local bombs_json="[]"
     local sigs_json="[]"
-    local m_capilla="false" m_boveda="false" m_nota="false" m_pedazos="false" m_despojos="false" m_orbe2="false" m_orbe3="false" m_pocion="false" m_tambor_del="false" m_mago="false" m_fin="false" m_armadura="false" m_robot="false" m_robot_win="false" m_robot_dead="false"
+    local m_capilla="false" m_boveda="false" m_nota="false" m_pedazos="false" m_despojos="false" m_orbe2="false" m_orbe3="false" m_pocion="false" m_tambor_del="false" m_mago="false" m_fin="false" m_armadura="false" m_portal_camara="false" m_portal_grieta="false" m_robot="false" m_robot_win="false" m_robot_dead="false"
     local e_trampa="false" e_refugio="false" e_sala_vacia="false" e_cofre="false" e_cuadro="false" e_llave="false" e_secreto="false" e_clave="false" e_firma="false" e_guardian="false"
 
     if [ "$ACTIVE_DIFFICULTY" = "easy" ]; then
@@ -256,17 +256,19 @@ build_progress_json() {
         bool_var m_mago test -e "$ENTRADA/.grieta/arena/foso/mago-oscuro"
         bool_var m_fin test -e "$ENTRADA/.grieta/arena/foso/fin"
         bool_var m_armadura test -e "$ENTRADA/.grieta/armadura"
+        bool_var m_portal_camara test -L "$ENTRADA/sotano/armeria/camara/portal" -a -d "$ENTRADA/sotano/armeria/camara/portal/biblioteca"
+        bool_var m_portal_grieta test -L "$ENTRADA/.capilla/patio/aviario/salon/portal" -a -d "$ENTRADA/.capilla/patio/aviario/salon/portal/aguja" -o -L "$ENTRADA/capilla/patio/aviario/salon/portal" -a -d "$ENTRADA/capilla/patio/aviario/salon/portal/aguja"
         bool_var m_robot test -x "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/robot"
         bool_var m_robot_win test -f "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/hechizo"
         bool_var m_robot_dead test -f "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/cadaver"
     fi
 
-    printf -v PROGRESS_JSON '"difficulty":"%s","loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"robotEnsamblado":%s,"robotDerrotado":%s,"robotMataAlumno":%s},"easyMilestones":{"trampaEliminada":%s,"refugioCreado":%s,"salaVaciaEliminada":%s,"cofreAbierto":%s,"cuadroCopiado":%s,"llaveMovida":%s,"secretoVisible":%s,"claveCreada":%s,"firmaCreada":%s,"guardianCompletado":%s}' \
+    printf -v PROGRESS_JSON '"difficulty":"%s","loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"portalCamara":%s,"portalGrieta":%s,"robotEnsamblado":%s,"robotDerrotado":%s,"robotMataAlumno":%s},"easyMilestones":{"trampaEliminada":%s,"refugioCreado":%s,"salaVaciaEliminada":%s,"cofreAbierto":%s,"cuadroCopiado":%s,"llaveMovida":%s,"secretoVisible":%s,"claveCreada":%s,"firmaCreada":%s,"guardianCompletado":%s}' \
         "$ACTIVE_DIFFICULTY" \
         "$loot1_in" "$loot1_orig" "$loot2_in" "$loot2_orig" "$loot3_in" "$loot3_orig" "$loot4_in" "$loot4_orig" \
         "$mural_in" "$mural_orig" \
         "$bombs_json" "$sigs_json" \
-        "$m_capilla" "$m_boveda" "$m_nota" "$m_pedazos" "$m_despojos" "$m_orbe2" "$m_orbe3" "$m_pocion" "$m_tambor_del" "$m_mago" "$m_fin" "$m_armadura" "$m_robot" "$m_robot_win" "$m_robot_dead" \
+        "$m_capilla" "$m_boveda" "$m_nota" "$m_pedazos" "$m_despojos" "$m_orbe2" "$m_orbe3" "$m_pocion" "$m_tambor_del" "$m_mago" "$m_fin" "$m_armadura" "$m_portal_camara" "$m_portal_grieta" "$m_robot" "$m_robot_win" "$m_robot_dead" \
         "$e_trampa" "$e_refugio" "$e_sala_vacia" "$e_cofre" "$e_cuadro" "$e_llave" "$e_secreto" "$e_clave" "$e_firma" "$e_guardian"
 }
 

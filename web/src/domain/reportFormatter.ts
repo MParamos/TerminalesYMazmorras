@@ -60,7 +60,7 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
   const fullName = `${student.firstName.trim()} ${student.lastName.trim()}`.trim();
   const posixUser = params.posixUsername || buildPosixUsername(student);
   const difficulty = params.difficulty ?? audit.difficulty ?? "hard";
-  const difficultyLabel = difficulty === "easy" ? "Modo fácil (10 hitos)" : "Modo difícil (18 hitos)";
+  const difficultyLabel = difficulty === "easy" ? "Modo fácil (10 hitos)" : "Modo difícil (20 hitos)";
   const groupLine = student.group.trim() ? `Grupo / Curso:      ${student.group.trim()}\n` : "";
 
   const historyLines =
@@ -153,6 +153,8 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
       `  ${fmtBool(m.tamborEliminado)} Tambor eliminado en foso/`,
       `  ${fmtBool(m.magoOscuro && m.fosoFin)} Enfrentamiento final en foso/ (mago-oscuro=${m.magoOscuro ? "sí" : "no"}, fin=${m.fosoFin ? "sí" : "no"})`,
       `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/`,
+      `  ${fmtBool(m.portalCamara)} Portal creado en la cámara (ln -s hacia el salón)`,
+      `  ${fmtBool(m.portalGrieta)} Portal creado en el salón hacia la grieta (ln -s)`,
       `  ${fmtBool(m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno)} Robot ensamblado en .satelite/ (${m.robotMataAlumno ? "el robot abatió al alumno" : m.robotDerrotado ? "robot derrotado" : m.robotEnsamblado ? "ejecutable listo" : "sin enfrentamiento"})`,
     ];
 

@@ -14,7 +14,7 @@ export interface ProgressPanelController {
 
 /**
  * Panel lateral de hitos: aspa roja si está pendiente, tic verde si está hecho.
- * Soporta Modo Fácil (10 hitos) y Modo Difícil (18 hitos), 100 % en local.
+ * Soporta Modo Fácil (10 hitos) y Modo Difícil (20 hitos), 100 % en local.
  */
 export function mountProgressPanel(container: HTMLElement, i18n: I18nStore): ProgressPanelController {
   let currentDifficulty: GameDifficulty = "easy";

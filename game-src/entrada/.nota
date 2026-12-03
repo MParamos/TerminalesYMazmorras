@@ -1,11 +1,18 @@
-
 # Desciende, audaz viajero, a las mazmorras de POSIX
 # que la sombra de Scartaris toca,
 # y aprenderás los encantamientos mágicos
 # del Ñu.
 #
-# He hecho esto, en el lugar de la llama cantante:
+# He hecho esto, en el salón de la capilla, donde yace el monstruo
+# (entrada/capilla/patio/aviario/salon):
 #
 # ln -s ../../../../.grieta portal
+#
+# Ese portal lleva a la grieta, una carpeta oculta de `entrada`.
+# Repite el hechizo tú mismo desde el salón y luego cruza con:
+#
+# cd portal
+#
+# (Para ver la carpeta oculta sin cruzar, usa `ls -a` en `entrada`.)
 #
 # [firmado] Arnnisen el Gris

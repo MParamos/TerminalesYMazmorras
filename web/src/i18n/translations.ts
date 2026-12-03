@@ -66,6 +66,32 @@ const es = {
   help_exec_desc_html: "Ejecuta un archivo con permiso de ejecución (marcado con <code>*</code>).",
   help_ctrl_desc_html:
     "Finaliza la escritura en <code>cat &gt; archivo</code> (<code>Ctrl+D</code>) o cancela el comando actual (<code>Ctrl+C</code>).",
+  help_cat_write_desc_html:
+    "Crea un archivo escribiendo texto: tras <code>INTRO</code> escribe y termina con <code>Ctrl+D</code>. Usa comillas si el nombre tiene espacios.",
+  help_cp_desc_html:
+    "Copia un archivo (el original se queda donde estaba).",
+  help_mv_desc_html:
+    "Mueve un archivo a otra carpeta o le cambia el nombre. <code>..</code> = carpeta anterior.",
+  help_rm_desc_html:
+    "Borra un archivo o una carpeta vacía.",
+  help_mkdir_desc_html:
+    "Crea una carpeta nueva.",
+  help_ln_desc_html:
+    "Crea un atajo (enlace simbólico) hacia otra carpeta; luego puedes entrar con <code>cd enlace</code>.",
+  help_env_desc_html:
+    "Guarda o consulta tu inventario (<code>I</code>) y tu vida (<code>HP</code>) en variables.",
+  help_find_desc_html:
+    "Busca un archivo por su nombre desde la carpeta actual hacia dentro.",
+  help_alias_desc_html:
+    "Crea un atajo de comando para esta sesión.",
+  help_join_desc_html:
+    "Une varios archivos, en ese orden, en uno nuevo.",
+  help_base64_desc_html:
+    "Decodifica texto <code>base64</code> (se usa con <code>|</code> o <code>&gt;</code>).",
+  help_sha_desc_html:
+    "Comprueba que los archivos listados en un fichero de sumas no están corruptos.",
+  help_chmod_desc_html:
+    "Da permiso de ejecución a un archivo para poder lanzarlo con <code>./</code>.",
   btn_understood: "Entendido",
   reset_title: "¿Reiniciar la mazmorra?",
   reset_body_html:
@@ -106,6 +132,8 @@ const es = {
   milestone_pocion: "Llevar una poción al vivero",
   milestone_tambor: "Eliminar el tambor del foso",
   milestone_foso: "Afrontar el enfrentamiento final del foso",
+  milestone_portal_camara: "Crear el portal de la cámara (ln -fs hacia el salón)",
+  milestone_portal_grieta: "Crear el portal de la grieta (ln -s en el salón)",
   milestone_armadura: "Obtener la armadura de la grieta",
   milestone_robot: "Ensamblar al robot del satélite y plantarle cara (ganes o pierdas)",
   loading_title_new: "Preparando mazmorra...",
@@ -128,7 +156,7 @@ const es = {
   difficulty_easy_title: "Modo fácil",
   difficulty_easy_desc: "10 hitos básicos · sin límite de tiempo",
   difficulty_hard_title: "Modo difícil",
-  difficulty_hard_desc: "18 hitos · aventura completa",
+  difficulty_hard_desc: "20 hitos · aventura completa",
   difficulty_badge_easy: "Modo fácil",
   difficulty_badge_hard: "Modo difícil",
   resume_difficulty: "Dificultad:",
@@ -211,6 +239,32 @@ const en: TranslationDictionary = {
   help_exec_desc_html: "Runs an executable file (marked with <code>*</code>).",
   help_ctrl_desc_html:
     "Ends input in <code>cat &gt; file</code> (<code>Ctrl+D</code>) or cancels the current command (<code>Ctrl+C</code>).",
+  help_cat_write_desc_html:
+    "Creates a file by typing text: after <code>ENTER</code> write, then finish with <code>Ctrl+D</code>. Use quotes if the name has spaces.",
+  help_cp_desc_html:
+    "Copies a file (the original stays where it was).",
+  help_mv_desc_html:
+    "Moves a file to another folder or renames it. <code>..</code> = parent folder.",
+  help_rm_desc_html:
+    "Deletes a file or an empty folder.",
+  help_mkdir_desc_html:
+    "Creates a new folder.",
+  help_ln_desc_html:
+    "Creates a shortcut (symbolic link) to another folder; then enter with <code>cd link</code>.",
+  help_env_desc_html:
+    "Stores or checks your inventory (<code>I</code>) and health (<code>HP</code>) in variables.",
+  help_find_desc_html:
+    "Searches for a file by name from the current folder downwards.",
+  help_alias_desc_html:
+    "Creates a command shortcut for this session.",
+  help_join_desc_html:
+    "Joins several files, in that order, into a new one.",
+  help_base64_desc_html:
+    "Decodes <code>base64</code> text (used with <code>|</code> or <code>&gt;</code>).",
+  help_sha_desc_html:
+    "Checks that the files listed in a checksum file are not corrupted.",
+  help_chmod_desc_html:
+    "Gives a file execute permission so you can launch it with <code>./</code>.",
   btn_understood: "Got it",
   reset_title: "Reset the dungeon?",
   reset_body_html:
@@ -251,6 +305,8 @@ const en: TranslationDictionary = {
   milestone_pocion: "Bring a potion to the nursery",
   milestone_tambor: "Remove the drum from the pit",
   milestone_foso: "Face the final showdown in the pit",
+  milestone_portal_camara: "Create the chamber portal (ln -fs to the salon)",
+  milestone_portal_grieta: "Create the rift portal (ln -s in the salon)",
   milestone_armadura: "Obtain the armor from the rift",
   milestone_robot: "Assemble the satellite robot and face it (win or lose)",
   loading_title_new: "Preparing dungeon...",
@@ -273,7 +329,7 @@ const en: TranslationDictionary = {
   difficulty_easy_title: "Easy mode",
   difficulty_easy_desc: "10 basic milestones · no time limits",
   difficulty_hard_title: "Hard mode",
-  difficulty_hard_desc: "18 milestones · full adventure",
+  difficulty_hard_desc: "20 milestones · full adventure",
   difficulty_badge_easy: "Easy mode",
   difficulty_badge_hard: "Hard mode",
   resume_difficulty: "Difficulty:",
@@ -353,6 +409,32 @@ const fr: TranslationDictionary = {
   help_exec_desc_html: "Exécute un fichier doté de la permission d'exécution (marqué d'un <code>*</code>).",
   help_ctrl_desc_html:
     "Termine la saisie dans <code>cat &gt; fichier</code> (<code>Ctrl+D</code>) ou annule la commande en cours (<code>Ctrl+C</code>).",
+  help_cat_write_desc_html:
+    "Crée un fichier en tapant du texte : après <code>ENTRÉE</code> écris, puis termine avec <code>Ctrl+D</code>. Utilise des guillemets si le nom contient des espaces.",
+  help_cp_desc_html:
+    "Copie un fichier (l'original reste en place).",
+  help_mv_desc_html:
+    "Déplace un fichier vers un autre dossier ou le renomme. <code>..</code> = dossier parent.",
+  help_rm_desc_html:
+    "Supprime un fichier ou un dossier vide.",
+  help_mkdir_desc_html:
+    "Crée un nouveau dossier.",
+  help_ln_desc_html:
+    "Crée un raccourci (lien symbolique) vers un autre dossier ; entre ensuite avec <code>cd lien</code>.",
+  help_env_desc_html:
+    "Stocke ou consulte ton inventaire (<code>I</code>) et ta vie (<code>HP</code>) dans des variables.",
+  help_find_desc_html:
+    "Cherche un fichier par son nom depuis le dossier courant vers le bas.",
+  help_alias_desc_html:
+    "Crée un raccourci de commande pour cette session.",
+  help_join_desc_html:
+    "Assemble plusieurs fichiers, dans cet ordre, en un nouveau.",
+  help_base64_desc_html:
+    "Décode du texte <code>base64</code> (s'utilise avec <code>|</code> ou <code>&gt;</code>).",
+  help_sha_desc_html:
+    "Vérifie que les fichiers listés dans un fichier de sommes ne sont pas corrompus.",
+  help_chmod_desc_html:
+    "Donne le droit d'exécution à un fichier pour le lancer avec <code>./</code>.",
   btn_understood: "Compris",
   reset_title: "Réinitialiser le donjon ?",
   reset_body_html:
@@ -393,6 +475,8 @@ const fr: TranslationDictionary = {
   milestone_pocion: "Apporter une potion à la pépinière",
   milestone_tambor: "Retirer le tambour de la fosse",
   milestone_foso: "Affronter l'épreuve finale de la fosse",
+  milestone_portal_camara: "Créer le portail de la chambre (ln -fs vers le salon)",
+  milestone_portal_grieta: "Créer le portail de la faille (ln -s dans le salon)",
   milestone_armadura: "Obtenir l'armure de la faille",
   milestone_robot: "Assembler le robot du satellite et l'affronter (victoire ou défaite)",
   loading_title_new: "Préparation du donjon...",
@@ -415,7 +499,7 @@ const fr: TranslationDictionary = {
   difficulty_easy_title: "Mode facile",
   difficulty_easy_desc: "10 jalons de base · sans limite de temps",
   difficulty_hard_title: "Mode difficile",
-  difficulty_hard_desc: "18 jalons · aventure complète",
+  difficulty_hard_desc: "20 jalons · aventure complète",
   difficulty_badge_easy: "Mode facile",
   difficulty_badge_hard: "Mode difficile",
   resume_difficulty: "Difficulté :",

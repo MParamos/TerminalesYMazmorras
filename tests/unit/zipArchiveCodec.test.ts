@@ -67,6 +67,8 @@ function createSampleAudit(tarPrefix = "terminales y mazmorras/entrada"): AuditR
       magoOscuro: false,
       fosoFin: false,
       armaduraCreada: false,
+      portalCamara: false,
+      portalGrieta: false,
       robotEnsamblado: false,
       robotDerrotado: false,
       robotMataAlumno: false,

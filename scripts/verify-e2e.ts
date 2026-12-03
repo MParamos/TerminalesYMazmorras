@@ -242,15 +242,15 @@ async function main(): Promise<void> {
       { timeout: 15000 },
     );
 
-    // Por defecto viene seleccionado Modo fácil (10 hitos); cambiar a Modo difícil (18 hitos) para la sesión 1
+    // Por defecto viene seleccionado Modo fácil (10 hitos); cambiar a Modo difícil (20 hitos) para la sesión 1
     assert(
       (await page1.locator("#progressPanel .progress-item").count()) === 10,
       "Por defecto #progressPanel debería mostrar 10 hitos del Modo fácil",
     );
     await page1.click('.difficulty-card[data-difficulty="hard"]');
     assert(
-      (await page1.locator("#progressPanel .progress-item").count()) === 18,
-      "Al elegir Modo difícil #progressPanel debería mostrar 18 hitos",
+      (await page1.locator("#progressPanel .progress-item").count()) === 20,
+      "Al elegir Modo difícil #progressPanel debería mostrar 20 hitos",
     );
 
     await page1.fill("#studentFirstName", "Aitor");
@@ -380,9 +380,9 @@ async function main(): Promise<void> {
     await page1.keyboard.press("Control+d");
     await page1.waitForTimeout(800);
 
-    // Verificar panel lateral de hitos: 18 hitos y la firma se marca automáticamente en verde
+    // Verificar panel lateral de hitos: 20 hitos y la firma se marca automáticamente en verde
     const progressItemCount = await page1.locator("#progressPanel .progress-item").count();
-    assert(progressItemCount === 18, `Se esperaban 18 hitos en #progressPanel, encontrados: ${progressItemCount}`);
+    assert(progressItemCount === 20, `Se esperaban 20 hitos en #progressPanel, encontrados: ${progressItemCount}`);
     await page1.waitForSelector('#progressPanel .progress-item[data-milestone="firma"].is-done', { timeout: 10000 });
     const firmaMark = (await page1.locator('#progressPanel .progress-item[data-milestone="firma"] .progress-mark').textContent())?.trim();
     assert(firmaMark === "✔", `Se esperaba tic verde ✔ en firma, encontrado: ${JSON.stringify(firmaMark)}`);

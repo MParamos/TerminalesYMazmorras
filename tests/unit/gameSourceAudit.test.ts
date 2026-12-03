@@ -115,3 +115,55 @@ describe("Auditoría estática de game-src-facil (Modo Fácil)", () => {
     }
   });
 });
+
+describe("Guía de hitos: instrucciones claras y sin operaciones huérfanas", () => {
+  const read = (rel: string) => readFileSync(join(GAME_ENTRADA_DIR, rel), "utf8");
+
+  test("hechizo de la cámara indica dónde ejecutar ln -fs y cómo cruzar el portal", () => {
+    const text = read("sotano/armeria/camara/hechizo");
+    expect(text).toContain("ln -fs ../../../capilla/patio/aviario/salon portal");
+    expect(text).toContain("AQUÍ, en esta cámara");
+    expect(text).toContain("cd portal");
+    expect(text).not.toContain("hacia la adyacente");
+  });
+
+  test(".nota explica el segundo portal (salón -> grieta) con ruta completa", () => {
+    const text = read(".nota");
+    expect(text).toContain("ln -s ../../../../.grieta portal");
+    expect(text).toContain("entrada/capilla/patio/aviario/salon");
+    expect(text).toContain("cd portal");
+  });
+
+  test("pergamino del foso lista rm tambor, cp mago-luz mago-oscuro y ./nyarlathotep", () => {
+    const text = read(".grieta/arena/foso/pergamino");
+    expect(text).toContain("rm tambor");
+    expect(text).toContain("cp mago-luz mago-oscuro");
+    expect(text).toContain("./nyarlathotep");
+  });
+
+  test("tamborilero y mago-luz dan el comando exacto y sin backticks que se ejecutarían en el heredoc", () => {
+    expect(read(".grieta/arena/foso/tamborilero")).toContain("rm tambor");
+    expect(read(".grieta/arena/foso/mago-luz")).toContain("cp mago-luz mago-oscuro");
+    for (const rel of [
+      ".grieta/arena/foso/tamborilero",
+      ".grieta/arena/foso/mago-luz",
+      "sotano/tesoro",
+      "sotano/armeria/tesoro",
+      "sotano/armeria/pocion",
+      "sotano/armeria/camara/hechizo",
+    ]) {
+      const body = read(rel).split("\n").filter((l) => !l.startsWith("#")).join("\n");
+      expect(body.includes("`")).toBe(false);
+    }
+  });
+
+  test("los scripts que revelan capilla/boveda/nota avisan al alumno y siguen siendo bash válido", () => {
+    for (const rel of ["sotano/tesoro", "sotano/armeria/tesoro", "sotano/armeria/pocion"]) {
+      const text = read(rel);
+      expect(text).toContain("REVEAL");
+      expect(text).toContain("cat nota");
+      const check = spawnSync("bash", ["-n", join(GAME_ENTRADA_DIR, rel)]);
+      expect(check.status).toBe(0);
+    }
+  });
+});
