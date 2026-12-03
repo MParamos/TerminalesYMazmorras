@@ -50,6 +50,8 @@ describe("reportFormatter", () => {
         fosoFin: true,
         armaduraCreada: true,
         robotEnsamblado: true,
+        robotDerrotado: false,
+        robotMataAlumno: false,
       },
       treeText: "/home/aventurero/bashcrawl/entrada/\n`-- biblioteca/\n    `-- Aitor Tilla estuvo aquí\n",
       rawHistoryText: "#1700000001\nls -la\n",
@@ -75,5 +77,22 @@ describe("reportFormatter", () => {
     expect(report).toContain("Aitor Tilla estuvo aquí");
     expect(report).toContain("--- SESIÓN REANUDADA ---");
     expect(report).toContain("Sesión día 2");
+
+    const deadByRobotReport = formatDeliveryReport({
+      student: { firstName: "Aitor", lastName: "Tilla", group: "4º ESO B" },
+      audit: {
+        ...audit,
+        milestones: {
+          ...audit.milestones,
+          robotEnsamblado: false,
+          robotDerrotado: false,
+          robotMataAlumno: true,
+        },
+      },
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-25T10:00:00.000Z",
+      mergedTranscript: "",
+    });
+    expect(deadByRobotReport).toContain("[OK] Robot ensamblado en .satelite/ (el robot abatió al alumno)");
   });
 });

@@ -127,7 +127,8 @@ handle_resize() {
     printf 'RESIZE_ERR invalid_dimensions\n' >&3
 }
 
-handle_audit() {
+build_progress_json() {
+    local detail_mode="${1:-full}"
     local loot1_in loot1_orig loot2_in loot2_orig loot3_in loot3_orig loot4_in loot4_orig
     bool_var loot1_in test -f "$ENTRADA/loot_1.txt"
     bool_var loot1_orig test -f "$ENTRADA/sotano/armeria/loot_1.txt"
@@ -142,30 +143,46 @@ handle_audit() {
     bool_var mural_in test -f "$ENTRADA/mensaje_pared.txt"
     bool_var mural_orig test -f "$ENTRADA/sotano/armeria/camara/mensaje_pared.txt"
 
-    local bombs_json="["
-    local first_bomb=1
-    while IFS= read -r -d '' bomb_path; do
-        local rel_bomb="${bomb_path#"$ENTRADA"/}"
-        [ "$first_bomb" -eq 1 ] || bombs_json+=","
-        bombs_json+="\"$(b64_str "$rel_bomb")\""
-        first_bomb=0
-    done < <(/usr/bin/find "$ENTRADA" -type f -name 'bomba.txt' -print0 2>/dev/null)
-    bombs_json+="]"
+    local bombs_json="[]"
+    local sigs_json="[]"
+    if [ "$detail_mode" = "fast" ]; then
+        local has_bomb=0
+        local has_sig=0
+        while IFS= read -r -d '' found_path; do
+            case "${found_path##*/}" in
+                bomba.txt) has_bomb=1 ;;
+                *) has_sig=1 ;;
+            esac
+            [ "$has_bomb" -eq 1 ] && [ "$has_sig" -eq 1 ] && break
+        done < <(/usr/bin/find "$ENTRADA" -type f \( -name 'bomba.txt' -o -iname '*estuvo*aqu*' \) -print0 2>/dev/null)
+        [ "$has_bomb" -eq 1 ] && bombs_json='["MQ=="]'
+        [ "$has_sig" -eq 1 ] && sigs_json='[{"pathBase64":"MQ==","contentBase64":""}]'
+    else
+        bombs_json="["
+        local first_bomb=1
+        while IFS= read -r -d '' bomb_path; do
+            local rel_bomb="${bomb_path#"$ENTRADA"/}"
+            [ "$first_bomb" -eq 1 ] || bombs_json+=","
+            bombs_json+="\"$(b64_str "$rel_bomb")\""
+            first_bomb=0
+        done < <(/usr/bin/find "$ENTRADA" -type f -name 'bomba.txt' -print0 2>/dev/null)
+        bombs_json+="]"
 
-    local sigs_json="["
-    local first_sig=1
-    while IFS= read -r -d '' sig_path; do
-        local rel_sig="${sig_path#"$ENTRADA"/}"
-        local p_b64 c_b64
-        p_b64=$(b64_str "$rel_sig")
-        c_b64=$(b64_file "$sig_path")
-        [ "$first_sig" -eq 1 ] || sigs_json+=","
-        sigs_json+="{\"pathBase64\":\"$p_b64\",\"contentBase64\":\"$c_b64\"}"
-        first_sig=0
-    done < <(/usr/bin/find "$ENTRADA" -type f -iname '*estuvo*aqu*' -print0 2>/dev/null)
-    sigs_json+="]"
+        sigs_json="["
+        local first_sig=1
+        while IFS= read -r -d '' sig_path; do
+            local rel_sig="${sig_path#"$ENTRADA"/}"
+            local p_b64 c_b64
+            p_b64=$(b64_str "$rel_sig")
+            c_b64=$(b64_file "$sig_path")
+            [ "$first_sig" -eq 1 ] || sigs_json+=","
+            sigs_json+="{\"pathBase64\":\"$p_b64\",\"contentBase64\":\"$c_b64\"}"
+            first_sig=0
+        done < <(/usr/bin/find "$ENTRADA" -type f -iname '*estuvo*aqu*' -print0 2>/dev/null)
+        sigs_json+="]"
+    fi
 
-    local m_capilla m_boveda m_nota m_pedazos m_despojos m_orbe2 m_orbe3 m_pocion m_tambor_del m_mago m_fin m_armadura m_robot
+    local m_capilla m_boveda m_nota m_pedazos m_despojos m_orbe2 m_orbe3 m_pocion m_tambor_del m_mago m_fin m_armadura m_robot m_robot_win m_robot_dead
     bool_var m_capilla test -d "$ENTRADA/capilla"
     bool_var m_boveda test -d "$ENTRADA/boveda"
     bool_var m_nota test -f "$ENTRADA/nota"
@@ -179,6 +196,25 @@ handle_audit() {
     bool_var m_fin test -e "$ENTRADA/.grieta/arena/foso/fin"
     bool_var m_armadura test -e "$ENTRADA/.grieta/armadura"
     bool_var m_robot test -x "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/robot"
+    bool_var m_robot_win test -f "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/hechizo"
+    bool_var m_robot_dead test -f "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/cadaver"
+
+    printf -v PROGRESS_JSON '"loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"robotEnsamblado":%s,"robotDerrotado":%s,"robotMataAlumno":%s}' \
+        "$loot1_in" "$loot1_orig" "$loot2_in" "$loot2_orig" "$loot3_in" "$loot3_orig" "$loot4_in" "$loot4_orig" \
+        "$mural_in" "$mural_orig" \
+        "$bombs_json" "$sigs_json" \
+        "$m_capilla" "$m_boveda" "$m_nota" "$m_pedazos" "$m_despojos" "$m_orbe2" "$m_orbe3" "$m_pocion" "$m_tambor_del" "$m_mago" "$m_fin" "$m_armadura" "$m_robot" "$m_robot_win" "$m_robot_dead"
+}
+
+handle_status() {
+    build_progress_json fast
+    printf '<<<BASHCRAWL_STATUS_START>>>\n' >&3
+    printf '{%s}\n' "$PROGRESS_JSON" >&3
+    printf '<<<BASHCRAWL_STATUS_END>>>\n' >&3
+}
+
+handle_audit() {
+    build_progress_json full
 
     local tree_b64 hist_b64 env_b64 tar_b64
     tree_b64=$(/usr/bin/tree -n -a -F --charset=ascii "$ENTRADA" 2>/dev/null | /bin/base64 -w 0 || true)
@@ -191,12 +227,8 @@ handle_audit() {
     tar_b64=$(/bin/tar -cf - -C "$HOME_DIR" "${tar_targets[@]}" 2>/dev/null | /bin/gzip -1 | /bin/base64 -w 0 || true)
 
     printf '<<<BASHCRAWL_AUDIT_START>>>\n' >&3
-    printf '{"loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"robotEnsamblado":%s},"treeBase64":"%s","historyBase64":"%s","sessionEnvBase64":"%s","checkpointTarGzBase64":"%s"}\n' \
-        "$loot1_in" "$loot1_orig" "$loot2_in" "$loot2_orig" "$loot3_in" "$loot3_orig" "$loot4_in" "$loot4_orig" \
-        "$mural_in" "$mural_orig" \
-        "$bombs_json" "$sigs_json" \
-        "$m_capilla" "$m_boveda" "$m_nota" "$m_pedazos" "$m_despojos" "$m_orbe2" "$m_orbe3" "$m_pocion" "$m_tambor_del" "$m_mago" "$m_fin" "$m_armadura" "$m_robot" \
-        "$tree_b64" "$hist_b64" "$env_b64" "$tar_b64" >&3
+    printf '{%s,"treeBase64":"%s","historyBase64":"%s","sessionEnvBase64":"%s","checkpointTarGzBase64":"%s"}\n' \
+        "$PROGRESS_JSON" "$tree_b64" "$hist_b64" "$env_b64" "$tar_b64" >&3
     printf '<<<BASHCRAWL_AUDIT_END>>>\n' >&3
 }
 
@@ -324,6 +356,9 @@ while IFS= read -r -u 3 line; do
         RESIZE\ *)
             read -r _ cols rows <<< "$line"
             handle_resize "${cols:-}" "${rows:-}"
+            ;;
+        STATUS)
+            handle_status
             ;;
         AUDIT)
             handle_audit

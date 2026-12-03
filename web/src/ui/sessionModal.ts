@@ -22,7 +22,7 @@ export function mountSessionModal(
   overlay.id = "sessionModal";
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-labelledby", "sessionModalTitle");
-  const terminalCard = root.querySelector<HTMLElement>(".terminal-card");
+  const terminalCard = root.querySelector<HTMLElement>(".stage-layout");
   const setStageBlocked = (blocked: boolean): void => {
     if (!terminalCard) return;
     terminalCard.inert = blocked;

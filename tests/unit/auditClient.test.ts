@@ -67,6 +67,8 @@ describe("AuditClient (protocolo ttyS1)", () => {
             fosoFin: false,
             armaduraCreada: false,
             robotEnsamblado: false,
+            robotDerrotado: false,
+            robotMataAlumno: false,
           },
           treeBase64: encodeBytesToBase64(enc.encode("entrada/\n")),
           historyBase64: encodeBytesToBase64(enc.encode("#1700000001\nls -la\n")),
@@ -86,6 +88,56 @@ describe("AuditClient (protocolo ttyS1)", () => {
     ]);
     expect(report.historyCommands).toEqual(["ls -la"]);
     expect(Array.from(report.checkpointTarGzBytes)).toEqual([1, 2, 3]);
+    client.dispose();
+  });
+
+  test("consulta STATUS con getProgress() y decodifica hitos ligeros (incluido robotMataAlumno)", async () => {
+    const channel = createMockSerialChannel((line, emit) => {
+      if (line === "STATUS") {
+        const payload = {
+          loot: {
+            loot_1: { inEntrada: true, inOrigin: false },
+            loot_2: { inEntrada: false, inOrigin: true },
+            loot_3: { inEntrada: false, inOrigin: true },
+            loot_4: { inEntrada: false, inOrigin: true },
+          },
+          mural: { inEntrada: true, inOrigin: true },
+          bombsRemainingBase64: [],
+          signatures: [
+            {
+              pathBase64: encodeBytesToBase64(enc.encode("sotano/Zoila Guerra estuvo aquí")),
+              contentBase64: encodeBytesToBase64(enc.encode("¡Listo!")),
+            },
+          ],
+          milestones: {
+            capillaVisible: true,
+            bovedaVisible: false,
+            notaVisible: false,
+            estatuaDestruida: false,
+            monstruoDerrotado: false,
+            orbe2Creado: false,
+            orbe3Creado: false,
+            pocionCopiada: false,
+            tamborEliminado: false,
+            magoOscuro: false,
+            fosoFin: false,
+            armaduraCreada: false,
+            robotEnsamblado: false,
+            robotDerrotado: false,
+            robotMataAlumno: true,
+          },
+        };
+        emit(`<<<BASHCRAWL_STATUS_START>>>\n${JSON.stringify(payload)}\n<<<BASHCRAWL_STATUS_END>>>\n`);
+      }
+    });
+
+    const client = new AuditClient(channel);
+    const progress = await client.getProgress(2000);
+
+    expect(progress.loot.loot_1).toEqual({ inEntrada: true, inOrigin: false });
+    expect(progress.bombsRemaining).toEqual([]);
+    expect(progress.signatures[0]?.path).toBe("sotano/Zoila Guerra estuvo aquí");
+    expect(progress.milestones.robotMataAlumno).toBe(true);
     client.dispose();
   });
 

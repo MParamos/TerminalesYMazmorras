@@ -1,5 +1,5 @@
 import { parseBashHistoryCommands } from "../domain/reportFormatter";
-import type { AuditReport, RawAuditReport } from "../domain/types";
+import type { AuditReport, ProgressSnapshot, RawAuditReport } from "../domain/types";
 
 export interface SerialChannel {
   sendBytes(bytes: Uint8Array): void;
@@ -8,6 +8,8 @@ export interface SerialChannel {
 
 const AUDIT_START_MARKER = "<<<BASHCRAWL_AUDIT_START>>>\n";
 const AUDIT_END_MARKER = "<<<BASHCRAWL_AUDIT_END>>>\n";
+const STATUS_START_MARKER = "<<<BASHCRAWL_STATUS_START>>>\n";
+const STATUS_END_MARKER = "<<<BASHCRAWL_STATUS_END>>>\n";
 const RESTORE_CHUNK_SIZE = 2048;
 
 const encoder = new TextEncoder();
@@ -62,6 +64,20 @@ export function parseAuditPayload(rawJsonText: string): AuditReport {
     historyCommands: parseBashHistoryCommands(rawHistoryText),
     sessionEnvText: decodeBase64Utf8(raw.sessionEnvBase64 || ""),
     checkpointTarGzBytes: decodeBase64ToBytes(raw.checkpointTarGzBase64 || ""),
+  };
+}
+
+export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
+  const raw = JSON.parse(rawJsonText) as RawAuditReport;
+  return {
+    loot: raw.loot,
+    mural: raw.mural,
+    bombsRemaining: (raw.bombsRemainingBase64 || []).map(decodeBase64Utf8),
+    signatures: (raw.signatures || []).map((sig) => ({
+      path: decodeBase64Utf8(sig.pathBase64),
+      content: decodeBase64Utf8(sig.contentBase64),
+    })),
+    milestones: raw.milestones,
   };
 }
 
@@ -178,6 +194,27 @@ export class AuditClient {
         "RESIZE",
       );
       this.buffer = "";
+    });
+  }
+
+  /** Consulta ligera de hitos (sin tar, árbol ni historial) para el panel de progreso. */
+  getProgress(timeoutMs = 15000): Promise<ProgressSnapshot> {
+    return this.enqueue(async () => {
+      this.buffer = "";
+      this.sendLine("STATUS");
+      const raw = await this.waitForMatch(
+        (b) => b.includes(STATUS_START_MARKER) && b.includes(STATUS_END_MARKER),
+        timeoutMs,
+        "STATUS",
+      );
+      const startIdx = raw.indexOf(STATUS_START_MARKER);
+      const endIdx = raw.indexOf(STATUS_END_MARKER, startIdx);
+      if (startIdx === -1 || endIdx === -1) {
+        throw new Error("Trama de estado incompleta o mal delimitada.");
+      }
+      const jsonText = raw.slice(startIdx + STATUS_START_MARKER.length, endIdx).trim();
+      this.buffer = "";
+      return parseStatusPayload(jsonText);
     });
   }
 

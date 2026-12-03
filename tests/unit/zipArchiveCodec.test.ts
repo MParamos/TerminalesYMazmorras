@@ -68,6 +68,8 @@ function createSampleAudit(tarPrefix = "terminales y mazmorras/entrada"): AuditR
       fosoFin: false,
       armaduraCreada: false,
       robotEnsamblado: false,
+      robotDerrotado: false,
+      robotMataAlumno: false,
     },
     treeText: "entrada/\n`-- sotano/\n    |-- Lola Mento estuvo aquí\n    `-- tesoro*\n",
     rawHistoryText: "#1795470900\ncd sotano\n",

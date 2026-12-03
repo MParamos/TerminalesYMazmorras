@@ -114,7 +114,7 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
     `  ${fmtBool(m.tamborEliminado)} Tambor eliminado en foso/`,
     `  ${fmtBool(m.magoOscuro && m.fosoFin)} Enfrentamiento final en foso/ (mago-oscuro=${m.magoOscuro ? "sí" : "no"}, fin=${m.fosoFin ? "sí" : "no"})`,
     `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/`,
-    `  ${fmtBool(m.robotEnsamblado)} Robot ensamblado y ejecutable en .satelite/`,
+    `  ${fmtBool(m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno)} Robot ensamblado en .satelite/ (${m.robotMataAlumno ? "el robot abatió al alumno" : m.robotDerrotado ? "robot derrotado" : m.robotEnsamblado ? "ejecutable listo" : "sin enfrentamiento"})`,
   ];
 
   const historyLines =

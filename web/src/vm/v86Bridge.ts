@@ -122,7 +122,7 @@ export class V86Bridge {
     this.compressedSnapshot = snapshotGz;
   }
 
-  async bootFromSnapshot(onStage?: (stage: "downloading" | "restoring") => void): Promise<void> {
+  async bootFromSnapshot(onStage?: (stage: "downloading" | "decompressing" | "booting") => void): Promise<void> {
     await this.preloadAssets(onStage);
     await this.destroyEmulator();
 
@@ -131,9 +131,10 @@ export class V86Bridge {
       throw new Error("El motor v86 (libv86.js) no se ha cargado correctamente.");
     }
 
-    onStage?.("restoring");
+    onStage?.("decompressing");
     const stateBuffer = await gunzipArrayBuffer(this.compressedSnapshot!.slice(0));
 
+    onStage?.("booting");
     const emulator = new V86Ctor({
       wasm_path: resolveRelativeAsset(APP_CONFIG.assets.v86Wasm),
       memory_size: VM_HARDWARE_CONFIG.memory_size,

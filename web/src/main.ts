@@ -1,11 +1,13 @@
 import { AuditClient } from "./audit/auditClient";
 import { buildPosixUsername, escapeRegExp } from "./domain/studentIdentity";
-import type { StudentProfile } from "./domain/types";
+import type { ProgressSnapshot, StudentProfile } from "./domain/types";
 import { buildSaveZip } from "./domain/zipArchiveCodec";
 import { I18nStore } from "./i18n/i18nStore";
 import { TerminalController } from "./terminal/terminalController";
 import { mountFooter } from "./ui/footer";
+import { mountProgressPanel } from "./ui/progressPanel";
 import { mountAuxModals } from "./ui/helpModal";
+import { mountLoadingModal } from "./ui/loadingModal";
 import { mountSessionModal, type SessionStartResult } from "./ui/sessionModal";
 import { mountTopBar } from "./ui/topBar";
 import { V86Bridge } from "./vm/v86Bridge";
@@ -46,14 +48,58 @@ function bootstrap(): void {
   let sessionActive = false;
   let operationBusy = false;
 
+  const progressPanel = mountProgressPanel(document.getElementById("progressPanel")!, i18n);
   const auxModals = mountAuxModals(modalsRoot, i18n);
+  const loadingModal = mountLoadingModal(modalsRoot, i18n);
   mountFooter(footerEl, i18n);
+
+  // Sondeo ligero (STATUS por ttyS1) del progreso: periódico y tras cada Enter del alumno
+  const PROGRESS_POLL_INTERVAL_MS = 8_000;
+  const PROGRESS_AFTER_ENTER_MS = 1_500;
+  let progressPollTimer: ReturnType<typeof setInterval> | null = null;
+  let progressEnterTimer: ReturnType<typeof setTimeout> | null = null;
+  let progressRefreshInFlight = false;
+
+  async function refreshProgress(): Promise<void> {
+    if (!auditClient || !sessionActive || operationBusy || progressRefreshInFlight) return;
+    progressRefreshInFlight = true;
+    try {
+      const snapshot: ProgressSnapshot = await auditClient.getProgress(15_000);
+      if (sessionActive) progressPanel.update(snapshot);
+    } catch {
+      // Un fallo transitorio de STATUS no debe molestar al alumno; se reintenta en el siguiente ciclo
+    } finally {
+      progressRefreshInFlight = false;
+    }
+  }
+
+  function startProgressPolling(): void {
+    stopProgressPolling();
+    void refreshProgress();
+    progressPollTimer = setInterval(() => void refreshProgress(), PROGRESS_POLL_INTERVAL_MS);
+  }
+
+  function stopProgressPolling(): void {
+    if (progressPollTimer) clearInterval(progressPollTimer);
+    if (progressEnterTimer) clearTimeout(progressEnterTimer);
+    progressPollTimer = null;
+    progressEnterTimer = null;
+  }
+
+  function scheduleProgressAfterEnter(): void {
+    if (progressEnterTimer) clearTimeout(progressEnterTimer);
+    progressEnterTimer = setTimeout(() => {
+      progressEnterTimer = null;
+      void refreshProgress();
+    }, PROGRESS_AFTER_ENTER_MS);
+  }
 
   const terminal = new TerminalController({
     container: terminalContainer,
     onInput: (text) => {
       if (sessionActive && !operationBusy) {
         vmBridge.sendTty0Text(text);
+        if (text.includes("\r") || text.includes("\n")) scheduleProgressAfterEnter();
       }
     },
     onResize: (cols, rows) => {
@@ -107,10 +153,18 @@ function bootstrap(): void {
       operationBusy = true;
       topBar.setControlsEnabled(false);
       topBar.setStatus("status_resetting", "busy");
+      progressPanel.reset();
+      loadingModal.open("reset");
+      let resetOk = false;
       try {
-        await startFreshVm();
+        await startFreshVm((stage) => {
+          if (stage !== "downloading") {
+            loadingModal.setMilestone(stage);
+          }
+        });
         terminal.clearScreen();
         terminal.resetTranscript();
+        loadingModal.setMilestone("user");
         activePosixUser = await applyStudentLinuxUser(activePosixUser, true);
         await syncVmHostname().catch(() => {});
         priorTranscript = "";
@@ -119,16 +173,22 @@ function bootstrap(): void {
         terminal.resetTranscript();
         terminal.writeSystemNotice(i18n.t("notice_reset_done"));
         vmBridge.sendTty0Text("\n");
+        loadingModal.setMilestone("ready");
         topBar.setStatus("status_ready_entrada", "ready");
-        terminal.focus();
+        resetOk = true;
       } catch (err) {
         topBar.setStatus("status_reset_error", "error");
         terminal.writeSystemNotice(
           i18n.t("notice_reset_error", { error: err instanceof Error ? err.message : String(err) }),
         );
       } finally {
+        loadingModal.close();
         operationBusy = false;
         topBar.setControlsEnabled(true);
+      }
+      if (resetOk) {
+        terminal.focus();
+        void refreshProgress();
       }
     },
     onSaveZip: async () => {
@@ -138,6 +198,7 @@ function bootstrap(): void {
       topBar.setStatus("status_saving_zip", "busy");
       try {
         const audit = await auditClient.runAudit(25_000);
+        progressPanel.update(audit);
         const built = await buildSaveZip({
           student: activeStudent,
           posixUsername: activePosixUser,
@@ -163,7 +224,9 @@ function bootstrap(): void {
     },
   });
 
-  async function startFreshVm(): Promise<void> {
+  async function startFreshVm(
+    onMilestone?: (stage: "downloading" | "decompressing" | "booting" | "connecting") => void,
+  ): Promise<void> {
     auditClient?.dispose();
     auditClient = null;
     lastAppliedVmHost = "";
@@ -172,7 +235,9 @@ function bootstrap(): void {
         stage === "downloading" ? "status_downloading_vm" : "status_restoring_snapshot",
         "loading",
       );
+      onMilestone?.(stage);
     });
+    onMilestone?.("connecting");
     auditClient = new AuditClient(vmBridge.getSerial1Channel());
     await auditClient.ping(15_000);
   }
@@ -180,8 +245,10 @@ function bootstrap(): void {
   async function handleSessionStart(result: SessionStartResult): Promise<void> {
     operationBusy = true;
     topBar.setControlsEnabled(false);
+    loadingModal.open(result.mode);
+    let startedOk = false;
     try {
-      await startFreshVm();
+      await startFreshVm((stage) => loadingModal.setMilestone(stage));
       terminal.clearScreen();
       terminal.resetTranscript();
 
@@ -191,6 +258,7 @@ function bootstrap(): void {
         priorTranscript = "";
         topBar.setStudent(activeStudent);
         topBar.setStatus("status_preparing_user", "busy");
+        loadingModal.setMilestone("user");
         activePosixUser = await applyStudentLinuxUser(buildPosixUsername(activeStudent), true);
         await syncVmHostname().catch(() => {});
         terminal.clearScreen();
@@ -204,17 +272,21 @@ function bootstrap(): void {
         priorTranscript = state.priorTranscript;
         topBar.setStudent(activeStudent);
         topBar.setStatus("status_configuring_restore", "busy");
+        loadingModal.setMilestone("user");
 
         const targetPosixUser = state.posixUsername || buildPosixUsername(activeStudent);
         activePosixUser = await applyStudentLinuxUser(targetPosixUser, false);
 
         const beforeRestoreOffset = terminal.getTranscriptLength();
+        loadingModal.setMilestone("transferring", { subProgressPct: 0, vars: { pct: 0 } });
         await auditClient!.restoreCheckpoint(restoredTarGzBytes, (pct) => {
           topBar.setStatus("status_restoring_pct", "busy", { pct });
+          loadingModal.setMilestone("transferring", { subProgressPct: pct, vars: { pct } });
         });
 
         // Esperar al respawn real de getty/login/bash tras RESTORE_COMMIT (ya con el usuario del alumno)
         topBar.setStatus("status_starting_restored", "busy");
+        loadingModal.setMilestone("starting_restored");
         const promptRe = makeUserPromptRegex(activePosixUser);
         await terminal.waitForCleanOutputAfter(beforeRestoreOffset, promptRe, 20_000);
 
@@ -232,14 +304,24 @@ function bootstrap(): void {
         const afterNoticeOffset = terminal.getTranscriptLength();
         vmBridge.sendTty0Text("pwd\n");
         await terminal.waitForCleanOutputAfter(afterNoticeOffset, promptRe, 5_000);
+
+        const snapshot = await auditClient!.getProgress(15_000).catch(() => null);
+        if (snapshot) progressPanel.update(snapshot);
       }
 
+      loadingModal.setMilestone("ready");
       sessionActive = true;
+      startedOk = true;
       topBar.setStatus("status_online", "ready");
-      terminal.focus();
     } finally {
+      loadingModal.close();
       operationBusy = false;
       topBar.setControlsEnabled(sessionActive);
+    }
+
+    if (startedOk) {
+      terminal.focus();
+      startProgressPolling();
     }
   }
 

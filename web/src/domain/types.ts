@@ -33,6 +33,8 @@ export interface MilestoneStatus {
   readonly fosoFin: boolean;
   readonly armaduraCreada: boolean;
   readonly robotEnsamblado: boolean;
+  readonly robotDerrotado: boolean;
+  readonly robotMataAlumno: boolean;
 }
 
 export interface RawAuditSignature {
@@ -55,6 +57,15 @@ export interface RawAuditReport {
   readonly historyBase64: string;
   readonly sessionEnvBase64: string;
   readonly checkpointTarGzBase64: string;
+}
+
+/** Subconjunto ligero del informe usado para el panel de hitos (comando STATUS, sin tar ni historial). */
+export interface ProgressSnapshot {
+  readonly loot: RawAuditReport["loot"];
+  readonly mural: MuralStatus;
+  readonly bombsRemaining: readonly string[];
+  readonly signatures: readonly SignatureEntry[];
+  readonly milestones: MilestoneStatus;
 }
 
 export interface AuditReport {

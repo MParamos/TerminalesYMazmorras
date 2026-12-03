@@ -175,22 +175,22 @@ async function main(): Promise<void> {
       const header = document.getElementById("appHeader")!.getBoundingClientRect();
       const footer = document.getElementById("appFooter")!.getBoundingClientRect();
       const modal = document.getElementById("sessionModal")!.getBoundingClientRect();
-      const terminalCard = document.querySelector<HTMLElement>(".terminal-card")!;
+      const stageLayout = document.querySelector<HTMLElement>(".stage-layout")!;
       return {
         headerBottom: header.bottom,
         modalTop: modal.top,
         modalBottom: modal.bottom,
         footerTop: footer.top,
-        terminalInert: terminalCard.inert,
-        terminalAriaHidden: terminalCard.getAttribute("aria-hidden"),
+        stageInert: stageLayout.inert,
+        stageAriaHidden: stageLayout.getAttribute("aria-hidden"),
       };
     });
     assert(
       stageModalMetrics.modalTop >= stageModalMetrics.headerBottom - 1 &&
         stageModalMetrics.modalBottom <= stageModalMetrics.footerTop + 1 &&
-        stageModalMetrics.terminalInert &&
-        stageModalMetrics.terminalAriaHidden === "true",
-      `#sessionModal no respeta cabecera/pie o no bloquea .terminal-card: ${JSON.stringify(stageModalMetrics)}`,
+        stageModalMetrics.stageInert &&
+        stageModalMetrics.stageAriaHidden === "true",
+      `#sessionModal no respeta cabecera/pie o no bloquea .stage-layout: ${JSON.stringify(stageModalMetrics)}`,
     );
     // Cabecera clicable mientras #sessionModal está abierto (abrir y cerrar Ayuda rápida)
     await page1.click("#helpBtn");
@@ -358,6 +358,13 @@ async function main(): Promise<void> {
     await page1.keyboard.press("Control+d");
     await page1.waitForTimeout(800);
 
+    // Verificar panel lateral de hitos: 18 hitos y la firma se marca automáticamente en verde
+    const progressItemCount = await page1.locator("#progressPanel .progress-item").count();
+    assert(progressItemCount === 18, `Se esperaban 18 hitos en #progressPanel, encontrados: ${progressItemCount}`);
+    await page1.waitForSelector('#progressPanel .progress-item[data-milestone="firma"].is-done', { timeout: 10000 });
+    const firmaMark = (await page1.locator('#progressPanel .progress-item[data-milestone="firma"] .progress-mark').textContent())?.trim();
+    assert(firmaMark === "✔", `Se esperaba tic verde ✔ en firma, encontrado: ${JSON.stringify(firmaMark)}`);
+
     // Pulsar botón único Guardar partida (.zip)
     const [download1] = await Promise.all([
       page1.waitForEvent("download", { timeout: 20000 }),
@@ -463,6 +470,9 @@ async function main(): Promise<void> {
 
     const tResumeStart = Date.now();
     await page2.click("#startResumeBtn");
+    await page2.waitForSelector("#loadingModal:not(.is-hidden)", { timeout: 5000 });
+    const markerCount = await page2.locator("#loadingModalMarkers .loading-marker").count();
+    assert(markerCount >= 4, `Se esperaban separadores de hitos en #loadingModal, encontrados: ${markerCount}`);
 
     try {
       await page2.waitForFunction(
@@ -470,7 +480,10 @@ async function main(): Promise<void> {
         undefined,
         { timeout: 45000 },
       );
-      console.log(`[E2E] Reanudación completada en ${Date.now() - tResumeStart} ms`);
+      await page2.waitForSelector("#loadingModal", { state: "hidden", timeout: 5000 });
+      // Al cargar partida, los hitos ya logrados deben ponerse automáticamente en verde sin escribir nada
+      await page2.waitForSelector('#progressPanel .progress-item[data-milestone="firma"].is-done', { timeout: 5000 });
+      console.log(`[E2E] Reanudación con modal de carga y ticks automáticos completada en ${Date.now() - tResumeStart} ms`);
     } catch (err) {
       const badge = await page2.locator("#vmStatusBadge").textContent();
       const modalErr = await page2.locator("#sessionModalError").textContent();
