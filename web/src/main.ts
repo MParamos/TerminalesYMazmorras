@@ -87,10 +87,10 @@ function bootstrap(): void {
   async function applyStudentLinuxUser(username: string, respawn: boolean): Promise<string> {
     const beforeOffset = terminal.getTranscriptLength();
     const targetHost = i18n.t("vm_hostname");
-    const appliedUser = await auditClient!.setUser(username, respawn, 8_000, targetHost);
+    const appliedUser = await auditClient!.setUser(username, respawn, 25_000, targetHost);
     lastAppliedVmHost = targetHost;
     if (respawn) {
-      await terminal.waitForCleanOutputAfter(beforeOffset, makeUserPromptRegex(appliedUser), 15_000);
+      await terminal.waitForCleanOutputAfter(beforeOffset, makeUserPromptRegex(appliedUser), 25_000);
       const { cols, rows } = terminal.getDimensions();
       await auditClient!.resize(cols, rows).catch(() => {});
     }
@@ -174,7 +174,7 @@ function bootstrap(): void {
       );
     });
     auditClient = new AuditClient(vmBridge.getSerial1Channel());
-    await auditClient.ping(8_000);
+    await auditClient.ping(15_000);
   }
 
   async function handleSessionStart(result: SessionStartResult): Promise<void> {

@@ -119,7 +119,7 @@ export class AuditClient {
     this.channel.sendBytes(encoder.encode(`${line}\n`));
   }
 
-  ping(timeoutMs = 5000): Promise<void> {
+  ping(timeoutMs = 15000): Promise<void> {
     return this.enqueue(async () => {
       this.buffer = "";
       this.sendLine("PING");
@@ -128,7 +128,7 @@ export class AuditClient {
     });
   }
 
-  setUser(username: string, respawn = true, timeoutMs = 8000, hostname?: string): Promise<string> {
+  setUser(username: string, respawn = true, timeoutMs = 25000, hostname?: string): Promise<string> {
     return this.enqueue(async () => {
       const mode = respawn ? "respawn" : "norespawn";
       const suffix = hostname ? ` ${hostname}` : "";
@@ -148,7 +148,7 @@ export class AuditClient {
     });
   }
 
-  setHostname(hostname: string, timeoutMs = 5000): Promise<string> {
+  setHostname(hostname: string, timeoutMs = 12000): Promise<string> {
     return this.enqueue(async () => {
       this.buffer = "";
       this.sendLine(`SET_HOST ${hostname}`);
@@ -166,7 +166,7 @@ export class AuditClient {
     });
   }
 
-  resize(cols: number, rows: number, timeoutMs = 3000): Promise<void> {
+  resize(cols: number, rows: number, timeoutMs = 8000): Promise<void> {
     const safeCols = Math.max(20, Math.min(300, Math.floor(cols)));
     const safeRows = Math.max(10, Math.min(200, Math.floor(rows)));
     return this.enqueue(async () => {
@@ -181,7 +181,7 @@ export class AuditClient {
     });
   }
 
-  runAudit(timeoutMs = 15000): Promise<AuditReport> {
+  runAudit(timeoutMs = 35000): Promise<AuditReport> {
     return this.enqueue(async () => {
       this.buffer = "";
       this.sendLine("AUDIT");
@@ -201,7 +201,7 @@ export class AuditClient {
     });
   }
 
-  restoreCheckpoint(tarGzBytes: Uint8Array, onProgress?: (pct: number) => void, timeoutMs = 10000): Promise<void> {
+  restoreCheckpoint(tarGzBytes: Uint8Array, onProgress?: (pct: number) => void, timeoutMs = 20000): Promise<void> {
     return this.enqueue(async () => {
       const sha = await sha256HexBytes(tarGzBytes);
       const b64 = encodeBytesToBase64(tarGzBytes);

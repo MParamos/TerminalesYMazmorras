@@ -37,10 +37,59 @@ async function gunzipArrayBuffer(gzBuffer: ArrayBuffer): Promise<ArrayBuffer> {
 }
 
 /**
+ * Cola de envío serie con fragmentación por bloques pequeños (<= 16 bytes) para
+ * no desbordar la FIFO RX del UART 16550A emulado por v86 en equipos lentos.
+ */
+export class PacedSerialSender {
+  private queue: Uint8Array[] = [];
+  private drainTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    private readonly chunkSize: number,
+    private readonly intervalMs: number,
+    private readonly sendRaw: (chunk: Uint8Array) => void,
+  ) {}
+
+  enqueue(bytes: Uint8Array): void {
+    if (bytes.byteLength === 0) return;
+    if (bytes.byteLength <= this.chunkSize && this.queue.length === 0 && !this.drainTimer) {
+      this.sendRaw(bytes);
+      return;
+    }
+    for (let i = 0; i < bytes.byteLength; i += this.chunkSize) {
+      this.queue.push(bytes.subarray(i, i + this.chunkSize));
+    }
+    this.drain();
+  }
+
+  private drain(): void {
+    if (this.drainTimer) return;
+    const next = this.queue.shift();
+    if (!next) return;
+    this.sendRaw(next);
+    if (this.queue.length > 0) {
+      this.drainTimer = setTimeout(() => {
+        this.drainTimer = null;
+        this.drain();
+      }, this.intervalMs);
+    }
+  }
+
+  clear(): void {
+    if (this.drainTimer) {
+      clearTimeout(this.drainTimer);
+      this.drainTimer = null;
+    }
+    this.queue = [];
+  }
+}
+
+/**
  * Encapsula el ciclo de vida de `v86` en el navegador:
  * - Descarga una sola vez BIOS y `initial_state.bin.gz` y los cachea en RAM.
  * - Permite reiniciar la mazmorra al instante sin volver a descargar assets.
  * - Envía UTF-8 íntegro por `serial_send_bytes(0, ...)` sin truncar `ñ` ni tildes.
+ * - Dosifica envíos en `ttyS0` y `ttyS1` para no saturar la FIFO de 16 bytes del UART 16550A.
  */
 export class V86Bridge {
   private biosBuffer: ArrayBuffer | null = null;
@@ -51,8 +100,12 @@ export class V86Bridge {
   private readonly tty0Listeners = new Set<(byte: number) => void>();
   private readonly tty1Listeners = new Set<(byte: number) => void>();
   private readonly encoder = new TextEncoder();
-  private tty0SendQueue: Uint8Array[] = [];
-  private tty0DrainTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly tty0Sender = new PacedSerialSender(8, 8, (chunk) => {
+    this.emulator?.serial_send_bytes(0, chunk);
+  });
+  private readonly tty1Sender = new PacedSerialSender(12, 4, (chunk) => {
+    this.emulator?.serial_send_bytes(1, chunk);
+  });
 
   async preloadAssets(onStage?: (stage: "downloading") => void): Promise<void> {
     if (this.biosBuffer && this.vgaBiosBuffer && this.compressedSnapshot) {
@@ -112,7 +165,7 @@ export class V86Bridge {
     await new Promise<void>((resolveReady, rejectReady) => {
       const timer = setTimeout(() => {
         rejectReady(new Error("Tiempo de espera agotado inicializando el emulador v86."));
-      }, 15000);
+      }, 20000);
       emulator.add_listener("emulator-ready", () => {
         clearTimeout(timer);
         resolveReady();
@@ -125,28 +178,7 @@ export class V86Bridge {
 
   sendTty0Text(text: string): void {
     if (!this.emulator || !text) return;
-    const bytes = this.encoder.encode(text);
-    if (bytes.length <= 8 && this.tty0SendQueue.length === 0) {
-      this.emulator.serial_send_bytes(0, bytes);
-      return;
-    }
-    for (let i = 0; i < bytes.length; i += 8) {
-      this.tty0SendQueue.push(bytes.subarray(i, i + 8));
-    }
-    this.drainTty0Queue();
-  }
-
-  private drainTty0Queue(): void {
-    if (this.tty0DrainTimer || !this.emulator) return;
-    const next = this.tty0SendQueue.shift();
-    if (!next) return;
-    this.emulator.serial_send_bytes(0, next);
-    if (this.tty0SendQueue.length > 0) {
-      this.tty0DrainTimer = setTimeout(() => {
-        this.tty0DrainTimer = null;
-        this.drainTty0Queue();
-      }, 8);
-    }
+    this.tty0Sender.enqueue(this.encoder.encode(text));
   }
 
   onTty0Byte(listener: (byte: number) => void): () => void {
@@ -160,7 +192,7 @@ export class V86Bridge {
         if (!this.emulator) {
           throw new Error("El emulador v86 no está inicializado.");
         }
-        this.emulator.serial_send_bytes(1, bytes);
+        this.tty1Sender.enqueue(bytes);
       },
       onOutputByte: (listener: (byte: number) => void) => {
         this.tty1Listeners.add(listener);
@@ -170,11 +202,8 @@ export class V86Bridge {
   }
 
   async destroyEmulator(): Promise<void> {
-    if (this.tty0DrainTimer) {
-      clearTimeout(this.tty0DrainTimer);
-      this.tty0DrainTimer = null;
-    }
-    this.tty0SendQueue = [];
+    this.tty0Sender.clear();
+    this.tty1Sender.clear();
     if (!this.emulator) return;
     const current = this.emulator;
     this.emulator = null;
