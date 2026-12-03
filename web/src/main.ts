@@ -30,6 +30,7 @@ function makeUserPromptRegex(username: string): RegExp {
 
 function bootstrap(): void {
   const headerEl = document.getElementById("appHeader")!;
+  const mainStageEl = document.getElementById("mainStage")!;
   const terminalContainer = document.getElementById("terminalContainer")!;
   const modalsRoot = document.getElementById("modalsRoot")!;
   const footerEl = document.getElementById("appFooter")!;
@@ -242,7 +243,7 @@ function bootstrap(): void {
     }
   }
 
-  mountSessionModal(modalsRoot, i18n, handleSessionStart);
+  mountSessionModal(mainStageEl, i18n, handleSessionStart);
   i18n.applyToDocument(false);
 
   // Precargar los estáticos de la VM en segundo plano mientras el alumno rellena el modal

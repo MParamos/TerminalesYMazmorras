@@ -168,8 +168,36 @@ async function main(): Promise<void> {
     assert((await page1.locator("#licensesModal").count()) === 0, "El modal de licencias no debería existir");
     assert((await page1.locator("#footerLicensesBtn").count()) === 0, "El botón de modal de licencias no debería existir");
 
-    // Verificar selector de idioma ES -> EN -> FR -> ES y placeholders humorísticos aleatorios por idioma
-    await page1.click('#sessionModal .flag-btn[data-lang="en"]');
+    // Verificar que #sessionModal bloquea solo el área principal dejando cabecera y pie visibles y accesibles
+    const stageModalMetrics = await page1.evaluate(() => {
+      const header = document.getElementById("appHeader")!.getBoundingClientRect();
+      const footer = document.getElementById("appFooter")!.getBoundingClientRect();
+      const modal = document.getElementById("sessionModal")!.getBoundingClientRect();
+      const terminalCard = document.querySelector<HTMLElement>(".terminal-card")!;
+      return {
+        headerBottom: header.bottom,
+        modalTop: modal.top,
+        modalBottom: modal.bottom,
+        footerTop: footer.top,
+        terminalInert: terminalCard.inert,
+        terminalAriaHidden: terminalCard.getAttribute("aria-hidden"),
+      };
+    });
+    assert(
+      stageModalMetrics.modalTop >= stageModalMetrics.headerBottom - 1 &&
+        stageModalMetrics.modalBottom <= stageModalMetrics.footerTop + 1 &&
+        stageModalMetrics.terminalInert &&
+        stageModalMetrics.terminalAriaHidden === "true",
+      `#sessionModal no respeta cabecera/pie o no bloquea .terminal-card: ${JSON.stringify(stageModalMetrics)}`,
+    );
+    // Cabecera clicable mientras #sessionModal está abierto (abrir y cerrar Ayuda rápida)
+    await page1.click("#helpBtn");
+    await page1.waitForSelector("#helpModal:not(.is-hidden)", { timeout: 3000 });
+    await page1.click("#helpModal [data-close-help]");
+    await page1.waitForSelector("#helpModal", { state: "hidden", timeout: 3000 });
+
+    // Verificar selector de idioma ES -> EN (desde el pie visible!) -> FR -> ES y placeholders humorísticos aleatorios
+    await page1.click('#appFooter .flag-btn[data-lang="en"]');
     const enTitle = (await page1.locator("#sessionModalTitle").textContent())?.trim();
     const enFirstPh = (await page1.locator("#studentFirstName").getAttribute("placeholder")) ?? "";
     const enLastPh = (await page1.locator("#studentLastName").getAttribute("placeholder")) ?? "";

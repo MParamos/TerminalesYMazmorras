@@ -18,11 +18,21 @@ export function mountSessionModal(
   onStart: (result: SessionStartResult) => Promise<void>,
 ): { open: () => void; close: () => void; setError: (msg: string) => void } {
   const overlay = document.createElement("div");
-  overlay.className = "modal-overlay";
+  overlay.className = "modal-overlay modal-overlay--stage";
   overlay.id = "sessionModal";
   overlay.setAttribute("role", "dialog");
-  overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-labelledby", "sessionModalTitle");
+  const terminalCard = root.querySelector<HTMLElement>(".terminal-card");
+  const setStageBlocked = (blocked: boolean): void => {
+    if (!terminalCard) return;
+    terminalCard.inert = blocked;
+    if (blocked) {
+      terminalCard.setAttribute("aria-hidden", "true");
+    } else {
+      terminalCard.removeAttribute("aria-hidden");
+    }
+  };
+  setStageBlocked(true);
 
   overlay.innerHTML = `
     <div class="modal-card modal-card--session">
@@ -179,6 +189,7 @@ export function mountSessionModal(
     try {
       await onStart({ mode: "new", student: { firstName, lastName, group } });
       overlay.classList.add("is-hidden");
+      setStageBlocked(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -215,6 +226,7 @@ export function mountSessionModal(
     try {
       await onStart({ mode: "resume", saved: parsedResume });
       overlay.classList.add("is-hidden");
+      setStageBlocked(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -226,9 +238,13 @@ export function mountSessionModal(
     open: () => {
       refreshPlaceholders();
       overlay.classList.remove("is-hidden");
+      setStageBlocked(true);
       firstNameInput.focus();
     },
-    close: () => overlay.classList.add("is-hidden"),
+    close: () => {
+      overlay.classList.add("is-hidden");
+      setStageBlocked(false);
+    },
     setError,
   };
 }
