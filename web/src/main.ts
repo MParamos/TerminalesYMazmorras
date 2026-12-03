@@ -1,8 +1,8 @@
 import { AuditClient } from "./audit/auditClient";
-import { APP_CONFIG } from "./config";
 import { buildPosixUsername, escapeRegExp } from "./domain/studentIdentity";
 import type { StudentProfile } from "./domain/types";
 import { buildSaveZip } from "./domain/zipArchiveCodec";
+import { I18nStore } from "./i18n/i18nStore";
 import { TerminalController } from "./terminal/terminalController";
 import { mountFooter } from "./ui/footer";
 import { mountAuxModals } from "./ui/helpModal";
@@ -34,6 +34,7 @@ function bootstrap(): void {
   const modalsRoot = document.getElementById("modalsRoot")!;
   const footerEl = document.getElementById("appFooter")!;
 
+  const i18n = new I18nStore();
   const vmBridge = new V86Bridge();
   let auditClient: AuditClient | null = null;
   let activeStudent: StudentProfile | null = null;
@@ -43,8 +44,8 @@ function bootstrap(): void {
   let sessionActive = false;
   let operationBusy = false;
 
-  const auxModals = mountAuxModals(modalsRoot);
-  mountFooter(footerEl);
+  const auxModals = mountAuxModals(modalsRoot, i18n);
+  mountFooter(footerEl, i18n);
 
   const terminal = new TerminalController({
     container: terminalContainer,
@@ -77,7 +78,7 @@ function bootstrap(): void {
     return appliedUser;
   }
 
-  const topBar = mountTopBar(headerEl, {
+  const topBar = mountTopBar(headerEl, i18n, {
     onOpenHelp: () => auxModals.openHelp(),
     onReset: async () => {
       if (!sessionActive || operationBusy) return;
@@ -86,7 +87,7 @@ function bootstrap(): void {
 
       operationBusy = true;
       topBar.setControlsEnabled(false);
-      topBar.setStatus("Reiniciando mazmorra...", "busy");
+      topBar.setStatus("status_resetting", "busy");
       try {
         await startFreshVm();
         terminal.clearScreen();
@@ -96,14 +97,14 @@ function bootstrap(): void {
         sessionStartedAtIso = new Date().toISOString();
         terminal.clearScreen();
         terminal.resetTranscript();
-        terminal.writeSystemNotice("Mazmorra reiniciada. Escribe `cat pergamino` para comenzar.");
+        terminal.writeSystemNotice(i18n.t("notice_reset_done"));
         vmBridge.sendTty0Text("\n");
-        topBar.setStatus("Listo en entrada/", "ready");
+        topBar.setStatus("status_ready_entrada", "ready");
         terminal.focus();
       } catch (err) {
-        topBar.setStatus("Error al reiniciar", "error");
+        topBar.setStatus("status_reset_error", "error");
         terminal.writeSystemNotice(
-          `Error reiniciando la mazmorra: ${err instanceof Error ? err.message : String(err)}`,
+          i18n.t("notice_reset_error", { error: err instanceof Error ? err.message : String(err) }),
         );
       } finally {
         operationBusy = false;
@@ -114,7 +115,7 @@ function bootstrap(): void {
       if (!sessionActive || !activeStudent || !auditClient || operationBusy) return;
       operationBusy = true;
       topBar.setControlsEnabled(false);
-      topBar.setStatus("Generando archivo .zip...", "busy");
+      topBar.setStatus("status_saving_zip", "busy");
       try {
         const audit = await auditClient.runAudit(25_000);
         const built = await buildSaveZip({
@@ -127,12 +128,12 @@ function bootstrap(): void {
           currentRawTranscript: terminal.getRawTranscript(),
         });
         triggerLocalBlobDownload(built.zipBytes, built.filename, "application/zip");
-        topBar.setStatus(`Guardado: ${built.filename}`, "ready");
+        topBar.setStatus("status_saved_file", "ready", { filename: built.filename });
         terminal.focus();
       } catch (err) {
-        topBar.setStatus("Error al guardar .zip", "error");
+        topBar.setStatus("status_save_error", "error");
         terminal.writeSystemNotice(
-          `No se pudo guardar la partida: ${err instanceof Error ? err.message : String(err)}`,
+          i18n.t("notice_save_error", { error: err instanceof Error ? err.message : String(err) }),
         );
       } finally {
         operationBusy = false;
@@ -144,7 +145,12 @@ function bootstrap(): void {
   async function startFreshVm(): Promise<void> {
     auditClient?.dispose();
     auditClient = null;
-    await vmBridge.bootFromSnapshot((msg) => topBar.setStatus(msg, "loading"));
+    await vmBridge.bootFromSnapshot((stage) => {
+      topBar.setStatus(
+        stage === "downloading" ? "status_downloading_vm" : "status_restoring_snapshot",
+        "loading",
+      );
+    });
     auditClient = new AuditClient(vmBridge.getSerial1Channel());
     await auditClient.ping(8_000);
   }
@@ -162,13 +168,11 @@ function bootstrap(): void {
         sessionStartedAtIso = new Date().toISOString();
         priorTranscript = "";
         topBar.setStudent(activeStudent);
-        topBar.setStatus("Preparando sesión de usuario...", "busy");
+        topBar.setStatus("status_preparing_user", "busy");
         activePosixUser = await applyStudentLinuxUser(buildPosixUsername(activeStudent), true);
         terminal.clearScreen();
         terminal.resetTranscript();
-        terminal.writeSystemNotice(
-          `Bienvenido/a a ${APP_CONFIG.title}. Escribe \`cat pergamino\` y pulsa INTRO para empezar.`,
-        );
+        terminal.writeSystemNotice(i18n.t("notice_welcome", { title: i18n.t("app_title") }));
         vmBridge.sendTty0Text("\n");
       } else {
         const { state, restoredTarGzBytes } = result.saved;
@@ -176,18 +180,18 @@ function bootstrap(): void {
         sessionStartedAtIso = state.sessionStartedAtIso;
         priorTranscript = state.priorTranscript;
         topBar.setStudent(activeStudent);
-        topBar.setStatus("Configurando usuario y restaurando partida...", "busy");
+        topBar.setStatus("status_configuring_restore", "busy");
 
         const targetPosixUser = state.posixUsername || buildPosixUsername(activeStudent);
         activePosixUser = await applyStudentLinuxUser(targetPosixUser, false);
 
         const beforeRestoreOffset = terminal.getTranscriptLength();
         await auditClient!.restoreCheckpoint(restoredTarGzBytes, (pct) => {
-          topBar.setStatus(`Restaurando partida (${pct}%)...`, "busy");
+          topBar.setStatus("status_restoring_pct", "busy", { pct });
         });
 
         // Esperar al respawn real de getty/login/bash tras RESTORE_COMMIT (ya con el usuario del alumno)
-        topBar.setStatus("Iniciando sesión restaurada...", "busy");
+        topBar.setStatus("status_starting_restored", "busy");
         const promptRe = makeUserPromptRegex(activePosixUser);
         await terminal.waitForCleanOutputAfter(beforeRestoreOffset, promptRe, 20_000);
 
@@ -197,7 +201,9 @@ function bootstrap(): void {
         terminal.clearScreen();
         terminal.resetTranscript();
         terminal.writeSystemNotice(
-          `Partida restaurada correctamente (${activeStudent.firstName} ${activeStudent.lastName}). Continúa donde lo dejaste.`,
+          i18n.t("notice_restored", {
+            name: `${activeStudent.firstName} ${activeStudent.lastName}`,
+          }),
         );
         const afterNoticeOffset = terminal.getTranscriptLength();
         vmBridge.sendTty0Text("pwd\n");
@@ -205,7 +211,7 @@ function bootstrap(): void {
       }
 
       sessionActive = true;
-      topBar.setStatus("En línea (100 % local)", "ready");
+      topBar.setStatus("status_online", "ready");
       terminal.focus();
     } finally {
       operationBusy = false;
@@ -213,23 +219,22 @@ function bootstrap(): void {
     }
   }
 
-  mountSessionModal(modalsRoot, handleSessionStart);
+  mountSessionModal(modalsRoot, i18n, handleSessionStart);
+  i18n.applyToDocument(false);
 
   // Precargar los estáticos de la VM en segundo plano mientras el alumno rellena el modal
-  void vmBridge.preloadAssets((msg) => topBar.setStatus(msg, "loading")).then(
+  void vmBridge.preloadAssets(() => topBar.setStatus("status_downloading_vm", "loading")).then(
     () => {
       if (!sessionActive) {
-        topBar.setStatus("Entorno listo · Identifícate para entrar", "ready");
+        topBar.setStatus("status_ready_identify", "ready");
       }
     },
     () => {
-      if (!sessionActive) {
-        topBar.setStatus("Error precargando entorno", "error");
-      }
+      // Si falla la precarga en segundo plano, se reintentará al pulsar "Entrar en la mazmorra"
     },
   );
 
-  // Aviso antes de cerrar pestaña si hay partida activa en RAM
+  // Aviso nativo antes de cerrar/recargar pestaña si la partida está activa (cero localStorage)
   window.addEventListener("beforeunload", (event) => {
     if (sessionActive) {
       event.preventDefault();

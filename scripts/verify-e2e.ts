@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright-core";
+import { PLACEHOLDER_NAMES } from "../web/src/i18n/placeholderNames";
 
 const PROJECT_ROOT = resolve(import.meta.dir, "..");
 const DIST_DIR = join(PROJECT_ROOT, "dist");
@@ -166,6 +167,43 @@ async function main(): Promise<void> {
     );
     assert((await page1.locator("#licensesModal").count()) === 0, "El modal de licencias no debería existir");
     assert((await page1.locator("#footerLicensesBtn").count()) === 0, "El botón de modal de licencias no debería existir");
+
+    // Verificar selector de idioma ES -> EN -> FR -> ES y placeholders humorísticos aleatorios por idioma
+    await page1.click('#sessionModal .flag-btn[data-lang="en"]');
+    const enTitle = (await page1.locator("#sessionModalTitle").textContent())?.trim();
+    const enFirstPh = (await page1.locator("#studentFirstName").getAttribute("placeholder")) ?? "";
+    const enLastPh = (await page1.locator("#studentLastName").getAttribute("placeholder")) ?? "";
+    assert(enTitle === "Adventurer identification", `Título EN inesperado: ${enTitle}`);
+    assert(enFirstPh.startsWith("e.g. ") && enLastPh.startsWith("e.g. "), `Placeholders EN inesperados: ${enFirstPh} / ${enLastPh}`);
+    assert(
+      PLACEHOLDER_NAMES.en.some(
+        (n) => enFirstPh === `e.g. ${n.firstName}` && enLastPh === `e.g. ${n.lastName}`,
+      ),
+      `El placeholder EN no pertenece a la lista de 30 nombres en inglés: ${enFirstPh} / ${enLastPh}`,
+    );
+
+    await page1.click('#sessionModal .flag-btn[data-lang="fr"]');
+    const frTitle = (await page1.locator("#sessionModalTitle").textContent())?.trim();
+    const frFirstPh = (await page1.locator("#studentFirstName").getAttribute("placeholder")) ?? "";
+    const frLastPh = (await page1.locator("#studentLastName").getAttribute("placeholder")) ?? "";
+    assert(frTitle === "Identification de l'aventurier", `Título FR inesperado: ${frTitle}`);
+    assert(
+      PLACEHOLDER_NAMES.fr.some(
+        (n) => frFirstPh === `Ex. : ${n.firstName}` && frLastPh === `Ex. : ${n.lastName}`,
+      ),
+      `El placeholder FR no pertenece a la lista de 30 nombres en francés: ${frFirstPh} / ${frLastPh}`,
+    );
+
+    await page1.click('#sessionModal .flag-btn[data-lang="es"]');
+    const esFirstPh = (await page1.locator("#studentFirstName").getAttribute("placeholder")) ?? "";
+    const esLastPh = (await page1.locator("#studentLastName").getAttribute("placeholder")) ?? "";
+    assert(
+      PLACEHOLDER_NAMES.es.some(
+        (n) => esFirstPh === `Ej.: ${n.firstName}` && esLastPh === `Ej.: ${n.lastName}`,
+      ),
+      `El placeholder ES no pertenece a la lista de 30 nombres en español: ${esFirstPh} / ${esLastPh}`,
+    );
+    console.log(`[E2E] i18n ES/EN/FR y placeholders humorísticos verificados (${esFirstPh} ${esLastPh}).`);
 
     // Esperar a que los assets estén precargados para medir el arranque real desde snapshot
     await page1.waitForFunction(

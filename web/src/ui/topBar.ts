@@ -1,5 +1,9 @@
 import { APP_CONFIG } from "../config";
 import type { StudentProfile } from "../domain/types";
+import type { I18nStore } from "../i18n/i18nStore";
+import type { TranslationKey } from "../i18n/translations";
+
+export type TopBarStatusState = "loading" | "ready" | "busy" | "error";
 
 export interface TopBarCallbacks {
   readonly onSaveZip: () => Promise<void>;
@@ -9,7 +13,7 @@ export interface TopBarCallbacks {
 
 export interface TopBarController {
   setStudent(student: StudentProfile | null): void;
-  setStatus(text: string, state: "loading" | "ready" | "busy" | "error"): void;
+  setStatus(key: TranslationKey, state: TopBarStatusState, vars?: Record<string, string | number>): void;
   setControlsEnabled(enabled: boolean): void;
 }
 
@@ -17,7 +21,11 @@ export interface TopBarController {
  * Cabecera inspirada en www.miguelparamos.com con barra discreta de controles
  * y un único botón principal `Guardar partida (.zip)`.
  */
-export function mountTopBar(headerEl: HTMLElement, callbacks: TopBarCallbacks): TopBarController {
+export function mountTopBar(
+  headerEl: HTMLElement,
+  i18n: I18nStore,
+  callbacks: TopBarCallbacks,
+): TopBarController {
   headerEl.className = "site-header";
   headerEl.innerHTML = `
     <div class="header-inner">
@@ -27,22 +35,22 @@ export function mountTopBar(headerEl: HTMLElement, callbacks: TopBarCallbacks): 
         </a>
         <div class="brand-titles">
           <h1 class="site-title">
-            ${APP_CONFIG.title} — <a href="${APP_CONFIG.authorUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link">${APP_CONFIG.authorName}</a>
+            <span data-i18n="app_title">${i18n.t("app_title")}</span> — <a href="${APP_CONFIG.authorUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link">${APP_CONFIG.authorName}</a>
           </h1>
           <div class="mparamos-line"></div>
-          <p class="site-subtitle">${APP_CONFIG.subtitle}</p>
+          <p class="site-subtitle" data-i18n="app_subtitle">${i18n.t("app_subtitle")}</p>
         </div>
       </div>
 
       <div class="toolbar">
         <div class="toolbar-meta">
           <span id="studentBadge" class="badge badge-student is-hidden"></span>
-          <span id="vmStatusBadge" class="badge badge-status status-loading">Esperando inicio...</span>
+          <span id="vmStatusBadge" class="badge badge-status status-loading">${i18n.t("status_waiting_start")}</span>
         </div>
         <div class="toolbar-actions">
-          <button type="button" id="helpBtn" class="btn btn-secondary">Ayuda rápida</button>
-          <button type="button" id="resetBtn" class="btn btn-danger-outline" disabled>Reiniciar mazmorra</button>
-          <button type="button" id="saveZipBtn" class="btn btn-primary" disabled>Guardar partida (.zip)</button>
+          <button type="button" id="helpBtn" class="btn btn-secondary" data-i18n="btn_help">${i18n.t("btn_help")}</button>
+          <button type="button" id="resetBtn" class="btn btn-danger-outline" data-i18n="btn_reset" disabled>${i18n.t("btn_reset")}</button>
+          <button type="button" id="saveZipBtn" class="btn btn-primary" data-i18n="btn_save_zip" disabled>${i18n.t("btn_save_zip")}</button>
         </div>
       </div>
     </div>
@@ -53,6 +61,19 @@ export function mountTopBar(headerEl: HTMLElement, callbacks: TopBarCallbacks): 
   const helpBtn = headerEl.querySelector<HTMLButtonElement>("#helpBtn")!;
   const resetBtn = headerEl.querySelector<HTMLButtonElement>("#resetBtn")!;
   const saveZipBtn = headerEl.querySelector<HTMLButtonElement>("#saveZipBtn")!;
+
+  let currentStatusKey: TranslationKey = "status_waiting_start";
+  let currentStatusState: TopBarStatusState = "loading";
+  let currentStatusVars: Record<string, string | number> | undefined;
+
+  const renderStatus = () => {
+    statusBadge.textContent = i18n.t(currentStatusKey, currentStatusVars);
+    statusBadge.className = `badge badge-status status-${currentStatusState}`;
+  };
+
+  i18n.subscribe(() => {
+    renderStatus();
+  });
 
   helpBtn.addEventListener("click", callbacks.onOpenHelp);
   resetBtn.addEventListener("click", () => {
@@ -73,9 +94,11 @@ export function mountTopBar(headerEl: HTMLElement, callbacks: TopBarCallbacks): 
       studentBadge.textContent = `${student.firstName} ${student.lastName}${groupPart}`;
       studentBadge.classList.remove("is-hidden");
     },
-    setStatus(text, state) {
-      statusBadge.textContent = text;
-      statusBadge.className = `badge badge-status status-${state}`;
+    setStatus(key, state, vars) {
+      currentStatusKey = key;
+      currentStatusState = state;
+      currentStatusVars = vars;
+      renderStatus();
     },
     setControlsEnabled(enabled) {
       resetBtn.disabled = !enabled;

@@ -1,8 +1,13 @@
+import type { I18nStore } from "../i18n/i18nStore";
+
 /**
  * Modales auxiliares: Ayuda rápida sin spoilers y Confirmación de reinicio.
  * Diseñados con cabecera y acciones fijas + cuerpo desplazable para pantallas móviles.
  */
-export function mountAuxModals(root: HTMLElement): {
+export function mountAuxModals(
+  root: HTMLElement,
+  i18n: I18nStore,
+): {
   openHelp: () => void;
   confirmReset: () => Promise<boolean>;
 } {
@@ -16,32 +21,32 @@ export function mountAuxModals(root: HTMLElement): {
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-header-row">
-          <h2 class="modal-title" id="helpModalTitle">Ayuda rápida de terminal</h2>
-          <button type="button" class="modal-close-btn" data-close-help aria-label="Cerrar ayuda">✕</button>
+          <h2 class="modal-title" id="helpModalTitle" data-i18n="help_title">${i18n.t("help_title")}</h2>
+          <button type="button" class="modal-close-btn" data-close-help data-i18n-aria-label="help_close_aria" aria-label="${i18n.t("help_close_aria")}">✕</button>
         </div>
         <div class="mparamos-line"></div>
       </div>
       <div class="modal-body">
-        <p class="modal-intro">Comandos básicos para orientarte dentro de la mazmorra (sin spoilers):</p>
+        <p class="modal-intro" data-i18n="help_intro">${i18n.t("help_intro")}</p>
         <dl class="help-list">
           <dt><code>pwd</code></dt>
-          <dd>Muestra en qué habitación (directorio) estás actualmente.</dd>
+          <dd data-i18n="help_pwd_desc">${i18n.t("help_pwd_desc")}</dd>
           <dt><code>ls</code> / <code>ls -F</code> / <code>ls -la</code></dt>
-          <dd>Lista lo que hay en la habitación. Con <code>-F</code> ves <code>/</code> (carpetas) y <code>*</code> (ejecutables); con <code>-a</code> ves elementos ocultos.</dd>
-          <dt><code>cd nombre</code> / <code>cd ..</code></dt>
-          <dd>Entra en una habitación o retrocede al nivel anterior.</dd>
+          <dd data-i18n-html="help_ls_desc_html">${i18n.t("help_ls_desc_html")}</dd>
+          <dt data-i18n-html="help_cd_dt_html">${i18n.t("help_cd_dt_html")}</dt>
+          <dd data-i18n="help_cd_desc">${i18n.t("help_cd_desc")}</dd>
           <dt><code>cat pergamino</code></dt>
-          <dd>Lee el contenido de un archivo de texto.</dd>
-          <dt><code>nano archivo</code></dt>
-          <dd>Abre el editor de texto <code>nano</code> (guardar con <code>Ctrl+O</code>, salir con <code>Ctrl+X</code>).</dd>
-          <dt><code>./programa</code></dt>
-          <dd>Ejecuta un archivo con permiso de ejecución (marcado con <code>*</code>).</dd>
+          <dd data-i18n="help_cat_desc">${i18n.t("help_cat_desc")}</dd>
+          <dt data-i18n-html="help_nano_dt_html">${i18n.t("help_nano_dt_html")}</dt>
+          <dd data-i18n-html="help_nano_desc_html">${i18n.t("help_nano_desc_html")}</dd>
+          <dt data-i18n-html="help_exec_dt_html">${i18n.t("help_exec_dt_html")}</dt>
+          <dd data-i18n-html="help_exec_desc_html">${i18n.t("help_exec_desc_html")}</dd>
           <dt><code>Ctrl + D</code> / <code>Ctrl + C</code></dt>
-          <dd>Finaliza la escritura en <code>cat &gt; archivo</code> (<code>Ctrl+D</code>) o cancela el comando actual (<code>Ctrl+C</code>).</dd>
+          <dd data-i18n-html="help_ctrl_desc_html">${i18n.t("help_ctrl_desc_html")}</dd>
         </dl>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-primary" data-close-help>Entendido</button>
+        <button type="button" class="btn btn-primary" data-close-help data-i18n="btn_understood">${i18n.t("btn_understood")}</button>
       </div>
     </div>
   `;
@@ -54,18 +59,15 @@ export function mountAuxModals(root: HTMLElement): {
   resetOverlay.innerHTML = `
     <div class="modal-card">
       <div class="modal-header">
-        <h2 class="modal-title">¿Reiniciar la mazmorra?</h2>
+        <h2 class="modal-title" data-i18n="reset_title">${i18n.t("reset_title")}</h2>
         <div class="mparamos-line"></div>
       </div>
       <div class="modal-body">
-        <p class="modal-intro">
-          Se perderá todo el progreso actual en memoria (archivos modificados, inventario e historial) y volverás al principio de <code>entrada/</code>.
-          Si quieres conservar tu avance, pulsa antes <strong>Guardar partida (.zip)</strong>.
-        </p>
+        <p class="modal-intro" data-i18n-html="reset_body_html">${i18n.t("reset_body_html")}</p>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" data-reset-cancel>Cancelar</button>
-        <button type="button" class="btn btn-danger" data-reset-confirm>Sí, reiniciar desde cero</button>
+        <button type="button" class="btn btn-secondary" data-reset-cancel data-i18n="btn_cancel">${i18n.t("btn_cancel")}</button>
+        <button type="button" class="btn btn-danger" data-reset-confirm data-i18n="btn_confirm_reset">${i18n.t("btn_confirm_reset")}</button>
       </div>
     </div>
   `;

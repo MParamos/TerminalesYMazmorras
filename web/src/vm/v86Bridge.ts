@@ -54,11 +54,11 @@ export class V86Bridge {
   private tty0SendQueue: Uint8Array[] = [];
   private tty0DrainTimer: ReturnType<typeof setTimeout> | null = null;
 
-  async preloadAssets(onStatus?: (msg: string) => void): Promise<void> {
+  async preloadAssets(onStage?: (stage: "downloading") => void): Promise<void> {
     if (this.biosBuffer && this.vgaBiosBuffer && this.compressedSnapshot) {
       return;
     }
-    onStatus?.("Descargando entorno Linux en el navegador...");
+    onStage?.("downloading");
     const [bios, vgaBios, snapshotGz] = await Promise.all([
       fetchArrayBuffer(resolveRelativeAsset(APP_CONFIG.assets.seabios)),
       fetchArrayBuffer(resolveRelativeAsset(APP_CONFIG.assets.vgabios)),
@@ -69,8 +69,8 @@ export class V86Bridge {
     this.compressedSnapshot = snapshotGz;
   }
 
-  async bootFromSnapshot(onStatus?: (msg: string) => void): Promise<void> {
-    await this.preloadAssets(onStatus);
+  async bootFromSnapshot(onStage?: (stage: "downloading" | "restoring") => void): Promise<void> {
+    await this.preloadAssets(onStage);
     await this.destroyEmulator();
 
     const V86Ctor = window.V86;
@@ -78,7 +78,7 @@ export class V86Bridge {
       throw new Error("El motor v86 (libv86.js) no se ha cargado correctamente.");
     }
 
-    onStatus?.("Restaurando instantánea de la mazmorra...");
+    onStage?.("restoring");
     const stateBuffer = await gunzipArrayBuffer(this.compressedSnapshot!.slice(0));
 
     const emulator = new V86Ctor({
