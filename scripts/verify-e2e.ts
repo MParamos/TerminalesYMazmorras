@@ -32,7 +32,7 @@ const MIME_MAP: Record<string, string> = {
 };
 
 const CSP_HEADER =
-  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'";
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://stats.miguelparamos.es; worker-src 'self' blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://stats.miguelparamos.es; object-src 'none'; frame-ancestors 'self'; base-uri 'self'";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
@@ -113,6 +113,8 @@ async function main(): Promise<void> {
     });
     page1.on("pageerror", (err) => pageErrors.push(err.message));
     page1.on("request", (req) => {
+      // Umami (propio, anónimo) se inyecta en el proxy; se excluye de la comprobación de fuga de PII
+      if (req.url().startsWith("https://stats.miguelparamos.es/")) return;
       const payload = `${req.url()} ${req.postData() ?? ""}`;
       if (/aitor|tilla/i.test(payload) || req.method() !== "GET") {
         piiLeakRequests.push(`${req.method()} ${req.url()}`);
@@ -302,7 +304,7 @@ async function main(): Promise<void> {
     );
     const footerBottomText = (await page1.locator("#appFooter .footer-bottom").textContent()) ?? "";
     assert(
-      footerBottomText.includes("no usa cookies") && footerBottomText.includes("hola@miguelparamos.com"),
+      footerBottomText.includes("Umami") && footerBottomText.includes("hola@miguelparamos.com"),
       `Falta aviso de cookies o contacto en .footer-bottom: ${JSON.stringify(footerBottomText)}`,
     );
     const contactHref = await page1.locator("#appFooter a.footer-contact-link").getAttribute("href");
@@ -406,8 +408,8 @@ async function main(): Promise<void> {
 
     // Cambiar idioma a inglés y francés en vivo y comprobar prompt (@simulator/@simulateur) y pie de cookies traducido
     for (const [lang, expectedHost, expectedCookies] of [
-      ["en", "simulator", "no cookies"],
-      ["fr", "simulateur", "ni cookies"],
+      ["en", "simulator", "Umami"],
+      ["fr", "simulateur", "Umami"],
     ] as const) {
       await page1.click(`#appFooter .flag-btn[data-lang="${lang}"]`);
       await page1.waitForFunction((target) => document.documentElement.lang === target, lang, { timeout: 3000 });

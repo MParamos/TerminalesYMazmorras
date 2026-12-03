@@ -75,7 +75,7 @@ const es = {
   footer_by: "Por",
   footer_source_code: "Código fuente (Git)",
   footer_cookies_notice:
-    "Este sitio no usa cookies ni rastreo; tus datos permanecen únicamente en la memoria RAM local sin enviarse al servidor.",
+    "Este sitio usa exclusivamente cookies técnicas esenciales y analítica anónima (Umami en servidor propio, sin cookies de rastreo). No almacena datos personales ni cede información a terceros; tu nombre y tu partida permanecen solo en la memoria local de tu navegador.",
   footer_contact_prompt: "¿Has encontrado algún error o tienes dudas?",
   footer_based_on: "Basado en",
   footer_engine: "Motor",
@@ -162,7 +162,7 @@ const en: TranslationDictionary = {
   footer_by: "By",
   footer_source_code: "Source code (Git)",
   footer_cookies_notice:
-    "This site uses no cookies or tracking; your data stays strictly in local RAM and is never sent to any server.",
+    "This site only uses essential technical cookies and anonymous analytics (self-hosted Umami, no tracking cookies). It stores no personal data and shares nothing with third parties; your name and game stay only in your browser's local memory.",
   footer_contact_prompt: "Found a bug or have questions?",
   footer_based_on: "Based on",
   footer_engine: "Engine",
@@ -246,7 +246,7 @@ const fr: TranslationDictionary = {
   footer_by: "Par",
   footer_source_code: "Code source (Git)",
   footer_cookies_notice:
-    "Ce site n'utilise ni cookies ni suivi ; tes données restent uniquement dans la RAM locale sans jamais être envoyées au serveur.",
+    "Ce site utilise uniquement des cookies techniques essentiels et des statistiques anonymes (Umami auto-hébergé, sans cookies de suivi). Il ne stocke aucune donnée personnelle et ne transmet rien à des tiers ; ton nom et ta partie restent uniquement dans la mémoire locale de ton navigateur.",
   footer_contact_prompt: "Tu as trouvé un bug ou tu as des questions ?",
   footer_based_on: "Basé sur",
   footer_engine: "Moteur",

@@ -11,7 +11,7 @@ Aplicación web 100 % estática de **Bashcrawl en Español (Edición Ampliada)**
 ## Características principales
 
 - **Ejecución 100 % en el navegador:** El servidor (`nginx:alpine`) únicamente entrega archivos estáticos. Todo el sistema Linux emulado y la gestión de partidas ocurren en la memoria RAM del dispositivo del alumno.
-- **Privacidad total en aulas compartidas:** No se utiliza `localStorage`, `sessionStorage`, cookies ni peticiones de red con datos del alumno.
+- **Privacidad total en aulas compartidas:** No se utiliza `localStorage`, `sessionStorage`, cookies propias ni peticiones de red con datos del alumno. La única analítica es Umami (servidor propio, anónimo, sin cookies de rastreo), inyectada por el proxy inverso y declarada en el pie de página.
 - **Arranque rápido mediante *State Snapshot*:** La máquina virtual restaura una instantánea de sesión ya iniciada en `~/terminales y mazmorras/entrada` y personaliza dinámicamente el usuario Linux (`$USER`, `$HOME`, `whoami` y *prompt*) con el nombre, apellidos y curso introducidos por el alumno.
 - **Soporte completo de español (UTF-8) y utilidades POSIX:** Terminal serie `ttyS0` conectada a `xterm.js` con soporte íntegro de `ñ`, tildes, copiar/pegar, herramientas estándar de Linux (`grep`, `sed`, `find`, `tree`, `ifconfig`, etc.) y el editor `nano`.
 - **Guardado único y reanudación portable (`.zip`):**
