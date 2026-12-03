@@ -15,8 +15,8 @@ Aplicación web 100 % estática de **Bashcrawl en Español (Edición Ampliada)**
 - **Arranque rápido mediante *State Snapshot*:** La máquina virtual restaura una instantánea de sesión ya iniciada en `~/terminales y mazmorras/entrada` y personaliza dinámicamente el usuario Linux (`$USER`, `$HOME`, `whoami` y *prompt*) con el nombre, apellidos y curso introducidos por el alumno.
 - **Soporte completo de español (UTF-8) y utilidades POSIX:** Terminal serie `ttyS0` conectada a `xterm.js` con soporte íntegro de `ñ`, tildes, copiar/pegar, herramientas estándar de Linux (`grep`, `sed`, `find`, `tree`, `ifconfig`, etc.) y el editor `nano`.
 - **Guardado único y reanudación portable (`.zip`):**
-  - El botón **`Guardar partida (.zip)`** descarga `Entrega_Nombre_Apellidos.zip` en cualquier momento.
-  - Incluye `Entrega_Nombre_Apellidos.txt` (cabecera con usuario Linux, auditoría automática de hitos, árbol final completo de `entrada/`, historial `.bash_history` y transcripción limpia) junto a la carpeta `partida/` para continuar otro día desde el modal inicial conservando usuario, sala, inventario (`$I`), vida (`$HP`), permisos `+x` y enlaces simbólicos.
+  - El botón **`Guardar partida (.zip)`** descarga `Terminales_Y_Mazmorras_Nombre_Apellidos.zip` en cualquier momento (con el prefijo traducido según el idioma activo: `Terminales_Y_Mazmorras_`, `Terminals_And_Dungeons_` o `Terminaux_Et_Donjons_`).
+  - Incluye el informe `.txt` homónimo (cabecera con usuario Linux, auditoría automática de hitos, árbol final completo de `entrada/`, historial `.bash_history` y transcripción limpia) junto a la carpeta `partida/` para continuar otro día desde el modal inicial conservando usuario, sala, inventario (`$I`), vida (`$HP`), permisos `+x` y enlaces simbólicos.
 
 ---
 

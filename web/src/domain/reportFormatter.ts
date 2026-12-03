@@ -12,10 +12,13 @@ export function sanitizeFileSlug(text: string): string {
   return cleaned || "Aventurero";
 }
 
-export function buildDeliveryBaseName(student: StudentProfile): string {
+export const DEFAULT_DELIVERY_PREFIX = "Terminales_Y_Mazmorras";
+
+export function buildDeliveryBaseName(student: StudentProfile, filePrefix = DEFAULT_DELIVERY_PREFIX): string {
+  const cleanPrefix = filePrefix.trim() ? sanitizeFileSlug(filePrefix) : DEFAULT_DELIVERY_PREFIX;
   const first = sanitizeFileSlug(student.firstName);
   const last = sanitizeFileSlug(student.lastName);
-  return `Entrega_${first}_${last}`;
+  return `${cleanPrefix}_${first}_${last}`;
 }
 
 export function parseBashHistoryCommands(rawHistory: string): string[] {

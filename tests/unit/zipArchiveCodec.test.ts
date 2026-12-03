@@ -78,7 +78,7 @@ function createSampleAudit(tarPrefix = "terminales y mazmorras/entrada"): AuditR
 }
 
 describe("zipArchiveCodec", () => {
-  test("construye Entrega_Lola_Mento.zip navegable en Windows y restaura +x, symlinks, posixUsername e integridad SHA-256", async () => {
+  test("construye Terminales_Y_Mazmorras_Lola_Mento.zip navegable en Windows y restaura +x, symlinks, posixUsername e integridad SHA-256", async () => {
     const audit = createSampleAudit();
     const built = await buildSaveZip({
       student: { firstName: "Lola", lastName: "Mento", group: "4º ESO A" },
@@ -89,19 +89,19 @@ describe("zipArchiveCodec", () => {
       currentRawTranscript: "\x1b[32mlola_mento_4esoa$\x1b[0m cd sotano\r\n",
     });
 
-    expect(built.filename).toBe("Entrega_Lola_Mento.zip");
-    expect(built.reportFilename).toBe("Entrega_Lola_Mento.txt");
+    expect(built.filename).toBe("Terminales_Y_Mazmorras_Lola_Mento.zip");
+    expect(built.reportFilename).toBe("Terminales_Y_Mazmorras_Lola_Mento.txt");
 
     // Verificar estructura interna visible desde Windows
     const unzipped = unzipSync(built.zipBytes);
-    expect(unzipped["Entrega_Lola_Mento.txt"]).toBeDefined();
+    expect(unzipped["Terminales_Y_Mazmorras_Lola_Mento.txt"]).toBeDefined();
     expect(unzipped["partida/estado.json"]).toBeDefined();
     expect(unzipped["partida/bash_history"]).toBeDefined();
     expect(unzipped["partida/sesion.env"]).toBeDefined();
     expect(unzipped["partida/entrada/sotano/tesoro"]).toBeDefined();
     expect(unzipped["partida/entrada/sotano/Lola Mento estuvo aquí"]).toBeDefined();
 
-    const txtContent = dec.decode(unzipped["Entrega_Lola_Mento.txt"]!);
+    const txtContent = dec.decode(unzipped["Terminales_Y_Mazmorras_Lola_Mento.txt"]!);
     expect(txtContent).toContain("TERMINALES Y MAZMORRAS");
     expect(txtContent).toContain("Lola Mento");
     expect(txtContent).toContain("Usuario terminal:   lola_mento_4esoa");
@@ -121,6 +121,35 @@ describe("zipArchiveCodec", () => {
     const portal = restoredTarEntries.find((e) => e.name === "terminales y mazmorras/entrada/sotano/portal")!;
     expect(portal.type).toBe("symlink");
     expect(portal.linkTarget).toBe("../.capilla");
+  });
+
+  test("aplica el prefijo traducido (EN/FR) tanto al .zip como al informe .txt interior", async () => {
+    const audit = createSampleAudit();
+    const builtEn = await buildSaveZip({
+      student: { firstName: "Justin", lastName: "Case", group: "Grade 10 A" },
+      filePrefix: "Terminals_And_Dungeons",
+      audit,
+      sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
+      savedAtIso: "2026-11-24T08:30:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "",
+    });
+    expect(builtEn.filename).toBe("Terminals_And_Dungeons_Justin_Case.zip");
+    expect(builtEn.reportFilename).toBe("Terminals_And_Dungeons_Justin_Case.txt");
+    expect(unzipSync(builtEn.zipBytes)["Terminals_And_Dungeons_Justin_Case.txt"]).toBeDefined();
+
+    const builtFr = await buildSaveZip({
+      student: { firstName: "Alain", lastName: "Proviste", group: "2de B" },
+      filePrefix: "Terminaux_Et_Donjons",
+      audit,
+      sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
+      savedAtIso: "2026-11-24T08:30:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "",
+    });
+    expect(builtFr.filename).toBe("Terminaux_Et_Donjons_Alain_Proviste.zip");
+    expect(builtFr.reportFilename).toBe("Terminaux_Et_Donjons_Alain_Proviste.txt");
+    expect(unzipSync(builtFr.zipBytes)["Terminaux_Et_Donjons_Alain_Proviste.txt"]).toBeDefined();
   });
 
   test("mantiene compatibilidad al importar checkpoints TAR con prefijo legado bashcrawl/entrada", async () => {

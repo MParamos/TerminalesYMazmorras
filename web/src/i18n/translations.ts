@@ -41,7 +41,7 @@ const es = {
   placeholder_group: "Ej.: 4º ESO B",
   btn_enter_dungeon: "Entrar en la mazmorra",
   btn_preparing_dungeon: "Preparando mazmorra...",
-  label_select_zip: "Selecciona tu archivo <code>Entrega_*.zip</code> guardado anteriormente:",
+  label_select_zip: "Selecciona tu archivo <code>Terminales_Y_Mazmorras_*.zip</code> guardado anteriormente:",
   btn_resume_game: "Cargar y continuar partida",
   btn_restoring_game: "Restaurando partida...",
   err_missing_name: "Por favor, introduce tu Nombre y Apellidos.",
@@ -81,6 +81,7 @@ const es = {
   lang_selector_aria: "Selector de idioma",
   locale_code: "es-ES",
   vm_hostname: "simulador",
+  zip_filename_prefix: "Terminales_Y_Mazmorras",
 } as const;
 
 export type TranslationKey = keyof typeof es;
@@ -125,7 +126,7 @@ const en: TranslationDictionary = {
   placeholder_group: "e.g. Grade 10 B",
   btn_enter_dungeon: "Enter the dungeon",
   btn_preparing_dungeon: "Preparing dungeon...",
-  label_select_zip: "Select your previously saved <code>Entrega_*.zip</code> file:",
+  label_select_zip: "Select your previously saved <code>Terminals_And_Dungeons_*.zip</code> file:",
   btn_resume_game: "Load and resume game",
   btn_restoring_game: "Restoring game...",
   err_missing_name: "Please enter both your first and last name.",
@@ -165,6 +166,7 @@ const en: TranslationDictionary = {
   lang_selector_aria: "Language selector",
   locale_code: "en-US",
   vm_hostname: "simulator",
+  zip_filename_prefix: "Terminals_And_Dungeons",
 };
 
 const fr: TranslationDictionary = {
@@ -206,7 +208,7 @@ const fr: TranslationDictionary = {
   placeholder_group: "Ex. : 2de B",
   btn_enter_dungeon: "Entrer dans le donjon",
   btn_preparing_dungeon: "Préparation du donjon...",
-  label_select_zip: "Sélectionne ton fichier <code>Entrega_*.zip</code> sauvegardé précédemment :",
+  label_select_zip: "Sélectionne ton fichier <code>Terminaux_Et_Donjons_*.zip</code> sauvegardé précédemment :",
   btn_resume_game: "Charger et continuer",
   btn_restoring_game: "Restauration en cours...",
   err_missing_name: "Merci de saisir ton prénom et ton nom.",
@@ -246,6 +248,7 @@ const fr: TranslationDictionary = {
   lang_selector_aria: "Sélecteur de langue",
   locale_code: "fr-FR",
   vm_hostname: "simulateur",
+  zip_filename_prefix: "Terminaux_Et_Donjons",
 };
 
 export const TRANSLATIONS: Readonly<Record<SupportedLang, TranslationDictionary>> = {

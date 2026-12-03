@@ -183,7 +183,7 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         await vm1.sendTty0("\x04");
         await vm1.waitTty0After(sigMark, /biblioteca[^$]*\$ /);
 
-        // 6. Ejecutar AUDIT real y generar Entrega_Esther_Colero.zip
+        // 6. Ejecutar AUDIT real y generar Terminales_Y_Mazmorras_Esther_Colero.zip
         const audit = await vm1.auditClient.runAudit(40000);
         expect(audit.loot.loot_1).toEqual({ inEntrada: true, inOrigin: false });
         expect(audit.mural).toEqual({ inEntrada: true, inOrigin: true });
@@ -207,14 +207,14 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         builtZipBytes = built.zipBytes;
         builtReportText = built.reportText;
 
-        expect(built.filename).toBe("Entrega_Esther_Colero.zip");
+        expect(built.filename).toBe("Terminales_Y_Mazmorras_Esther_Colero.zip");
         expect(builtReportText).toContain("TERMINALES Y MAZMORRAS");
         expect(builtReportText).toContain(`Usuario terminal:   ${expectedUser}`);
         expect(builtReportText).toContain("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)");
         expect(builtReportText).toContain("Esther Colero estuvo aquí");
 
         const zipFiles = unzipSync(builtZipBytes);
-        expect(zipFiles["Entrega_Esther_Colero.txt"]).toBeDefined();
+        expect(zipFiles["Terminales_Y_Mazmorras_Esther_Colero.txt"]).toBeDefined();
         expect(
           zipFiles["partida/entrada/.capilla/patio/aviario/salon/biblioteca/Esther Colero estuvo aquí"],
         ).toBeDefined();

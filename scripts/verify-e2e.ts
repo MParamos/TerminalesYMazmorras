@@ -263,30 +263,33 @@ async function main(): Promise<void> {
       page1.click("#saveZipBtn"),
     ]);
     assert(
-      download1.suggestedFilename() === "Entrega_Aitor_Tilla.zip",
+      download1.suggestedFilename() === "Terminales_Y_Mazmorras_Aitor_Tilla.zip",
       `Nombre de descarga inesperado: ${download1.suggestedFilename()}`,
     );
 
-    const zip1Path = join(tempDownloadDir, "Entrega_Aitor_Tilla.zip");
+    const zip1Path = join(tempDownloadDir, "Terminales_Y_Mazmorras_Aitor_Tilla.zip");
     await download1.saveAs(zip1Path);
     const zip1Bytes = new Uint8Array(readFileSync(zip1Path));
     const zip1Entries = unzipSync(zip1Bytes);
 
-    assert(zip1Entries["Entrega_Aitor_Tilla.txt"], "Falta Entrega_Aitor_Tilla.txt en el ZIP");
+    assert(
+      zip1Entries["Terminales_Y_Mazmorras_Aitor_Tilla.txt"],
+      "Falta Terminales_Y_Mazmorras_Aitor_Tilla.txt en el ZIP",
+    );
     assert(zip1Entries["partida/estado.json"], "Falta partida/estado.json en el ZIP");
     assert(
       zip1Entries["partida/entrada/sotano/Aitor Tilla estuvo aquí"],
       "Falta la firma UTF-8 dentro de partida/entrada/sotano/",
     );
 
-    const txt1 = new TextDecoder("utf-8").decode(zip1Entries["Entrega_Aitor_Tilla.txt"]!);
+    const txt1 = new TextDecoder("utf-8").decode(zip1Entries["Terminales_Y_Mazmorras_Aitor_Tilla.txt"]!);
     assert(txt1.includes("TERMINALES Y MAZMORRAS"), "Falta título Terminales y Mazmorras en .txt");
     assert(txt1.includes("Usuario terminal:   aitor_tilla_4esob"), "Falta usuario Linux personalizado en cabecera .txt");
     assert(txt1.includes("DIA1:aitor_tilla_4esob|/usr/bin/nano"), "No se verificó whoami personalizado o nano en día 1");
     assert(txt1.includes("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)"), "Falta árbol final en .txt");
     assert(txt1.includes("Aitor Tilla estuvo aquí"), "Falta la firma UTF-8 en .txt");
     assert(txt1.includes("Saludos desde España con pingüino"), "Falta contenido de firma en .txt");
-    console.log("[E2E] Descarga parcial Entrega_Aitor_Tilla.zip verificada.");
+    console.log("[E2E] Descarga parcial Terminales_Y_Mazmorras_Aitor_Tilla.zip verificada.");
 
     // Probar Reiniciar mazmorra con modal de confirmación propio (debe conservar el usuario personalizado)
     await page1.click("#resetBtn");
@@ -386,14 +389,26 @@ async function main(): Promise<void> {
       .catch(() => {});
     await page2.waitForTimeout(300);
 
+    // Cambiar a francés antes de guardar para comprobar la traducción del nombre del .zip
+    await page2.click('#appFooter .flag-btn[data-lang="fr"]');
+    await page2.waitForFunction(() => document.documentElement.lang === "fr", undefined, { timeout: 3000 });
+
     const [download2] = await Promise.all([
       page2.waitForEvent("download", { timeout: 20000 }),
       page2.click("#saveZipBtn"),
     ]);
-    const zip2Path = join(tempDownloadDir, "Entrega_Aitor_Tilla_dia2.zip");
+    assert(
+      download2.suggestedFilename() === "Terminaux_Et_Donjons_Aitor_Tilla.zip",
+      `Nombre de descarga traducido FR inesperado: ${download2.suggestedFilename()}`,
+    );
+    const zip2Path = join(tempDownloadDir, "Terminaux_Et_Donjons_Aitor_Tilla.zip");
     await download2.saveAs(zip2Path);
     const zip2Entries = unzipSync(new Uint8Array(readFileSync(zip2Path)));
-    const txt2 = new TextDecoder("utf-8").decode(zip2Entries["Entrega_Aitor_Tilla.txt"]!);
+    assert(
+      zip2Entries["Terminaux_Et_Donjons_Aitor_Tilla.txt"],
+      "Falta Terminaux_Et_Donjons_Aitor_Tilla.txt en el ZIP traducido",
+    );
+    const txt2 = new TextDecoder("utf-8").decode(zip2Entries["Terminaux_Et_Donjons_Aitor_Tilla.txt"]!);
     const sesionEnv1 = new TextDecoder("utf-8").decode(zip1Entries["partida/sesion.env"] ?? new Uint8Array());
     const sesionEnv2 = new TextDecoder("utf-8").decode(zip2Entries["partida/sesion.env"] ?? new Uint8Array());
 
@@ -403,7 +418,7 @@ async function main(): Promise<void> {
       `No se restauró correctamente usuario, PWD, $I y $HP tras cargar el .zip.\nsesion.env(zip1)=${JSON.stringify(sesionEnv1)}\nsesion.env(zip2)=${JSON.stringify(sesionEnv2)}\ntxt2(tail)=${JSON.stringify(txt2.slice(-1200))}`,
     );
     assert(txt2.includes("Aitor Tilla estuvo aquí"), "Se perdió la firma del día 1 tras reanudar");
-    console.log("[E2E] Reanudación desde .zip (usuario + carpeta + variables) y descarga final verificadas.");
+    console.log("[E2E] Reanudación desde .zip (usuario + carpeta + variables) y descarga final FR verificadas.");
 
     // --- VERIFICACIÓN MÓVIL (360x640 y 360x480) sobre sesión activa ---
     await page2.setViewportSize({ width: 360, height: 640 });

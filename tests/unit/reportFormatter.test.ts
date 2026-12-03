@@ -8,10 +8,16 @@ import {
 import type { AuditReport } from "../../web/src/domain/types";
 
 describe("reportFormatter", () => {
-  test("normaliza nombres con tildes y eñes para nombres de archivo seguros", () => {
-    expect(buildDeliveryBaseName({ firstName: "Zacaría", lastName: "Flores Peña", group: "4º ESO" })).toBe(
-      "Entrega_Zacaria_Flores_Pena",
+  test("normaliza nombres con tildes y eñes y aplica prefijos traducidos seguros", () => {
+    const student = { firstName: "Zacaría", lastName: "Flores Peña", group: "4º ESO" };
+    expect(buildDeliveryBaseName(student)).toBe("Terminales_Y_Mazmorras_Zacaria_Flores_Pena");
+    expect(buildDeliveryBaseName(student, "Terminals_And_Dungeons")).toBe(
+      "Terminals_And_Dungeons_Zacaria_Flores_Pena",
     );
+    expect(buildDeliveryBaseName(student, "Terminaux_Et_Donjons")).toBe(
+      "Terminaux_Et_Donjons_Zacaria_Flores_Pena",
+    );
+    expect(buildDeliveryBaseName(student, "   ")).toBe("Terminales_Y_Mazmorras_Zacaria_Flores_Pena");
   });
 
   test("filtra marcas de tiempo de HISTTIMEFORMAT al leer .bash_history", () => {

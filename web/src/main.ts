@@ -140,6 +140,7 @@ function bootstrap(): void {
         const built = await buildSaveZip({
           student: activeStudent,
           posixUsername: activePosixUser,
+          filePrefix: i18n.t("zip_filename_prefix"),
           audit,
           sessionStartedAtIso,
           savedAtIso: new Date().toISOString(),

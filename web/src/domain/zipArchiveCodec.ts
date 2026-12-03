@@ -93,6 +93,7 @@ function extractEntradaRelPath(tarEntryName: string): { isRoot: boolean; relPath
 export interface BuildSaveZipParams {
   readonly student: StudentProfile;
   readonly posixUsername?: string;
+  readonly filePrefix?: string;
   readonly audit: AuditReport;
   readonly sessionStartedAtIso: string;
   readonly savedAtIso: string;
@@ -108,13 +109,13 @@ export interface BuiltSaveZip {
 }
 
 /**
- * Construye `Entrega_Nombre_Apellidos.zip` en memoria RAM del navegador:
- * - `Entrega_Nombre_Apellidos.txt` en la raíz (informe + árbol final + historial + transcripción)
+ * Construye `<PrefijoIdioma>_Nombre_Apellidos.zip` (p. ej. `Terminales_Y_Mazmorras_Nombre_Apellidos.zip`) en RAM:
+ * - `<PrefijoIdioma>_Nombre_Apellidos.txt` en la raíz (informe + árbol final + historial + transcripción)
  * - `partida/entrada/...` navegable en Windows
  * - `partida/bash_history`, `partida/sesion.env` y `partida/estado.json` (manifiesto POSIX + SHA-256)
  */
 export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSaveZip> {
-  const baseName = buildDeliveryBaseName(params.student);
+  const baseName = buildDeliveryBaseName(params.student, params.filePrefix);
   const reportFilename = `${baseName}.txt`;
   const filename = `${baseName}.zip`;
   const posixUsername = params.posixUsername || buildPosixUsername(params.student);
