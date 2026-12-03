@@ -17,9 +17,14 @@ RUN addgroup -g 1000 aventurero \
     && adduser -D -u 1000 -G aventurero -s /bin/bash -h /home/aventurero aventurero \
     && passwd -d aventurero
 
-RUN mkdir -p "/home/aventurero/terminales y mazmorras" /out
+RUN mkdir -p "/home/aventurero/terminales y mazmorras" /usr/local/share/bashcrawl/hard /usr/local/share/bashcrawl/easy /out
 
-COPY ["game-src/entrada", "/home/aventurero/terminales y mazmorras/entrada"]
+COPY ["game-src/entrada", "/usr/local/share/bashcrawl/hard/entrada"]
+COPY ["game-src-facil/entrada", "/usr/local/share/bashcrawl/easy/entrada"]
+RUN mkdir -p /usr/local/share/bashcrawl/easy/entrada/pasillo/sala_vacia \
+    && rm -f /usr/local/share/bashcrawl/easy/entrada/pasillo/sala_vacia/.gitkeep \
+    && chmod 0755 /usr/local/share/bashcrawl/easy/entrada/pasillo/cofre /usr/local/share/bashcrawl/easy/entrada/.secreto/guardian \
+    && cp -a /usr/local/share/bashcrawl/hard/entrada "/home/aventurero/terminales y mazmorras/entrada"
 COPY alpine/rootfs-overlay/ /
 
 RUN chmod 0755 /init /usr/local/bin/bashcrawl-login /usr/local/sbin/bashcrawl-audit-daemon \

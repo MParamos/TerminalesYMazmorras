@@ -242,6 +242,17 @@ async function main(): Promise<void> {
       { timeout: 15000 },
     );
 
+    // Por defecto viene seleccionado Modo fácil (10 hitos); cambiar a Modo difícil (18 hitos) para la sesión 1
+    assert(
+      (await page1.locator("#progressPanel .progress-item").count()) === 10,
+      "Por defecto #progressPanel debería mostrar 10 hitos del Modo fácil",
+    );
+    await page1.click('.difficulty-card[data-difficulty="hard"]');
+    assert(
+      (await page1.locator("#progressPanel .progress-item").count()) === 18,
+      "Al elegir Modo difícil #progressPanel debería mostrar 18 hitos",
+    );
+
     await page1.fill("#studentFirstName", "Aitor");
     await page1.fill("#studentLastName", "Tilla");
     await page1.fill("#studentGroup", "4º ESO B");
@@ -622,6 +633,100 @@ async function main(): Promise<void> {
     console.log("[E2E] Modal de Ayuda rápida en móvil (360x640 y 360x480) verificado (encaja, scrollea y cierra).");
 
     await ctx2.close();
+
+    // --- SESIÓN 3: Modo Fácil completo (10/10 hitos) + Guardar .zip + Autodetección al reanudar ---
+    const ctx3 = await browser.newContext({ acceptDownloads: true });
+    const page3 = await ctx3.newPage();
+    page3.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page3.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page3.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page3.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("Entorno listo"),
+      undefined,
+      { timeout: 15000 },
+    );
+    await page3.fill("#studentFirstName", "Helen");
+    await page3.fill("#studentLastName", "Chufe");
+    await page3.fill("#studentGroup", "4º ESO A");
+    // Se deja seleccionado Modo fácil por defecto
+    await page3.click("#startNewBtn");
+    await page3.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
+      undefined,
+      { timeout: 25000 },
+    );
+
+    assert(
+      (await page3.locator("#progressPanel .progress-item").count()) === 10,
+      "En Modo fácil #progressPanel debe mostrar exactamente 10 hitos",
+    );
+
+    // Completar los 10 hitos del Modo Fácil en la terminal real
+    await page3.locator(".xterm-helper-textarea").focus();
+    await page3.keyboard.type(
+      'rm trampa.txt && mkdir refugio && cd pasillo && rmdir sala_vacia && printf "s\\n" | ./cofre && cd ../galeria && cp cuadro.txt .. && mv llave.txt .. && cd .. && mv .secreto secreto && cd secreto && echo DRAGON > clave.txt && echo "Helen Chufe" > firma.txt && printf "s\\n" | ./guardian\n',
+      { delay: 8 },
+    );
+    await page3.waitForFunction(
+      () => document.querySelectorAll("#progressPanel .progress-item.is-done").length === 10,
+      undefined,
+      { timeout: 20000 },
+    );
+
+    const [downloadEasy] = await Promise.all([
+      page3.waitForEvent("download", { timeout: 20000 }),
+      page3.click("#saveZipBtn"),
+    ]);
+    assert(
+      downloadEasy.suggestedFilename() === "Terminales_Y_Mazmorras_Helen_Chufe.zip",
+      `Nombre de descarga Modo Fácil inesperado: ${downloadEasy.suggestedFilename()}`,
+    );
+    const easyZipPath = join(tempDownloadDir, "Terminales_Y_Mazmorras_Helen_Chufe.zip");
+    await downloadEasy.saveAs(easyZipPath);
+    const easyEntries = unzipSync(new Uint8Array(readFileSync(easyZipPath)));
+    const easyTxt = new TextDecoder("utf-8").decode(easyEntries["Terminales_Y_Mazmorras_Helen_Chufe.txt"]!);
+    assert(easyTxt.includes("Dificultad:         Modo fácil (10 hitos)"), "Falta dificultad Modo fácil en informe .txt");
+    assert(easyTxt.includes("[OK] 10. Completar el reto final ejecutando ./guardian"), "Falta OK del hito 10 en .txt");
+    await ctx3.close();
+
+    // --- SESIÓN 4: Cargar .zip de Modo Fácil en pestaña limpia y comprobar autodetección + 10/10 en verde ---
+    const ctx4 = await browser.newContext({ acceptDownloads: true });
+    const page4 = await ctx4.newPage();
+    page4.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page4.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page4.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page4.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("Entorno listo"),
+      undefined,
+      { timeout: 15000 },
+    );
+    await page4.click('[data-tab="resume"]');
+    await page4.setInputFiles("#resumeZipInput", easyZipPath);
+    await page4.waitForSelector("#resumePreview:not(.is-hidden)", { timeout: 5000 });
+    const easyPreviewText = (await page4.locator("#resumePreview").textContent()) ?? "";
+    assert(
+      easyPreviewText.includes("Modo fácil"),
+      `El modal de reanudación no autodetectó Modo fácil: ${JSON.stringify(easyPreviewText)}`,
+    );
+    await page4.click("#startResumeBtn");
+    await page4.waitForFunction(
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("En línea"),
+      undefined,
+      { timeout: 65000 },
+    );
+    await page4.waitForFunction(
+      () => document.querySelectorAll("#progressPanel .progress-item.is-done").length === 10,
+      undefined,
+      { timeout: 10000 },
+    );
+    console.log("[E2E] Modo Fácil (10/10 hitos en vivo, descarga .zip y autodetección al reanudar) verificado.");
+    await ctx4.close();
 
     assert(piiLeakRequests.length === 0, `Fuga de PII o método no-GET detectado: ${piiLeakRequests.join(", ")}`);
     assert(failedRequests.length === 0, `Peticiones HTTP fallidas: ${failedRequests.join(", ")}`);

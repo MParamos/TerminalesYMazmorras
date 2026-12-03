@@ -1,0 +1,29 @@
+#!/bin/bash
+
+cat << 'EOF'
+Encuentras un cofre de madera con una cerradura oxidada.
+
+EOF
+
+printf "¿Quieres abrir el cofre? (s/n) "
+read -r RESP
+
+if [ "$RESP" = "s" ] || [ "$RESP" = "S" ] || [ "$RESP" = "y" ] || [ "$RESP" = "Y" ]; then
+    cat << 'EOF' > tesoro_cofre.txt
+Has abierto el cofre del pasillo con éxito.
+Dentro encontraste una bolsa de monedas brillantes.
+EOF
+    cat << 'EOF'
+
+¡Click! El cofre se abre suavemente y aparece `tesoro_cofre.txt`.
+¡Hito completado! Puedes volver a `entrada/` con `cd ..`.
+
+EOF
+else
+    cat << 'EOF'
+
+Decides dejar el cofre cerrado por ahora. Puedes volver a ejecutar
+`./cofre` cuando quieras abrirlo.
+
+EOF
+fi

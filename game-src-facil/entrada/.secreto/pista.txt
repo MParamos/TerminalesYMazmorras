@@ -1,0 +1,9 @@
+¡Muy bien! Has usado `cat` para leer esta pista.
+
+La palabra secreta del guardián es:
+
+    DRAGON
+
+Crea ahora un archivo llamado `clave.txt` con esa palabra dentro.
+Por ejemplo:
+    echo DRAGON > clave.txt

@@ -1,6 +1,6 @@
-import type { ProgressSnapshot } from "./types";
+import type { EasyMilestoneStatus, GameDifficulty, ProgressSnapshot } from "./types";
 
-export type ChecklistItemId =
+export type HardChecklistItemId =
   | "loot_armeria"
   | "loot_aviario"
   | "loot_fortaleza"
@@ -20,13 +20,27 @@ export type ChecklistItemId =
   | "armadura"
   | "robot";
 
+export type EasyChecklistItemId =
+  | "easy_trampa"
+  | "easy_refugio"
+  | "easy_sala_vacia"
+  | "easy_cofre"
+  | "easy_cuadro"
+  | "easy_llave"
+  | "easy_secreto"
+  | "easy_clave"
+  | "easy_firma"
+  | "easy_guardian";
+
+export type ChecklistItemId = HardChecklistItemId | EasyChecklistItemId;
+
 export interface ChecklistItem {
   readonly id: ChecklistItemId;
   readonly done: boolean;
 }
 
-/** Orden narrativo de los hitos tal como se muestran al alumno. */
-export const CHECKLIST_ORDER: readonly ChecklistItemId[] = [
+/** Orden narrativo de los 18 hitos del Modo Difícil. */
+export const CHECKLIST_ORDER: readonly HardChecklistItemId[] = [
   "loot_armeria",
   "mural",
   "bombas",
@@ -47,19 +61,70 @@ export const CHECKLIST_ORDER: readonly ChecklistItemId[] = [
   "robot",
 ];
 
+/** Orden narrativo de los 10 hitos del Modo Fácil. */
+export const EASY_CHECKLIST_ORDER: readonly EasyChecklistItemId[] = [
+  "easy_trampa",
+  "easy_refugio",
+  "easy_sala_vacia",
+  "easy_cofre",
+  "easy_cuadro",
+  "easy_llave",
+  "easy_secreto",
+  "easy_clave",
+  "easy_firma",
+  "easy_guardian",
+];
+
+const EMPTY_EASY_MILESTONES: EasyMilestoneStatus = {
+  trampaEliminada: false,
+  refugioCreado: false,
+  salaVaciaEliminada: false,
+  cofreAbierto: false,
+  cuadroCopiado: false,
+  llaveMovida: false,
+  secretoVisible: false,
+  claveCreada: false,
+  firmaCreada: false,
+  guardianCompletado: false,
+};
+
 /** Un botín cuenta como hecho solo si está en entrada/ y ya no queda en su origen (mv, no cp). */
 function lootMoved(status: { readonly inEntrada: boolean; readonly inOrigin: boolean }): boolean {
   return status.inEntrada && !status.inOrigin;
 }
 
+export function buildEmptyChecklist(difficulty: GameDifficulty = "hard"): ChecklistItem[] {
+  if (difficulty === "easy") {
+    return EASY_CHECKLIST_ORDER.map((id) => ({ id, done: false }));
+  }
+  return CHECKLIST_ORDER.map((id) => ({ id, done: false }));
+}
+
 /**
- * Traduce el estado de la mazmorra a la lista de hitos. El robot se considera
- * superado si se ensambló, si se le derrotó o si abatió al alumno
- * (el combate desmonta el robot, por lo que `robotEnsamblado` no basta).
+ * Traduce el estado de la mazmorra a la lista de hitos según el modo activo:
+ * - Modo fácil: 10 hitos básicos (rm, mkdir, rmdir, ./, cp, mv, ls -a, cat + crear ficheros).
+ * - Modo difícil: 18 hitos completos de Bashcrawl-ES (el robot cuenta si se ensambló, se derrotó o abatió al alumno).
  */
 export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
+  if (progress.difficulty === "easy") {
+    const e = progress.easyMilestones ?? EMPTY_EASY_MILESTONES;
+    const doneById: Record<EasyChecklistItemId, boolean> = {
+      easy_trampa: e.trampaEliminada,
+      easy_refugio: e.refugioCreado,
+      easy_sala_vacia: e.salaVaciaEliminada,
+      easy_cofre: e.cofreAbierto,
+      easy_cuadro: e.cuadroCopiado,
+      easy_llave: e.llaveMovida,
+      easy_secreto: e.secretoVisible,
+      easy_clave: e.claveCreada,
+      easy_firma: e.firmaCreada || progress.signatures.length > 0,
+      easy_guardian: e.guardianCompletado,
+    };
+    return EASY_CHECKLIST_ORDER.map((id) => ({ id, done: doneById[id] }));
+  }
+
   const m = progress.milestones;
-  const doneById: Record<ChecklistItemId, boolean> = {
+  const doneById: Record<HardChecklistItemId, boolean> = {
     loot_armeria: lootMoved(progress.loot.loot_1),
     loot_aviario: lootMoved(progress.loot.loot_2),
     loot_fortaleza: lootMoved(progress.loot.loot_3),

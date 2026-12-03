@@ -175,6 +175,8 @@ describe("AuditClient (protocolo ttyS1)", () => {
       sentLines.push(line);
       if (line === "SET_USER aitor_tilla_4esob respawn simulador") {
         emit("SET_USER_OK aitor_tilla_4esob\n");
+      } else if (line === "SET_USER helen_chufe_4esoa respawn simulador easy") {
+        emit("SET_USER_OK helen_chufe_4esoa\n");
       } else if (line === "SET_USER esther_colero_4esoa norespawn") {
         emit("SET_USER_OK esther_colero_4esoa\n");
       } else if (line.startsWith("SET_USER ")) {
@@ -188,12 +190,14 @@ describe("AuditClient (protocolo ttyS1)", () => {
 
     const client = new AuditClient(channel);
     expect(await client.setUser("aitor_tilla_4esob", true, 1000, "simulador")).toBe("aitor_tilla_4esob");
+    expect(await client.setUser("helen_chufe_4esoa", true, 1000, "simulador", "easy")).toBe("helen_chufe_4esoa");
     expect(await client.setUser("esther_colero_4esoa", false, 1000)).toBe("esther_colero_4esoa");
     await expect(client.setUser("root", true, 1000)).rejects.toThrow(/SET_USER_ERR/);
     expect(await client.setHostname("simulator", 1000)).toBe("simulator");
     await expect(client.setHostname("BAD HOST!", 1000)).rejects.toThrow(/SET_HOST_ERR/);
     expect(sentLines).toEqual([
       "SET_USER aitor_tilla_4esob respawn simulador",
+      "SET_USER helen_chufe_4esoa respawn simulador easy",
       "SET_USER esther_colero_4esoa norespawn",
       "SET_USER root respawn",
       "SET_HOST simulator",

@@ -1,5 +1,5 @@
 import { parseBashHistoryCommands } from "../domain/reportFormatter";
-import type { AuditReport, ProgressSnapshot, RawAuditReport } from "../domain/types";
+import type { AuditReport, GameDifficulty, ProgressSnapshot, RawAuditReport } from "../domain/types";
 
 export interface SerialChannel {
   sendBytes(bytes: Uint8Array): void;
@@ -47,10 +47,15 @@ async function sha256HexBytes(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function normalizeDifficulty(value: unknown): GameDifficulty {
+  return value === "easy" ? "easy" : "hard";
+}
+
 export function parseAuditPayload(rawJsonText: string): AuditReport {
   const raw = JSON.parse(rawJsonText) as RawAuditReport;
   const rawHistoryText = decodeBase64Utf8(raw.historyBase64 || "");
   return {
+    difficulty: normalizeDifficulty(raw.difficulty),
     loot: raw.loot,
     mural: raw.mural,
     bombsRemaining: (raw.bombsRemainingBase64 || []).map(decodeBase64Utf8),
@@ -59,6 +64,7 @@ export function parseAuditPayload(rawJsonText: string): AuditReport {
       content: decodeBase64Utf8(s.contentBase64),
     })),
     milestones: raw.milestones,
+    easyMilestones: raw.easyMilestones,
     treeText: decodeBase64Utf8(raw.treeBase64 || ""),
     rawHistoryText,
     historyCommands: parseBashHistoryCommands(rawHistoryText),
@@ -70,6 +76,7 @@ export function parseAuditPayload(rawJsonText: string): AuditReport {
 export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
   const raw = JSON.parse(rawJsonText) as RawAuditReport;
   return {
+    difficulty: normalizeDifficulty(raw.difficulty),
     loot: raw.loot,
     mural: raw.mural,
     bombsRemaining: (raw.bombsRemainingBase64 || []).map(decodeBase64Utf8),
@@ -78,6 +85,7 @@ export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
       content: decodeBase64Utf8(sig.contentBase64),
     })),
     milestones: raw.milestones,
+    easyMilestones: raw.easyMilestones,
   };
 }
 
@@ -144,10 +152,21 @@ export class AuditClient {
     });
   }
 
-  setUser(username: string, respawn = true, timeoutMs = 25000, hostname?: string): Promise<string> {
+  setUser(
+    username: string,
+    respawn = true,
+    timeoutMs = 25000,
+    hostname?: string,
+    difficulty?: GameDifficulty,
+  ): Promise<string> {
     return this.enqueue(async () => {
       const mode = respawn ? "respawn" : "norespawn";
-      const suffix = hostname ? ` ${hostname}` : "";
+      let suffix = "";
+      if (difficulty) {
+        suffix = ` ${hostname || "-"} ${difficulty}`;
+      } else if (hostname) {
+        suffix = ` ${hostname}`;
+      }
       this.buffer = "";
       this.sendLine(`SET_USER ${username} ${mode}${suffix}`);
       const res = await this.waitForMatch(

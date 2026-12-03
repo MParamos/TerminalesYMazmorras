@@ -19,6 +19,21 @@ export interface SignatureEntry {
   readonly content: string;
 }
 
+export type GameDifficulty = "easy" | "hard";
+
+export interface EasyMilestoneStatus {
+  readonly trampaEliminada: boolean;
+  readonly refugioCreado: boolean;
+  readonly salaVaciaEliminada: boolean;
+  readonly cofreAbierto: boolean;
+  readonly cuadroCopiado: boolean;
+  readonly llaveMovida: boolean;
+  readonly secretoVisible: boolean;
+  readonly claveCreada: boolean;
+  readonly firmaCreada: boolean;
+  readonly guardianCompletado: boolean;
+}
+
 export interface MilestoneStatus {
   readonly capillaVisible: boolean;
   readonly bovedaVisible: boolean;
@@ -43,6 +58,7 @@ export interface RawAuditSignature {
 }
 
 export interface RawAuditReport {
+  readonly difficulty?: GameDifficulty;
   readonly loot: {
     readonly loot_1: LootItemStatus;
     readonly loot_2: LootItemStatus;
@@ -53,6 +69,7 @@ export interface RawAuditReport {
   readonly bombsRemainingBase64: readonly string[];
   readonly signatures: readonly RawAuditSignature[];
   readonly milestones: MilestoneStatus;
+  readonly easyMilestones?: EasyMilestoneStatus;
   readonly treeBase64: string;
   readonly historyBase64: string;
   readonly sessionEnvBase64: string;
@@ -61,19 +78,23 @@ export interface RawAuditReport {
 
 /** Subconjunto ligero del informe usado para el panel de hitos (comando STATUS, sin tar ni historial). */
 export interface ProgressSnapshot {
+  readonly difficulty?: GameDifficulty;
   readonly loot: RawAuditReport["loot"];
   readonly mural: MuralStatus;
   readonly bombsRemaining: readonly string[];
   readonly signatures: readonly SignatureEntry[];
   readonly milestones: MilestoneStatus;
+  readonly easyMilestones?: EasyMilestoneStatus;
 }
 
 export interface AuditReport {
+  readonly difficulty?: GameDifficulty;
   readonly loot: RawAuditReport["loot"];
   readonly mural: MuralStatus;
   readonly bombsRemaining: readonly string[];
   readonly signatures: readonly SignatureEntry[];
   readonly milestones: MilestoneStatus;
+  readonly easyMilestones?: EasyMilestoneStatus;
   readonly treeText: string;
   readonly historyCommands: readonly string[];
   readonly rawHistoryText: string;
@@ -91,6 +112,7 @@ export interface PosixManifestEntry {
 export interface SavedGameStateJson {
   readonly formatVersion: 1;
   readonly app: "Terminales y Mazmorras";
+  readonly difficulty?: GameDifficulty;
   readonly student: StudentProfile;
   readonly posixUsername?: string;
   readonly sessionStartedAtIso: string;

@@ -1,0 +1,23 @@
+====================================================================
+  GALERÍA DE RELIQUIAS (MODO FÁCIL)
+====================================================================
+
+En esta galería practicarás la diferencia entre COPIAR (`cp`) y
+MOVER (`mv`). Recuerda que `..` significa "la carpeta padre"
+(en este caso, `entrada/`).
+
+1) COPIAR DEJANDO EL ORIGINAL (`cp`):
+   En la pared cuelga `cuadro.txt`. Como no queremos dejar la
+   galería vacía, haz una COPIA en `entrada/` con:
+
+       cp cuadro.txt ..
+
+2) MOVER SIN DEJAR EL ORIGINAL (`mv`):
+   Sobre la mesa está `llave.txt`. Llévatela a `entrada/`
+   moviéndola con:
+
+       mv llave.txt ..
+
+Cuando termines, vuelve a `entrada/` (`cd ..`), usa `ls -a` para
+ver la carpeta oculta `.secreto`, renómbrala a `secreto` con
+`mv .secreto secreto` y entra en ella.

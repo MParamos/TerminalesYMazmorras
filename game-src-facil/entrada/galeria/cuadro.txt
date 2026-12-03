@@ -1,0 +1,7 @@
+  +-----------------------------+
+  |   RETRATO DEL PINGÜINO TUX  |
+  |        (Obra maestra)       |
+  +-----------------------------+
+
+Recuerda: este cuadro debe COPIARSE a `entrada/` con `cp cuadro.txt ..`
+para conservar el original colgado en la galería.

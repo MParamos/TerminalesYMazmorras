@@ -77,3 +77,27 @@ describe("Fase 0: Auditoría estática de game-src", () => {
     }
   });
 });
+
+describe("Auditoría estática de game-src-facil (Modo Fácil)", () => {
+  const EASY_ENTRADA_DIR = join(PROJECT_ROOT, "game-src-facil/entrada");
+  const easyFiles = collectFiles(EASY_ENTRADA_DIR).filter((f) => !f.endsWith("/.gitkeep"));
+  const easyExecutables = easyFiles.filter((filePath) => (statSync(filePath).mode & 0o111) !== 0);
+
+  test("contiene exactamente los 2 scripts ejecutables sencillos (cofre y guardian) con +x y sintaxis válida", () => {
+    const relExecs = easyExecutables.map((p) => p.slice(EASY_ENTRADA_DIR.length + 1)).sort();
+    expect(relExecs).toEqual([".secreto/guardian", "pasillo/cofre"]);
+    for (const scriptPath of easyExecutables) {
+      const result = spawnSync("bash", ["-n", scriptPath], { encoding: "utf8" });
+      expect(result.status, `Error de sintaxis en ${scriptPath}: ${result.stderr}`).toBe(0);
+    }
+  });
+
+  test("no contiene temporizadores (sleep), alias ni perl", () => {
+    for (const filePath of easyFiles) {
+      const content = readFileSync(filePath, "utf8");
+      expect(content).not.toMatch(/\bperl\b/);
+      expect(content).not.toMatch(/\bsleep\b/);
+      expect(content).not.toMatch(/\balias\b/);
+    }
+  });
+});

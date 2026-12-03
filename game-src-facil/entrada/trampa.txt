@@ -1,0 +1,5 @@
+¡BIP! ¡BIP! ¡CUIDADO!
+Esta es una trampa inofensiva de prácticas.
+Para desactivarla (Hito 1), bórrala desde `entrada/` con:
+
+    rm trampa.txt

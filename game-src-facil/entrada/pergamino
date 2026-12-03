@@ -1,0 +1,39 @@
+====================================================================
+  BIENVENIDO/A A TERMINALES Y MAZMORRAS — MODO FÁCIL (10 HITOS)
+====================================================================
+
+¡Hola, aventurero/a! En este modo tienes exactamente 10 retos
+sencillos para dominar los comandos básicos de Linux, sin límites
+de tiempo ni trampas ocultas.
+
+Puedes consultar la lista de tus 10 hitos en el panel lateral
+(se irán poniendo en verde automáticamente conforme los completes).
+
+Comandos básicos para moverte y leer:
+  pwd              -> Muestra en qué carpeta estás ahora mismo.
+  ls               -> Lista los archivos y carpetas visibles aquí.
+  ls -a            -> Muestra también los archivos y carpetas ocultos
+                      (los que empiezan por un punto, como `.algo`).
+  cd nombre        -> Entra en la carpeta `nombre`.
+  cd ..            -> Vuelve a la carpeta anterior.
+  cat pergamino    -> Lee un archivo de texto en pantalla.
+
+PRIMEROS PASOS AQUÍ EN `entrada/`:
+
+1) Hay un archivo peligroso llamado `trampa.txt`.
+   Elimínalo usando el comando `rm` (remove):
+       rm trampa.txt
+
+2) Necesitas una base segura. Crea una carpeta llamada `refugio`
+   aquí mismo usando `mkdir` (make directory):
+       mkdir refugio
+
+3) Después, explora las dos salas visibles que salen de aquí:
+   - Entra en `pasillo` (`cd pasillo`) y lee su `pergamino`.
+   - Entra en `galeria` (`cd galeria`) y lee su `pergamino`.
+
+4) Cuando termines con ellas, vuelve a `entrada/` y usa `ls -a`:
+   descubrirás una carpeta oculta cuyo nombre empieza por punto.
+   Para revelarla, renómbrala quitándole el punto con `mv`:
+       mv .secreto secreto
+   Luego entra en `secreto` (`cd secreto`) y lee su `pergamino`.

@@ -1,0 +1,35 @@
+#!/bin/bash
+
+cat << 'EOF'
+El Guardián de la Terminal te saluda con una reverencia.
+
+"Has recorrido la mazmorra usando los comandos esenciales de Linux:
+navegación, lectura, creación y borrado de carpetas y archivos,
+copias, movimientos y ejecución de programas."
+
+EOF
+
+printf "¿Quieres recibir el sello final del Guardián? (s/n) "
+read -r RESP
+
+if [ "$RESP" = "s" ] || [ "$RESP" = "S" ] || [ "$RESP" = "y" ] || [ "$RESP" = "Y" ]; then
+    cat << 'EOF' > victoria.txt
+Sello del Guardián obtenido — Modo Fácil completado.
+EOF
+    cat << 'EOF'
+
+====================================================================
+  ¡ENHORABUENA! HAS OBTENIDO EL SELLO DEL GUARDIÁN (victoria.txt)
+====================================================================
+Comprueba en el panel lateral que tus 10 hitos estén en verde
+y pulsa "Guardar partida (.zip)" arriba para descargar tu entrega.
+
+EOF
+else
+    cat << 'EOF'
+
+El Guardián esperará pacientemente. Ejecuta `./guardian` cuando
+estés listo/a.
+
+EOF
+fi

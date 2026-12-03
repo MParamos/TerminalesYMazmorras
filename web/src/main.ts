@@ -1,6 +1,6 @@
 import { AuditClient } from "./audit/auditClient";
 import { buildPosixUsername, escapeRegExp } from "./domain/studentIdentity";
-import type { ProgressSnapshot, StudentProfile } from "./domain/types";
+import type { GameDifficulty, ProgressSnapshot, StudentProfile } from "./domain/types";
 import { buildSaveZip } from "./domain/zipArchiveCodec";
 import { I18nStore } from "./i18n/i18nStore";
 import { TerminalController } from "./terminal/terminalController";
@@ -42,6 +42,7 @@ function bootstrap(): void {
   let auditClient: AuditClient | null = null;
   let activeStudent: StudentProfile | null = null;
   let activePosixUser = "aventurero";
+  let activeDifficulty: GameDifficulty = "easy";
   let lastAppliedVmHost = "";
   let sessionStartedAtIso = "";
   let priorTranscript = "";
@@ -130,10 +131,14 @@ function bootstrap(): void {
     }
   });
 
-  async function applyStudentLinuxUser(username: string, respawn: boolean): Promise<string> {
+  async function applyStudentLinuxUser(
+    username: string,
+    respawn: boolean,
+    difficulty: GameDifficulty,
+  ): Promise<string> {
     const beforeOffset = terminal.getTranscriptLength();
     const targetHost = i18n.t("vm_hostname");
-    const appliedUser = await auditClient!.setUser(username, respawn, 25_000, targetHost);
+    const appliedUser = await auditClient!.setUser(username, respawn, 25_000, targetHost, difficulty);
     lastAppliedVmHost = targetHost;
     if (respawn) {
       await terminal.waitForCleanOutputAfter(beforeOffset, makeUserPromptRegex(appliedUser), 25_000);
@@ -153,7 +158,7 @@ function bootstrap(): void {
       operationBusy = true;
       topBar.setControlsEnabled(false);
       topBar.setStatus("status_resetting", "busy");
-      progressPanel.reset();
+      progressPanel.reset(activeDifficulty);
       loadingModal.open("reset");
       let resetOk = false;
       try {
@@ -165,7 +170,7 @@ function bootstrap(): void {
         terminal.clearScreen();
         terminal.resetTranscript();
         loadingModal.setMilestone("user");
-        activePosixUser = await applyStudentLinuxUser(activePosixUser, true);
+        activePosixUser = await applyStudentLinuxUser(activePosixUser, true, activeDifficulty);
         await syncVmHostname().catch(() => {});
         priorTranscript = "";
         sessionStartedAtIso = new Date().toISOString();
@@ -202,6 +207,7 @@ function bootstrap(): void {
         const built = await buildSaveZip({
           student: activeStudent,
           posixUsername: activePosixUser,
+          difficulty: activeDifficulty,
           filePrefix: i18n.t("zip_filename_prefix"),
           audit,
           sessionStartedAtIso,
@@ -254,12 +260,14 @@ function bootstrap(): void {
 
       if (result.mode === "new") {
         activeStudent = result.student;
+        activeDifficulty = result.difficulty;
         sessionStartedAtIso = new Date().toISOString();
         priorTranscript = "";
-        topBar.setStudent(activeStudent);
+        progressPanel.reset(activeDifficulty);
+        topBar.setStudent(activeStudent, activeDifficulty);
         topBar.setStatus("status_preparing_user", "busy");
         loadingModal.setMilestone("user");
-        activePosixUser = await applyStudentLinuxUser(buildPosixUsername(activeStudent), true);
+        activePosixUser = await applyStudentLinuxUser(buildPosixUsername(activeStudent), true, activeDifficulty);
         await syncVmHostname().catch(() => {});
         terminal.clearScreen();
         terminal.resetTranscript();
@@ -268,14 +276,16 @@ function bootstrap(): void {
       } else {
         const { state, restoredTarGzBytes } = result.saved;
         activeStudent = state.student;
+        activeDifficulty = state.difficulty === "easy" ? "easy" : "hard";
         sessionStartedAtIso = state.sessionStartedAtIso;
         priorTranscript = state.priorTranscript;
-        topBar.setStudent(activeStudent);
+        progressPanel.reset(activeDifficulty);
+        topBar.setStudent(activeStudent, activeDifficulty);
         topBar.setStatus("status_configuring_restore", "busy");
         loadingModal.setMilestone("user");
 
         const targetPosixUser = state.posixUsername || buildPosixUsername(activeStudent);
-        activePosixUser = await applyStudentLinuxUser(targetPosixUser, false);
+        activePosixUser = await applyStudentLinuxUser(targetPosixUser, false, activeDifficulty);
 
         const beforeRestoreOffset = terminal.getTranscriptLength();
         loadingModal.setMilestone("transferring", { subProgressPct: 0, vars: { pct: 0 } });
@@ -325,7 +335,9 @@ function bootstrap(): void {
     }
   }
 
-  mountSessionModal(mainStageEl, i18n, handleSessionStart);
+  mountSessionModal(mainStageEl, i18n, handleSessionStart, (diff) => {
+    progressPanel.setDifficulty(diff);
+  });
   i18n.applyToDocument(false);
 
   // Precargar los estáticos de la VM en segundo plano mientras el alumno rellena el modal

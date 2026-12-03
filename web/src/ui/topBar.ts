@@ -1,5 +1,5 @@
 import { APP_CONFIG, resolveRelativeAsset } from "../config";
-import type { StudentProfile } from "../domain/types";
+import type { GameDifficulty, StudentProfile } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
 import type { TranslationKey } from "../i18n/translations";
 
@@ -12,7 +12,7 @@ export interface TopBarCallbacks {
 }
 
 export interface TopBarController {
-  setStudent(student: StudentProfile | null): void;
+  setStudent(student: StudentProfile | null, difficulty?: GameDifficulty): void;
   setStatus(key: TranslationKey, state: TopBarStatusState, vars?: Record<string, string | number>): void;
   setControlsEnabled(enabled: boolean): void;
 }
@@ -46,6 +46,7 @@ export function mountTopBar(
       <div class="toolbar">
         <div class="toolbar-meta">
           <span id="studentBadge" class="badge badge-student is-hidden"></span>
+          <span id="difficultyBadge" class="badge difficulty-pill is-hidden"></span>
           <span id="vmStatusBadge" class="badge badge-status status-loading">${i18n.t("status_waiting_start")}</span>
         </div>
         <div class="toolbar-actions">
@@ -58,14 +59,27 @@ export function mountTopBar(
   `;
 
   const studentBadge = headerEl.querySelector<HTMLSpanElement>("#studentBadge")!;
+  const difficultyBadge = headerEl.querySelector<HTMLSpanElement>("#difficultyBadge")!;
   const statusBadge = headerEl.querySelector<HTMLSpanElement>("#vmStatusBadge")!;
   const helpBtn = headerEl.querySelector<HTMLButtonElement>("#helpBtn")!;
   const resetBtn = headerEl.querySelector<HTMLButtonElement>("#resetBtn")!;
   const saveZipBtn = headerEl.querySelector<HTMLButtonElement>("#saveZipBtn")!;
 
+  let currentDifficulty: GameDifficulty | null = null;
   let currentStatusKey: TranslationKey = "status_waiting_start";
   let currentStatusState: TopBarStatusState = "loading";
   let currentStatusVars: Record<string, string | number> | undefined;
+
+  const renderDifficulty = () => {
+    if (!currentDifficulty) {
+      difficultyBadge.classList.add("is-hidden");
+      difficultyBadge.textContent = "";
+      return;
+    }
+    const key: TranslationKey = currentDifficulty === "easy" ? "difficulty_badge_easy" : "difficulty_badge_hard";
+    difficultyBadge.textContent = i18n.t(key);
+    difficultyBadge.className = `badge difficulty-pill difficulty-pill--${currentDifficulty}`;
+  };
 
   const renderStatus = () => {
     statusBadge.textContent = i18n.t(currentStatusKey, currentStatusVars);
@@ -73,6 +87,7 @@ export function mountTopBar(
   };
 
   i18n.subscribe(() => {
+    renderDifficulty();
     renderStatus();
   });
 
@@ -85,15 +100,19 @@ export function mountTopBar(
   });
 
   return {
-    setStudent(student) {
+    setStudent(student, difficulty) {
       if (!student) {
         studentBadge.classList.add("is-hidden");
         studentBadge.textContent = "";
+        currentDifficulty = null;
+        renderDifficulty();
         return;
       }
       const groupPart = student.group ? ` · ${student.group}` : "";
       studentBadge.textContent = `${student.firstName} ${student.lastName}${groupPart}`;
       studentBadge.classList.remove("is-hidden");
+      currentDifficulty = difficulty ?? null;
+      renderDifficulty();
     },
     setStatus(key, state, vars) {
       currentStatusKey = key;

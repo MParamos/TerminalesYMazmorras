@@ -95,4 +95,38 @@ describe("progressChecklist", () => {
     });
     expect(byStudentKilled.find((i) => i.id === "robot")?.done).toBe(true);
   });
+
+  test("en Modo Fácil devuelve exactamente 10 hitos y evalúa cada uno correctamente", () => {
+    const base = makeEmptySnapshot();
+    const list = buildChecklist({
+      ...base,
+      difficulty: "easy",
+      easyMilestones: {
+        trampaEliminada: true,
+        refugioCreado: true,
+        salaVaciaEliminada: false,
+        cofreAbierto: true,
+        cuadroCopiado: true,
+        llaveMovida: false,
+        secretoVisible: true,
+        claveCreada: true,
+        firmaCreada: false,
+        guardianCompletado: true,
+      },
+      signatures: [{ path: "secreto/firma.txt", content: "Helen Chufe" }],
+    });
+
+    expect(list.length).toBe(10);
+    const byId = Object.fromEntries(list.map((i) => [i.id, i.done]));
+    expect(byId.easy_trampa).toBe(true);
+    expect(byId.easy_refugio).toBe(true);
+    expect(byId.easy_sala_vacia).toBe(false);
+    expect(byId.easy_cofre).toBe(true);
+    expect(byId.easy_cuadro).toBe(true);
+    expect(byId.easy_llave).toBe(false);
+    expect(byId.easy_secreto).toBe(true);
+    expect(byId.easy_clave).toBe(true);
+    expect(byId.easy_firma).toBe(true);
+    expect(byId.easy_guardian).toBe(true);
+  });
 });

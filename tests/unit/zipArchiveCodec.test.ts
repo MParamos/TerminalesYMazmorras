@@ -190,4 +190,43 @@ describe("zipArchiveCodec", () => {
   test("rechaza archivos que no son ZIP válidos", async () => {
     await expect(parseSaveZip(enc.encode("no soy un zip"))).rejects.toThrow(/\.zip válido/);
   });
+
+  test("guarda y detecta automáticamente difficulty='easy' en el .zip e invalida si se manipula", async () => {
+    const audit = {
+      ...createSampleAudit(),
+      difficulty: "easy" as const,
+      easyMilestones: {
+        trampaEliminada: true,
+        refugioCreado: true,
+        salaVaciaEliminada: false,
+        cofreAbierto: false,
+        cuadroCopiado: false,
+        llaveMovida: false,
+        secretoVisible: false,
+        claveCreada: false,
+        firmaCreada: false,
+        guardianCompletado: false,
+      },
+    };
+    const built = await buildSaveZip({
+      student: { firstName: "Zacaría", lastName: "Flores", group: "4º ESO C" },
+      difficulty: "easy",
+      audit,
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-24T09:40:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "rm trampa.txt\n",
+    });
+
+    const parsed = await parseSaveZip(built.zipBytes);
+    expect(parsed.state.difficulty).toBe("easy");
+    expect(built.reportText).toContain("Modo fácil (10 hitos)");
+
+    const entries = unzipSync(built.zipBytes);
+    const tamperedState = JSON.parse(new TextDecoder().decode(entries["partida/estado.json"]!));
+    tamperedState.difficulty = "hard";
+    entries["partida/estado.json"] = enc.encode(JSON.stringify(tamperedState));
+    const tamperedZip = zipSync(entries);
+    await expect(parseSaveZip(tamperedZip)).rejects.toThrow(/integridad SHA-256/);
+  });
 });

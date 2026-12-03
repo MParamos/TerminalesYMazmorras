@@ -8,6 +8,7 @@ import {
 import { buildPosixUsername } from "./studentIdentity";
 import type {
   AuditReport,
+  GameDifficulty,
   ParsedSaveZip,
   PosixManifestEntry,
   SavedGameStateJson,
@@ -41,6 +42,7 @@ async function sha256Hex(chunks: readonly Uint8Array[]): Promise<string> {
 async function computeSaveIntegrityHash(params: {
   student: StudentProfile;
   posixUsername?: string;
+  difficulty?: GameDifficulty;
   sessionStartedAtIso: string;
   savedAtIso: string;
   priorTranscript: string;
@@ -59,6 +61,9 @@ async function computeSaveIntegrityHash(params: {
   };
   if (params.posixUsername !== undefined) {
     metadata.posixUsername = params.posixUsername;
+  }
+  if (params.difficulty !== undefined) {
+    metadata.difficulty = params.difficulty;
   }
 
   const parts: Uint8Array[] = [
@@ -93,6 +98,7 @@ function extractEntradaRelPath(tarEntryName: string): { isRoot: boolean; relPath
 export interface BuildSaveZipParams {
   readonly student: StudentProfile;
   readonly posixUsername?: string;
+  readonly difficulty?: GameDifficulty;
   readonly filePrefix?: string;
   readonly audit: AuditReport;
   readonly sessionStartedAtIso: string;
@@ -119,11 +125,13 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
   const reportFilename = `${baseName}.txt`;
   const filename = `${baseName}.zip`;
   const posixUsername = params.posixUsername || buildPosixUsername(params.student);
+  const difficulty: GameDifficulty = params.difficulty ?? params.audit.difficulty ?? "hard";
 
   const mergedTranscript = mergeTranscripts(params.priorTranscript, params.currentRawTranscript);
   const reportText = formatDeliveryReport({
     student: params.student,
     posixUsername,
+    difficulty,
     audit: params.audit,
     sessionStartedAtIso: params.sessionStartedAtIso,
     savedAtIso: params.savedAtIso,
@@ -183,6 +191,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
   const integritySha256 = await computeSaveIntegrityHash({
     student: params.student,
     posixUsername,
+    difficulty,
     sessionStartedAtIso: params.sessionStartedAtIso,
     savedAtIso: params.savedAtIso,
     priorTranscript: mergedTranscript,
@@ -195,6 +204,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
   const stateJson: SavedGameStateJson = {
     formatVersion: 1,
     app: "Terminales y Mazmorras",
+    difficulty,
     student: params.student,
     posixUsername,
     sessionStartedAtIso: params.sessionStartedAtIso,
@@ -298,6 +308,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
   const expectedSha = await computeSaveIntegrityHash({
     student: parsedState.student,
     posixUsername: parsedState.posixUsername,
+    difficulty: parsedState.difficulty,
     sessionStartedAtIso: parsedState.sessionStartedAtIso,
     savedAtIso: parsedState.savedAtIso,
     priorTranscript: parsedState.priorTranscript,

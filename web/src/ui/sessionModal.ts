@@ -1,21 +1,21 @@
-import type { ParsedSaveZip, StudentProfile } from "../domain/types";
+import type { GameDifficulty, ParsedSaveZip, StudentProfile } from "../domain/types";
 import { parseSaveZip } from "../domain/zipArchiveCodec";
 import { renderFlagSelectorHtml, type I18nStore } from "../i18n/i18nStore";
 import { pickRandomPlaceholderName, type PlaceholderIdentity } from "../i18n/placeholderNames";
 
 export type SessionStartResult =
-  | { readonly mode: "new"; readonly student: StudentProfile }
+  | { readonly mode: "new"; readonly student: StudentProfile; readonly difficulty: GameDifficulty }
   | { readonly mode: "resume"; readonly saved: ParsedSaveZip };
 
 /**
- * Modal de inicio: permite comenzar una nueva partida o continuar desde un `.zip`
- * guardado otro día, validándolo 100 % en memoria local del navegador.
- * Incluye selector de idioma ES/EN/FR y placeholders humorísticos aleatorios (30 por idioma).
+ * Modal de inicio: permite comenzar una nueva partida (Modo fácil o Modo difícil)
+ * o continuar desde un `.zip` guardado otro día, detectando automáticamente su dificultad.
  */
 export function mountSessionModal(
   root: HTMLElement,
   i18n: I18nStore,
   onStart: (result: SessionStartResult) => Promise<void>,
+  onDifficultyChange?: (difficulty: GameDifficulty) => void,
 ): { open: () => void; close: () => void; setError: (msg: string) => void } {
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay modal-overlay--stage";
@@ -66,6 +66,19 @@ export function mountSessionModal(
           <label for="studentGroup"><span data-i18n="label_group">${i18n.t("label_group")}</span> <span class="opt" data-i18n="label_optional">${i18n.t("label_optional")}</span></label>
           <input id="studentGroup" name="group" type="text" maxlength="40" />
         </div>
+        <div class="field-group">
+          <span class="field-label" data-i18n="label_difficulty">${i18n.t("label_difficulty")}</span>
+          <div class="difficulty-grid" role="radiogroup" data-i18n-aria-label="label_difficulty" aria-label="${i18n.t("label_difficulty")}">
+            <button type="button" class="difficulty-card is-selected" data-difficulty="easy" role="radio" aria-checked="true">
+              <span class="difficulty-card-title" data-i18n="difficulty_easy_title">${i18n.t("difficulty_easy_title")}</span>
+              <span class="difficulty-card-desc" data-i18n="difficulty_easy_desc">${i18n.t("difficulty_easy_desc")}</span>
+            </button>
+            <button type="button" class="difficulty-card" data-difficulty="hard" role="radio" aria-checked="false">
+              <span class="difficulty-card-title" data-i18n="difficulty_hard_title">${i18n.t("difficulty_hard_title")}</span>
+              <span class="difficulty-card-desc" data-i18n="difficulty_hard_desc">${i18n.t("difficulty_hard_desc")}</span>
+            </button>
+          </div>
+        </div>
         <button type="submit" class="btn btn-primary btn-block" id="startNewBtn">
           ${i18n.t("btn_enter_dungeon")}
         </button>
@@ -94,6 +107,7 @@ export function mountSessionModal(
   i18n.bindFlagButtons(overlay);
 
   const tabBtns = overlay.querySelectorAll<HTMLButtonElement>(".tab-btn");
+  const difficultyBtns = overlay.querySelectorAll<HTMLButtonElement>(".difficulty-card");
   const newForm = overlay.querySelector<HTMLFormElement>("#newSessionForm")!;
   const resumePane = overlay.querySelector<HTMLDivElement>("#resumeSessionPane")!;
   const firstNameInput = overlay.querySelector<HTMLInputElement>("#studentFirstName")!;
@@ -106,8 +120,27 @@ export function mountSessionModal(
   const errorEl = overlay.querySelector<HTMLParagraphElement>("#sessionModalError")!;
 
   let parsedResume: ParsedSaveZip | null = null;
+  let selectedDifficulty: GameDifficulty = "easy";
   let busy = false;
   let currentPlaceholder: PlaceholderIdentity | undefined;
+
+  const setSelectedDifficulty = (diff: GameDifficulty) => {
+    selectedDifficulty = diff;
+    difficultyBtns.forEach((btn) => {
+      const active = btn.dataset.difficulty === diff;
+      btn.classList.toggle("is-selected", active);
+      btn.setAttribute("aria-checked", String(active));
+    });
+    onDifficultyChange?.(diff);
+  };
+
+  difficultyBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (busy) return;
+      const diff: GameDifficulty = btn.dataset.difficulty === "hard" ? "hard" : "easy";
+      setSelectedDifficulty(diff);
+    });
+  });
 
   const refreshPlaceholders = () => {
     const picked = pickRandomPlaceholderName(i18n.getLang(), Math.random, currentPlaceholder);
@@ -120,10 +153,13 @@ export function mountSessionModal(
   const renderResumePreview = () => {
     if (!parsedResume) return;
     const { student, savedAtIso } = parsedResume.state;
+    const detectedDiff: GameDifficulty = parsedResume.state.difficulty === "easy" ? "easy" : "hard";
+    const diffLabel = i18n.t(detectedDiff === "easy" ? "difficulty_easy_title" : "difficulty_hard_title");
     const groupText = student.group ? ` (${student.group})` : "";
     resumePreview.innerHTML = `
       <div><strong>${i18n.t("resume_verified")}</strong></div>
       <div>${i18n.t("resume_student")} <span></span></div>
+      <div>${i18n.t("resume_difficulty")} <strong>${diffLabel}</strong></div>
       <div>${i18n.t("resume_saved_at")} <code>${new Date(savedAtIso).toLocaleString(i18n.t("locale_code"))}</code></div>
     `;
     resumePreview.querySelector("span")!.textContent = `${student.firstName} ${student.lastName}${groupText}`;
@@ -187,7 +223,7 @@ export function mountSessionModal(
     setError("");
     setBusy(true);
     try {
-      await onStart({ mode: "new", student: { firstName, lastName, group } });
+      await onStart({ mode: "new", student: { firstName, lastName, group }, difficulty: selectedDifficulty });
       overlay.classList.add("is-hidden");
       setStageBlocked(false);
     } catch (err) {
@@ -211,6 +247,8 @@ export function mountSessionModal(
       const bytes = new Uint8Array(await file.arrayBuffer());
       const parsed = await parseSaveZip(bytes);
       parsedResume = parsed;
+      const detectedDiff: GameDifficulty = parsed.state.difficulty === "easy" ? "easy" : "hard";
+      onDifficultyChange?.(detectedDiff);
       renderResumePreview();
       resumePreview.classList.remove("is-hidden");
       startResumeBtn.disabled = false;

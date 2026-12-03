@@ -1,0 +1,21 @@
+====================================================================
+  PASILLO DE LA MAZMORRA (MODO FÁCIL)
+====================================================================
+
+Aquí tienes dos retos muy sencillos:
+
+1) BORRAR UNA CARPETA VACÍA (`rmdir`):
+   Verás una carpeta vacía llamada `sala_vacia` que estorba en el
+   pasillo. Bórrala con el comando `rmdir` (remove directory):
+
+       rmdir sala_vacia
+
+2) EJECUTAR UN PROGRAMA (`./`):
+   Al fondo hay un cofre cerrado (`cofre`). En Linux, para ejecutar
+   un programa que está en tu carpeta actual debes poner `./`
+   delante de su nombre:
+
+       ./cofre
+
+Cuando termines ambos retos, vuelve atrás con `cd ..` y entra en
+la carpeta `galeria`.

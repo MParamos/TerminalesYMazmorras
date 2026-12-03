@@ -48,6 +48,7 @@ function fmtBool(ok: boolean): string {
 export interface FormatDeliveryReportParams {
   readonly student: StudentProfile;
   readonly posixUsername?: string;
+  readonly difficulty?: AuditReport["difficulty"];
   readonly audit: AuditReport;
   readonly sessionStartedAtIso: string;
   readonly savedAtIso: string;
@@ -58,69 +59,120 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
   const { student, audit, sessionStartedAtIso, savedAtIso, mergedTranscript } = params;
   const fullName = `${student.firstName.trim()} ${student.lastName.trim()}`.trim();
   const posixUser = params.posixUsername || buildPosixUsername(student);
+  const difficulty = params.difficulty ?? audit.difficulty ?? "hard";
+  const difficultyLabel = difficulty === "easy" ? "Modo fácil (10 hitos)" : "Modo difícil (18 hitos)";
   const groupLine = student.group.trim() ? `Grupo / Curso:      ${student.group.trim()}\n` : "";
-
-  const lootEntries = [
-    ["loot_1.txt (Armería)", audit.loot.loot_1],
-    ["loot_2.txt (Aviario)", audit.loot.loot_2],
-    ["loot_3.txt (Fortaleza)", audit.loot.loot_3],
-    ["loot_4.txt (Aguja)", audit.loot.loot_4],
-  ] as const;
-
-  const lootLines = lootEntries.map(([label, st]) => {
-    const movedCleanly = st.inEntrada && !st.inOrigin;
-    const detail = movedCleanly
-      ? "Movido correctamente a entrada/"
-      : st.inEntrada && st.inOrigin
-        ? "Copiado en entrada/, pero sigue existiendo en su origen (debía moverse con mv)"
-        : "Todavía no movido a entrada/";
-    return `  ${fmtBool(movedCleanly)} ${label}: ${detail}`;
-  });
-
-  const muralOk = audit.mural.inEntrada && audit.mural.inOrigin;
-  const muralDetail = muralOk
-    ? "Copiado a entrada/ manteniendo el original en camara/"
-    : audit.mural.inEntrada && !audit.mural.inOrigin
-      ? "En entrada/, pero falta el original en camara/ (debía copiarse con cp)"
-      : "No copiado aún a entrada/";
-
-  const bombsOk = audit.bombsRemaining.length === 0;
-  const bombsSection = bombsOk
-    ? "  [OK] Todas las bombas (bomba.txt) han sido desactivadas."
-    : [
-        `  [PENDIENTE] Quedan ${audit.bombsRemaining.length} bomba(s) sin desactivar:`,
-        ...audit.bombsRemaining.map((b) => `    - entrada/${b}`),
-      ].join("\n");
-
-  const sigSection =
-    audit.signatures.length === 0
-      ? "  [PENDIENTE] No se ha encontrado ningún archivo de firma (*estuvo aquí*)."
-      : audit.signatures
-          .map(
-            (sig) =>
-              `  [OK] Archivo: entrada/${sig.path}\n       Contenido: ${sig.content.trim() || "(vacío)"}`,
-          )
-          .join("\n");
-
-  const m = audit.milestones;
-  const milestoneLines = [
-    `  ${fmtBool(m.capillaVisible)} .capilla revelada (renombrada a capilla)`,
-    `  ${fmtBool(m.bovedaVisible)} .boveda revelada (renombrada a boveda)`,
-    `  ${fmtBool(m.notaVisible)} .nota revelada (renombrada a nota)`,
-    `  ${fmtBool(m.estatuaDestruida)} Estatua destruida (pedazos en camara/)`,
-    `  ${fmtBool(m.monstruoDerrotado)} Monstruo derrotado (despojos en salon/)`,
-    `  ${fmtBool(m.orbe2Creado && m.orbe3Creado)} Orbes duplicados en fortaleza/ (orbe2=${m.orbe2Creado ? "sí" : "no"}, orbe3=${m.orbe3Creado ? "sí" : "no"})`,
-    `  ${fmtBool(m.pocionCopiada)} Poción en vivero/`,
-    `  ${fmtBool(m.tamborEliminado)} Tambor eliminado en foso/`,
-    `  ${fmtBool(m.magoOscuro && m.fosoFin)} Enfrentamiento final en foso/ (mago-oscuro=${m.magoOscuro ? "sí" : "no"}, fin=${m.fosoFin ? "sí" : "no"})`,
-    `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/`,
-    `  ${fmtBool(m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno)} Robot ensamblado en .satelite/ (${m.robotMataAlumno ? "el robot abatió al alumno" : m.robotDerrotado ? "robot derrotado" : m.robotEnsamblado ? "ejecutable listo" : "sin enfrentamiento"})`,
-  ];
 
   const historyLines =
     audit.historyCommands.length === 0
       ? "  (Sin comandos registrados en .bash_history)"
       : audit.historyCommands.map((cmd, idx) => `  ${String(idx + 1).padStart(3, " ")}. ${cmd}`).join("\n");
+
+  let auditSectionLines: string[];
+
+  if (difficulty === "easy") {
+    const e = audit.easyMilestones;
+    const sigSection =
+      audit.signatures.length === 0
+        ? "  [PENDIENTE] No se ha encontrado firma.txt con contenido."
+        : audit.signatures
+            .map(
+              (sig) =>
+                `  [OK] Archivo: entrada/${sig.path}\n       Contenido: ${sig.content.trim() || "(vacío)"}`,
+            )
+            .join("\n");
+
+    auditSectionLines = [
+      "Hitos del Modo Fácil (10 objetivos):",
+      `  ${fmtBool(Boolean(e?.trampaEliminada))} 1. Eliminar trampa.txt en entrada/ (rm)`,
+      `  ${fmtBool(Boolean(e?.refugioCreado))} 2. Crear la carpeta refugio/ en entrada/ (mkdir)`,
+      `  ${fmtBool(Boolean(e?.salaVaciaEliminada))} 3. Eliminar la carpeta vacía pasillo/sala_vacia/ (rmdir)`,
+      `  ${fmtBool(Boolean(e?.cofreAbierto))} 4. Abrir el cofre ejecutando ./cofre en pasillo/`,
+      `  ${fmtBool(Boolean(e?.cuadroCopiado))} 5. Copiar galeria/cuadro.txt a entrada/ conservando el original (cp)`,
+      `  ${fmtBool(Boolean(e?.llaveMovida))} 6. Mover galeria/llave.txt a entrada/ (mv)`,
+      `  ${fmtBool(Boolean(e?.secretoVisible))} 7. Descubrir .secreto/ y renombrarla a secreto/ (ls -a y mv)`,
+      `  ${fmtBool(Boolean(e?.claveCreada))} 8. Leer pista.txt (cat) y crear clave.txt con la palabra secreta`,
+      `  ${fmtBool(Boolean(e?.firmaCreada) || audit.signatures.length > 0)} 9. Crear archivo de firma (firma.txt)`,
+      `  ${fmtBool(Boolean(e?.guardianCompletado))} 10. Completar el reto final ejecutando ./guardian`,
+      "",
+      "Firma del alumno/a (firma.txt):",
+      sigSection,
+    ];
+  } else {
+    const lootEntries = [
+      ["loot_1.txt (Armería)", audit.loot.loot_1],
+      ["loot_2.txt (Aviario)", audit.loot.loot_2],
+      ["loot_3.txt (Fortaleza)", audit.loot.loot_3],
+      ["loot_4.txt (Aguja)", audit.loot.loot_4],
+    ] as const;
+
+    const lootLines = lootEntries.map(([label, st]) => {
+      const movedCleanly = st.inEntrada && !st.inOrigin;
+      const detail = movedCleanly
+        ? "Movido correctamente a entrada/"
+        : st.inEntrada && st.inOrigin
+          ? "Copiado en entrada/, pero sigue existiendo en su origen (debía moverse con mv)"
+          : "Todavía no movido a entrada/";
+      return `  ${fmtBool(movedCleanly)} ${label}: ${detail}`;
+    });
+
+    const muralOk = audit.mural.inEntrada && audit.mural.inOrigin;
+    const muralDetail = muralOk
+      ? "Copiado a entrada/ manteniendo el original en camara/"
+      : audit.mural.inEntrada && !audit.mural.inOrigin
+        ? "En entrada/, pero falta el original en camara/ (debía copiarse con cp)"
+        : "No copiado aún a entrada/";
+
+    const bombsOk = audit.bombsRemaining.length === 0;
+    const bombsSection = bombsOk
+      ? "  [OK] Todas las bombas (bomba.txt) han sido desactivadas."
+      : [
+          `  [PENDIENTE] Quedan ${audit.bombsRemaining.length} bomba(s) sin desactivar:`,
+          ...audit.bombsRemaining.map((b) => `    - entrada/${b}`),
+        ].join("\n");
+
+    const sigSection =
+      audit.signatures.length === 0
+        ? "  [PENDIENTE] No se ha encontrado ningún archivo de firma (*estuvo aquí*)."
+        : audit.signatures
+            .map(
+              (sig) =>
+                `  [OK] Archivo: entrada/${sig.path}\n       Contenido: ${sig.content.trim() || "(vacío)"}`,
+            )
+            .join("\n");
+
+    const m = audit.milestones;
+    const milestoneLines = [
+      `  ${fmtBool(m.capillaVisible)} .capilla revelada (renombrada a capilla)`,
+      `  ${fmtBool(m.bovedaVisible)} .boveda revelada (renombrada a boveda)`,
+      `  ${fmtBool(m.notaVisible)} .nota revelada (renombrada a nota)`,
+      `  ${fmtBool(m.estatuaDestruida)} Estatua destruida (pedazos en camara/)`,
+      `  ${fmtBool(m.monstruoDerrotado)} Monstruo derrotado (despojos en salon/)`,
+      `  ${fmtBool(m.orbe2Creado && m.orbe3Creado)} Orbes duplicados en fortaleza/ (orbe2=${m.orbe2Creado ? "sí" : "no"}, orbe3=${m.orbe3Creado ? "sí" : "no"})`,
+      `  ${fmtBool(m.pocionCopiada)} Poción en vivero/`,
+      `  ${fmtBool(m.tamborEliminado)} Tambor eliminado en foso/`,
+      `  ${fmtBool(m.magoOscuro && m.fosoFin)} Enfrentamiento final en foso/ (mago-oscuro=${m.magoOscuro ? "sí" : "no"}, fin=${m.fosoFin ? "sí" : "no"})`,
+      `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/`,
+      `  ${fmtBool(m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno)} Robot ensamblado en .satelite/ (${m.robotMataAlumno ? "el robot abatió al alumno" : m.robotDerrotado ? "robot derrotado" : m.robotEnsamblado ? "ejecutable listo" : "sin enfrentamiento"})`,
+    ];
+
+    auditSectionLines = [
+      "Botines (mv hacia entrada/):",
+      ...lootLines,
+      "",
+      "Mensaje mural (cp hacia entrada/):",
+      `  ${fmtBool(muralOk)} mensaje_pared.txt: ${muralDetail}`,
+      "",
+      "Bombas (rm bomba.txt):",
+      bombsSection,
+      "",
+      'Firma en la mazmorra (cat > "Nombre Apellidos estuvo aquí"):',
+      sigSection,
+      "",
+      "Hitos de exploración y juego:",
+      ...milestoneLines,
+    ];
+  }
 
   return [
     "======================================================================",
@@ -128,6 +180,7 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
     "======================================================================",
     `Alumno/a:           ${fullName}`,
     `${groupLine}Usuario terminal:   ${posixUser}`,
+    `Dificultad:         ${difficultyLabel}`,
     `Inicio de sesión:   ${sessionStartedAtIso}`,
     `Fecha de guardado:  ${savedAtIso}`,
     "Privacidad:         Generado 100% en local (navegador del alumno).",
@@ -135,20 +188,7 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
     "----------------------------------------------------------------------",
     "1. RESUMEN DE AUDITORÍA AUTOMÁTICA",
     "----------------------------------------------------------------------",
-    "Botines (mv hacia entrada/):",
-    ...lootLines,
-    "",
-    "Mensaje mural (cp hacia entrada/):",
-    `  ${fmtBool(muralOk)} mensaje_pared.txt: ${muralDetail}`,
-    "",
-    "Bombas (rm bomba.txt):",
-    bombsSection,
-    "",
-    "Firma en la mazmorra (cat > \"Nombre Apellidos estuvo aquí\"):",
-    sigSection,
-    "",
-    "Hitos de exploración y juego:",
-    ...milestoneLines,
+    ...auditSectionLines,
     "",
     "----------------------------------------------------------------------",
     "2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)",

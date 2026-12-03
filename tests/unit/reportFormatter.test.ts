@@ -94,5 +94,34 @@ describe("reportFormatter", () => {
       mergedTranscript: "",
     });
     expect(deadByRobotReport).toContain("[OK] Robot ensamblado en .satelite/ (el robot abatió al alumno)");
+
+    const easyReport = formatDeliveryReport({
+      student: { firstName: "Helen", lastName: "Chufe", group: "4º ESO A" },
+      difficulty: "easy",
+      audit: {
+        ...audit,
+        difficulty: "easy",
+        signatures: [{ path: "secreto/firma.txt", content: "Helen Chufe estuvo aquí" }],
+        easyMilestones: {
+          trampaEliminada: true,
+          refugioCreado: true,
+          salaVaciaEliminada: true,
+          cofreAbierto: true,
+          cuadroCopiado: true,
+          llaveMovida: true,
+          secretoVisible: true,
+          claveCreada: true,
+          firmaCreada: true,
+          guardianCompletado: false,
+        },
+      },
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-25T10:00:00.000Z",
+      mergedTranscript: "",
+    });
+    expect(easyReport).toContain("Dificultad:         Modo fácil (10 hitos)");
+    expect(easyReport).toContain("[OK] 1. Eliminar trampa.txt en entrada/ (rm)");
+    expect(easyReport).toContain("[PENDIENTE] 10. Completar el reto final ejecutando ./guardian");
+    expect(easyReport).toContain("Helen Chufe estuvo aquí");
   });
 });

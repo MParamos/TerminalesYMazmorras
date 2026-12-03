@@ -1,0 +1,24 @@
+====================================================================
+  SALA SECRETA DEL GUARDIÁN (MODO FÁCIL)
+====================================================================
+
+¡Genial! Has encontrado la sala oculta. Aquí están los últimos
+tres retos para completar los 10 hitos:
+
+1) LEER UNA PISTA (`cat`) Y CREAR UN ARCHIVO DE TEXTO:
+   Lee el archivo `pista.txt` usando:
+       cat pista.txt
+   Dentro encontrarás una palabra secreta. Crea un archivo llamado
+   `clave.txt` que contenga esa palabra. Puedes hacerlo de cualquiera
+   de estas formas:
+       echo PALABRA > clave.txt
+   o con el editor `nano clave.txt` (guardar: Ctrl+O, Enter; salir: Ctrl+X).
+
+2) DEJAR TU FIRMA EN UN ARCHIVO DE TEXTO (`firma.txt`):
+   Crea un archivo llamado `firma.txt` escribiendo dentro tu nombre
+   (por ejemplo: `echo "Soy Esther Colero" > firma.txt`, o usando
+   `cat > firma.txt` + Enter + Ctrl+D, o con `nano firma.txt`).
+
+3) HABLAR CON EL GUARDIÁN FINAL (`./guardian`):
+   Cuando quieras cerrar la aventura, ejecuta:
+       ./guardian
