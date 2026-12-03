@@ -131,8 +131,16 @@ a.footer-link:hover {
   flex-wrap: wrap;
 }
 
+.brand-logo-link {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .brand-logo {
-  height: 2.5rem;
+  height: 4.25rem;
+  width: auto;
+  display: block;
   filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.3));
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
@@ -692,6 +700,10 @@ code {
 }
 
 @media (max-width: 640px) {
+  .brand-logo {
+    height: 3.4rem;
+  }
+
   .modal-overlay {
     padding: 0.5rem;
   }

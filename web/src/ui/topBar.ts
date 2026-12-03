@@ -1,4 +1,4 @@
-import { APP_CONFIG } from "../config";
+import { APP_CONFIG, resolveRelativeAsset } from "../config";
 import type { StudentProfile } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
 import type { TranslationKey } from "../i18n/translations";
@@ -26,12 +26,13 @@ export function mountTopBar(
   i18n: I18nStore,
   callbacks: TopBarCallbacks,
 ): TopBarController {
+  const headerLogoUrl = resolveRelativeAsset(APP_CONFIG.assets.headerLogo);
   headerEl.className = "site-header";
   headerEl.innerHTML = `
     <div class="header-inner">
       <div class="brand-row">
-        <a href="${APP_CONFIG.authorUrl}" target="_blank" rel="noopener noreferrer" class="brand-logo-link" title="${APP_CONFIG.authorName}">
-          <img src="${APP_CONFIG.logoUrl}" alt="Logo ${APP_CONFIG.authorName}" class="brand-logo" onerror="this.style.display='none'" />
+        <a href="${APP_CONFIG.authorUrl}" target="_blank" rel="noopener noreferrer" class="brand-logo-link" title="miguelparamos.com">
+          <img src="${headerLogoUrl}" alt="Logo MPáramos - ${APP_CONFIG.title}" class="brand-logo" />
         </a>
         <div class="brand-titles">
           <h1 class="site-title">

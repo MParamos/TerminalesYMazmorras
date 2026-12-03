@@ -17,6 +17,7 @@ export const APP_CONFIG = {
   bgVideoUrl: "/video/fondowebcomprimido.mp4",
   logoUrl: "/img/mparamos%20logo%20vectorial.svg",
   assets: {
+    headerLogo: "./assets/logo-terminales-mazmorras.svg",
     v86Wasm: "./assets/v86/v86.wasm",
     seabios: "./assets/v86/seabios.bin",
     vgabios: "./assets/v86/vgabios.bin",

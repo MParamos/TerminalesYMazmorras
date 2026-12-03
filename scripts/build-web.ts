@@ -31,6 +31,10 @@ async function buildWeb(): Promise<void> {
   console.log("[2/3] Copiando HTML, CSS y documentación de licencias...");
   cpSync(join(WEB_DIR, "index.html"), join(DIST_DIR, "index.html"));
   cpSync(join(WEB_DIR, "styles/main.css"), join(DIST_DIR, "assets/main.css"));
+  cpSync(
+    join(WEB_DIR, "assets/logo-terminales-mazmorras.svg"),
+    join(DIST_DIR, "assets/logo-terminales-mazmorras.svg"),
+  );
   const xtermCssCandidates = [
     join(WEB_DIR, "node_modules/@xterm/xterm/css/xterm.css"),
     join(PROJECT_ROOT, "node_modules/@xterm/xterm/css/xterm.css"),

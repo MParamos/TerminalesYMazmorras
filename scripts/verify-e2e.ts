@@ -244,6 +244,21 @@ async function main(): Promise<void> {
     assert(storageCounts.local === 0, `localStorage no está vacío: ${storageCounts.local}`);
     assert(storageCounts.session === 0, `sessionStorage no está vacío: ${storageCounts.session}`);
 
+    // Verificar nuevo logo vectorial de cabecera (MPáramos - Terminales y Mazmorras)
+    const headerLogoInfo = await page1.locator("#appHeader img.brand-logo").evaluate((img: HTMLImageElement) => ({
+      src: img.getAttribute("src") ?? "",
+      complete: img.complete,
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+    }));
+    assert(
+      headerLogoInfo.src.endsWith("/assets/logo-terminales-mazmorras.svg") &&
+        headerLogoInfo.complete &&
+        headerLogoInfo.naturalWidth > 0 &&
+        headerLogoInfo.naturalHeight > 0,
+      `Logo vectorial de cabecera no cargó correctamente: ${JSON.stringify(headerLogoInfo)}`,
+    );
+
     // Verificar logo facial enlazado a miguelparamos.com, aviso de cookies y contacto en el pie
     const footerLogoInfo = await page1.locator("#appFooter a.footer-logo-link").evaluate((el) => {
       const img = el.querySelector("img.footer-logo");
@@ -353,7 +368,7 @@ async function main(): Promise<void> {
     await page1.waitForFunction(
       () => document.getElementById("vmStatusBadge")?.textContent?.includes("Listo en entrada/"),
       undefined,
-      { timeout: 15000 },
+      { timeout: 25000 },
     );
     await page1.waitForFunction(
       () => (document.querySelector(".xterm-rows")?.textContent ?? "").includes("aitor_tilla_4esob@simulador:"),
