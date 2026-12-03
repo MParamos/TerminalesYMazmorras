@@ -81,5 +81,11 @@ describe("i18n (translations y placeholderNames)", () => {
     expect(t("es", "zip_filename_prefix")).toBe("Terminales_Y_Mazmorras");
     expect(t("en", "zip_filename_prefix")).toBe("Terminals_And_Dungeons");
     expect(t("fr", "zip_filename_prefix")).toBe("Terminaux_Et_Donjons");
+    expect(t("es", "footer_cookies_notice")).toContain("cookies");
+    expect(t("en", "footer_cookies_notice")).toContain("cookies");
+    expect(t("fr", "footer_cookies_notice")).toContain("cookies");
+    expect(t("es", "footer_contact_prompt")).toContain("dudas");
+    expect(t("en", "footer_contact_prompt")).toContain("questions");
+    expect(t("fr", "footer_contact_prompt")).toContain("questions");
   });
 });

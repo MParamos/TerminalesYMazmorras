@@ -244,8 +244,29 @@ async function main(): Promise<void> {
     assert(storageCounts.local === 0, `localStorage no está vacío: ${storageCounts.local}`);
     assert(storageCounts.session === 0, `sessionStorage no está vacío: ${storageCounts.session}`);
 
-    // Verificar estilo unificado de enlaces del pie (verde #10b981 y hover degradado animado sin recuadro)
-    const footerLinkBaseStyles = await page1.locator("#appFooter a").evaluateAll((els) =>
+    // Verificar logo facial enlazado a miguelparamos.com, aviso de cookies y contacto en el pie
+    const footerLogoInfo = await page1.locator("#appFooter a.footer-logo-link").evaluate((el) => {
+      const img = el.querySelector("img.footer-logo");
+      return {
+        href: el.getAttribute("href") ?? "",
+        src: img?.getAttribute("src") ?? "",
+      };
+    });
+    assert(
+      footerLogoInfo.href === "https://www.miguelparamos.com" &&
+        footerLogoInfo.src === "/img/mparamos%20logo%20vectorial.svg",
+      `Logo facial del footer inesperado: ${JSON.stringify(footerLogoInfo)}`,
+    );
+    const footerBottomText = (await page1.locator("#appFooter .footer-bottom").textContent()) ?? "";
+    assert(
+      footerBottomText.includes("no usa cookies") && footerBottomText.includes("hola@miguelparamos.com"),
+      `Falta aviso de cookies o contacto en .footer-bottom: ${JSON.stringify(footerBottomText)}`,
+    );
+    const contactHref = await page1.locator("#appFooter a.footer-contact-link").getAttribute("href");
+    assert(contactHref === "mailto:hola@miguelparamos.com", `Href de contacto inesperado: ${contactHref}`);
+
+    // Verificar estilo unificado de enlaces de texto del pie (verde #10b981 y hover degradado animado sin recuadro)
+    const footerLinkBaseStyles = await page1.locator("#appFooter a.mparamos-link").evaluateAll((els) =>
       els.map((el) => {
         const s = window.getComputedStyle(el);
         return {
@@ -256,7 +277,7 @@ async function main(): Promise<void> {
       }),
     );
     assert(
-      footerLinkBaseStyles.length >= 10 &&
+      footerLinkBaseStyles.length >= 11 &&
         footerLinkBaseStyles.every((s) => s.color === "rgb(16, 185, 129)" && s.borderTopWidth === "0px"),
       `Estilo base inesperado en enlaces del pie: ${JSON.stringify(footerLinkBaseStyles)}`,
     );
@@ -340,13 +361,18 @@ async function main(): Promise<void> {
       { timeout: 5000 },
     );
 
-    // Cambiar idioma a inglés y francés en vivo y comprobar que el prompt pasa a @simulator y @simulateur
-    for (const [lang, expectedHost] of [
-      ["en", "simulator"],
-      ["fr", "simulateur"],
+    // Cambiar idioma a inglés y francés en vivo y comprobar prompt (@simulator/@simulateur) y pie de cookies traducido
+    for (const [lang, expectedHost, expectedCookies] of [
+      ["en", "simulator", "no cookies"],
+      ["fr", "simulateur", "ni cookies"],
     ] as const) {
       await page1.click(`#appFooter .flag-btn[data-lang="${lang}"]`);
       await page1.waitForFunction((target) => document.documentElement.lang === target, lang, { timeout: 3000 });
+      const localizedBottom = (await page1.locator("#appFooter .footer-bottom").textContent()) ?? "";
+      assert(
+        localizedBottom.includes(expectedCookies),
+        `El aviso de cookies del footer no se tradujo a ${lang}: ${JSON.stringify(localizedBottom)}`,
+      );
       await page1.locator(".xterm-helper-textarea").focus();
       const deadline = Date.now() + 8000;
       let matched = false;

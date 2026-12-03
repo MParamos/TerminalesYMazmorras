@@ -74,7 +74,9 @@ const es = {
   btn_confirm_reset: "Sí, reiniciar desde cero",
   footer_by: "Por",
   footer_source_code: "Código fuente (Git)",
-  footer_local_ram: "100 % local en RAM (sin envío de datos al servidor).",
+  footer_cookies_notice:
+    "Este sitio no usa cookies ni rastreo; tus datos permanecen únicamente en la memoria RAM local sin enviarse al servidor.",
+  footer_contact_prompt: "¿Has encontrado algún error o tienes dudas?",
   footer_based_on: "Basado en",
   footer_engine: "Motor",
   footer_packages: "paquetes",
@@ -159,7 +161,9 @@ const en: TranslationDictionary = {
   btn_confirm_reset: "Yes, reset from scratch",
   footer_by: "By",
   footer_source_code: "Source code (Git)",
-  footer_local_ram: "100% local in RAM (no data sent to server).",
+  footer_cookies_notice:
+    "This site uses no cookies or tracking; your data stays strictly in local RAM and is never sent to any server.",
+  footer_contact_prompt: "Found a bug or have questions?",
   footer_based_on: "Based on",
   footer_engine: "Engine",
   footer_packages: "packages",
@@ -241,7 +245,9 @@ const fr: TranslationDictionary = {
   btn_confirm_reset: "Oui, tout réinitialiser",
   footer_by: "Par",
   footer_source_code: "Code source (Git)",
-  footer_local_ram: "100 % local en RAM (aucune donnée envoyée au serveur).",
+  footer_cookies_notice:
+    "Ce site n'utilise ni cookies ni suivi ; tes données restent uniquement dans la RAM locale sans jamais être envoyées au serveur.",
+  footer_contact_prompt: "Tu as trouvé un bug ou tu as des questions ?",
   footer_based_on: "Basé sur",
   footer_engine: "Moteur",
   footer_packages: "paquets",

@@ -13,6 +13,7 @@ export const APP_CONFIG = {
     mit: "https://opensource.org/license/mit",
   },
   repoUrl: "https://github.com/MParamos/TerminalesYMazmorras",
+  contactEmail: "hola@miguelparamos.com",
   bgVideoUrl: "/video/fondowebcomprimido.mp4",
   logoUrl: "/img/mparamos%20logo%20vectorial.svg",
   assets: {
