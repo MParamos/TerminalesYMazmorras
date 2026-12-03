@@ -14,50 +14,22 @@
 #
 
 floors=666
+step_delay=0.04
+
 countdown () {
-	var=${floors}
-	len=${#var} 
-	echo -n $var
-    let m=var-1
-	for t in `seq ${m} -1 1`
-	do
-		sleep 0.1
-		for i in `seq ${len} -1 1`
-		do
-			echo -ne '\b'
-		done
-		if [ $len -gt ${#t} ]
-		then
-            let l=len-1
-			for n in `seq ${l} -1 ${#t}`
-			do
-				echo -n '0'
-			done
-		fi
-		echo -n $t
-	done
+    for t in $(seq 651 -15 16) 1; do
+        printf '\rPlanta %03d / 666  ' "$t"
+        sleep "$step_delay"
+    done
+    printf '\rPlanta 001 / 666\n'
 }
 
-
 countup () {
-	var=${floors}
-	for t in `seq 1 ${var}`
-	do
-		sleep 0.1
-        len=${#t}
-		for i in `seq 1 ${#var}`
-		do
-			echo -ne '\b'
-		done
-        if [ ${len} -lt ${#var} ]; then
-            let n=${#var}-len
-            for j in `seq 1 ${n}`
-            do
-                echo -ne '0'
-            done
-        fi
-        echo -n $t
-	done
+    for t in $(seq 15 15 660) 666; do
+        printf '\rPlanta %03d / 666  ' "$t"
+        sleep "$step_delay"
+    done
+    printf '\rPlanta 666 / 666\n'
 }
 
 if grep --quiet UP .direction; then
@@ -65,42 +37,44 @@ if grep --quiet UP .direction; then
 Oyes un ligero zumbido y sientes una pesadez en los
 pies, con una vaga e inquietante sensación de movimiento.
 
-Una pantalla mágica muestra:
+Una pantalla mágica muestra el destino: Planta 666 (Satélite)
 
 EOF
     countup
     cat << EOF
 
-Las puertas se abren deslizándose, sin nada más que oscuridad más allá (puerta).
+Las puertas se abren deslizándose hacia el satélite (puerta).
+Tienes 20 segundos antes de que vuelvan a cerrarse: cd puerta
 
 EOF
     echo "DOWN" > .direction
-    ln -sf .satelite puerta && \
-        sleep 10 && \
-        echo "Las puertas se cierran deslizándose." && \
-        rm puerta &> /dev/null && \
-    echo "DOWN" > .direction &
+    ln -sf .satelite puerta && (
+        sleep 20
+        echo "Las puertas se cierran deslizándose."
+        rm -f puerta &> /dev/null
+    ) &
     echo
 else
     cat << EOF
 Oyes un ligero zumbido y sientes una ligereza en los
 pies, con una vaga e inquietante sensación de movimiento.
 
-Una pantalla mágica muestra:
+Una pantalla mágica muestra el destino: Planta 001 (Entresuelo)
 
 EOF
     countdown
     echo
-    echo
-    echo "UP" > .direction &
+    echo "UP" > .direction
     cat << EOF
-Las puertas se abren deslizándose, sin nada más que oscuridad más allá (puerta).
+Las puertas se abren deslizándose de vuelta al entresuelo (puerta).
+Tienes 20 segundos antes de que vuelvan a cerrarse: cd puerta
 
 EOF
-    sleep 10 && \
-        ln -sf .. puerta && \
-        echo "Las puertas se cierran deslizándose." && \
-        rm puerta &> /dev/null &
+    ln -sf .. puerta && (
+        sleep 20
+        echo "Las puertas se cierran deslizándose."
+        rm -f puerta &> /dev/null
+    ) &
     echo
 fi
 

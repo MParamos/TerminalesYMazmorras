@@ -1,35 +1,38 @@
-Este es el cuaderno de Thraal, Artífice del Reino de
-Nor. He estado estudiando las máquinas que yacen en este
-Satélite. Tengo una forma de combinar las partes para formar un
-gólem, un *robot*, usando el mismo encantamiento que utilizo para
-ver letreros y pergaminos en mi mundo natal (`cat`). He descubierto
-que para dar vida al robot debo pronunciar el
-siguiente hechizo:
+====================================================================
+  CUADERNO DE THRAAL — ARTÍFICE DEL REINO DE NOR
+====================================================================
 
-    chmod +x robot
+He estudiado las piezas del robot que yacen en este Satélite:
+`alpha`, `beta`, `gamma` y `delta`.
 
-He etiquetado las cuatro partes como alpha, beta, gamma, delta,
-pero ese no es el orden en el que debo combinarlas. Debo
-pasar las partes combinadas a otro hechizo que
-documentaré a continuación. El primer encantamiento que probé fue así:
+Para ensamblar y activar el robot debes seguir exactamente estos
+cuatro pasos en orden:
 
-    cat alpha beta gamma delta | base64 -d > robot
+1) COMBINAR LAS PIEZAS EN EL ORDEN CORRECTO Y DECODIFICARLAS:
+   Las anotaciones finales confirman que el orden válido de las
+   cuatro piezas es:
 
-...pero eso produjo el siguiente error:
+       delta beta alpha gamma
 
-    base64: entrada inválida
+   Únelas con `cat` y pásalas con una tubería (`|`) al comando
+   `base64 -d` guardando el resultado en un archivo llamado `robot`:
 
-He notado que no todos los órdenes producen el mismo error,
-pero el robot resultante sigue sin funcionar. Descubrí otro
-encantamiento que me dirá si el robot está ensamblado correctamente:
+       cat delta beta alpha gamma | base64 -d > robot
 
-    sha256sum -c sha256sums
+2) VERIFICAR QUE EL ROBOT ESTÁ BIEN ENSAMBLADO:
+   Comprueba su firma SHA-256 con el archivo `sha256sums`:
 
-Intentaré cada combinación y documentaré la que
-tenga éxito.
+       sha256sum -c sha256sums
 
-    alpha beta delta gamma 
-    alpha delta bet
+   (Debe responder: `robot: OK`.)
 
-Parece haber sangre seca en el cuaderno, y el
-resto de las páginas están en blanco.
+3) DARLE PERMISO DE EJECUCIÓN:
+   Sin este paso, Linux no te dejará encenderlo:
+
+       chmod +x robot
+
+4) ACTIVAR EL ROBOT:
+   Ejecútalo (asegúrate de llevar tu espada/armadura si quieres
+   tener ventaja en el combate):
+
+       ./robot

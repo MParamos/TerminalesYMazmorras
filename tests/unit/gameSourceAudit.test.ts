@@ -76,6 +76,20 @@ describe("Fase 0: Auditoría estática de game-src", () => {
       rmSync(tempDir, { recursive: true, force: true });
     }
   });
+
+  test("pantalla del ascensor muestra destino, es rápida (step_delay <= 0.05) y cuaderno da los 4 pasos claros", () => {
+    const pantalla = readFileSync(join(GAME_ENTRADA_DIR, ".grieta/aguja/entresuelo/.ascensor/pantalla"), "utf8");
+    expect(pantalla).toContain("Planta 666");
+    expect(pantalla).toContain("Planta 001");
+    expect(pantalla).toContain("step_delay=0.04");
+
+    const cuaderno = readFileSync(join(GAME_ENTRADA_DIR, ".grieta/aguja/entresuelo/.ascensor/.satelite/cuaderno"), "utf8");
+    expect(cuaderno).toContain("cat delta beta alpha gamma | base64 -d > robot");
+    expect(cuaderno).toContain("sha256sum -c sha256sums");
+    expect(cuaderno).toContain("chmod +x robot");
+    expect(cuaderno).toContain("./robot");
+    expect(cuaderno).not.toContain("cat alpha beta gamma delta");
+  });
 });
 
 describe("Auditoría estática de game-src-facil (Modo Fácil)", () => {
