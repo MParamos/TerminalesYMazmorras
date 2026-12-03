@@ -329,19 +329,12 @@ a.mparamos-link:hover {
   flex-wrap: wrap;
 }
 
-.footer-link,
-.footer-btn-link {
+.footer-link {
   color: #60a5fa;
   text-decoration: none;
-  background: none;
-  border: none;
-  font: inherit;
-  cursor: pointer;
-  padding: 0;
 }
 
-.footer-link:hover,
-.footer-btn-link:hover {
+.footer-link:hover {
   text-decoration: underline;
   color: #93c5fd;
 }
@@ -360,8 +353,7 @@ a.mparamos-link:hover {
   overscroll-behavior: contain;
 }
 
-#helpModal,
-#licensesModal {
+#helpModal {
   z-index: 110;
 }
 
@@ -384,10 +376,6 @@ a.mparamos-link:hover {
 
 .modal-card:has(.modal-body) {
   overflow: hidden;
-}
-
-.modal-card--wide {
-  max-width: 560px;
 }
 
 .modal-header {
@@ -565,22 +553,6 @@ a.mparamos-link:hover {
 
 .help-list dd {
   color: #d1d5db;
-}
-
-.license-list {
-  list-style: disc;
-  padding-left: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.85rem;
-  color: #d1d5db;
-}
-
-.license-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .modal-actions {

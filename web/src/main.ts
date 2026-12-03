@@ -44,7 +44,7 @@ function bootstrap(): void {
   let operationBusy = false;
 
   const auxModals = mountAuxModals(modalsRoot);
-  mountFooter(footerEl, () => auxModals.openLicenses());
+  mountFooter(footerEl);
 
   const terminal = new TerminalController({
     container: terminalContainer,

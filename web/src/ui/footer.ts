@@ -1,10 +1,14 @@
-import { APP_CONFIG } from "../config";
+import { APP_CONFIG, resolveRelativeAsset } from "../config";
 
 /**
  * Pie de página fiel a www.miguelparamos.com con autoría exclusiva de Miguel Páramos,
- * licencia GNU GPLv3, enlace al repositorio y atribución a Bashcrawl y librerías usadas.
+ * enlace al repositorio y enlaces directos al texto de cada licencia utilizada
+ * (incluyendo Bashcrawl, v86, xterm.js, fflate y Alpine Linux).
  */
-export function mountFooter(footerEl: HTMLElement, onOpenLicenses: () => void): void {
+export function mountFooter(footerEl: HTMLElement): void {
+  const { licenses } = APP_CONFIG;
+  const alpinePackagesUrl = resolveRelativeAsset(APP_CONFIG.assets.alpinePackagesTxt);
+
   footerEl.className = "site-footer";
   footerEl.innerHTML = `
     <div class="footer-inner">
@@ -19,13 +23,13 @@ export function mountFooter(footerEl: HTMLElement, onOpenLicenses: () => void): 
       </div>
       <div class="footer-right">
         <p>
-          Basado en <strong>Bashcrawl</strong> (GPLv3) · Motor <strong>v86</strong> (BSD 2-Clause) ·
-          <strong>xterm.js</strong> (MIT) · <strong>fflate</strong> (MIT) · <strong>Alpine Linux</strong> ·
-          <button type="button" id="footerLicensesBtn" class="footer-btn-link">Licencias y paquetes</button>
+          Basado en <strong>Bashcrawl</strong> (<a href="${licenses.gplv3}" target="_blank" rel="noopener noreferrer" class="footer-link">GPLv3</a>) ·
+          Motor <strong>v86</strong> (<a href="${licenses.bsd2Clause}" target="_blank" rel="noopener noreferrer" class="footer-link">BSD 2-Clause</a>) ·
+          <strong>xterm.js</strong> (<a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="footer-link">MIT</a>) ·
+          <strong>fflate</strong> (<a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="footer-link">MIT</a>) ·
+          <strong>Alpine Linux</strong> (<a href="${licenses.gplv2}" target="_blank" rel="noopener noreferrer" class="footer-link">GPLv2</a> / <a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="footer-link">MIT</a> · <a href="${alpinePackagesUrl}" target="_blank" rel="noopener noreferrer" class="footer-link">paquetes</a>)
         </p>
       </div>
     </div>
   `;
-
-  footerEl.querySelector<HTMLButtonElement>("#footerLicensesBtn")!.addEventListener("click", onOpenLicenses);
 }

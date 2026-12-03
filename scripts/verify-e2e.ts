@@ -125,13 +125,47 @@ async function main(): Promise<void> {
 
     await page1.goto(baseUrl, { waitUntil: "domcontentloaded" });
 
-    // Comprobar estética y pie con atribución y enlace al repo
+    // Comprobar estética y pie con enlaces directos a todas las licencias (incluyendo Alpine Linux) y sin modal de licencias
     const footerText = await page1.locator("#appFooter").textContent();
     assert(footerText?.includes("Miguel Páramos"), "Falta autoría Miguel Páramos en footer");
     assert(footerText?.includes("Bashcrawl"), "Falta atribución a Bashcrawl en footer");
     assert(footerText?.includes("v86"), "Falta atribución a v86 en footer");
     assert(footerText?.includes("xterm.js"), "Falta atribución a xterm.js en footer");
+    assert(footerText?.includes("Alpine Linux"), "Falta atribución a Alpine Linux en footer");
     assert(footerText?.includes("Código fuente"), "Falta enlace al repositorio en footer");
+
+    const footerLinks = await page1.locator("#appFooter a.footer-link").evaluateAll((els) =>
+      els.map((el) => ({
+        text: (el.textContent ?? "").trim(),
+        href: el.getAttribute("href") ?? "",
+      })),
+    );
+    assert(
+      footerLinks.some((l) => l.text === "GNU GPLv3" && l.href === "https://www.gnu.org/licenses/gpl-3.0.html"),
+      "Falta enlace GNU GPLv3 en footer",
+    );
+    assert(
+      footerLinks.some((l) => l.text === "GPLv3" && l.href === "https://www.gnu.org/licenses/gpl-3.0.html"),
+      "Falta enlace GPLv3 de Bashcrawl en footer",
+    );
+    assert(
+      footerLinks.some((l) => l.text === "BSD 2-Clause" && l.href === "https://opensource.org/license/bsd-2-clause"),
+      "Falta enlace BSD 2-Clause de v86 en footer",
+    );
+    assert(
+      footerLinks.filter((l) => l.text === "MIT" && l.href === "https://opensource.org/license/mit").length >= 3,
+      "Faltan enlaces MIT (xterm.js, fflate y Alpine Linux) en footer",
+    );
+    assert(
+      footerLinks.some((l) => l.text === "GPLv2" && l.href === "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html"),
+      "Falta enlace GPLv2 de Alpine Linux en footer",
+    );
+    assert(
+      footerLinks.some((l) => l.text === "paquetes" && l.href.endsWith("/ALPINE_PACKAGES.txt")),
+      "Falta enlace a ALPINE_PACKAGES.txt en footer",
+    );
+    assert((await page1.locator("#licensesModal").count()) === 0, "El modal de licencias no debería existir");
+    assert((await page1.locator("#footerLicensesBtn").count()) === 0, "El botón de modal de licencias no debería existir");
 
     // Esperar a que los assets estén precargados para medir el arranque real desde snapshot
     await page1.waitForFunction(

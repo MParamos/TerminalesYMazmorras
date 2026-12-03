@@ -6,6 +6,12 @@ export const APP_CONFIG = {
   copyrightYear: 2026,
   licenseName: "GNU GPLv3",
   licenseUrl: "https://www.gnu.org/licenses/gpl-3.0.html",
+  licenses: {
+    gplv3: "https://www.gnu.org/licenses/gpl-3.0.html",
+    gplv2: "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html",
+    bsd2Clause: "https://opensource.org/license/bsd-2-clause",
+    mit: "https://opensource.org/license/mit",
+  },
   repoUrl: "https://github.com/MParamos/TerminalesYMazmorras",
   bgVideoUrl: "/video/fondowebcomprimido.mp4",
   logoUrl: "/img/mparamos%20logo%20vectorial.svg",

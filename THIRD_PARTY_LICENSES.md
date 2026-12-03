@@ -110,5 +110,5 @@ THE SOFTWARE.
 ## 5. Alpine Linux (Sistema operativo invitado ejecutado en `v86`)
 
 - **Sitio oficial:** <https://alpinelinux.org/>
-- **Licencias del SO invitado:** El sistema invitado empaquetado como imagen independiente para `v86` incluye paquetes de software libre bajo distintas licencias (entre ellas **GPLv2-only** para el kernel Linux y BusyBox, **MIT** para `musl`, y **GPLv3** para GNU `bash` y `coreutils`).
+- **Licencias del SO invitado:** El sistema invitado empaquetado como imagen independiente para `v86` incluye paquetes de software libre bajo distintas licencias (entre ellas **GPLv2-only** para el kernel Linux y BusyBox, **MIT** para `musl`, y **GPLv3** para GNU `bash`, `coreutils` y `nano`).
 - **Cumplimiento y oferta de código fuente:** Este repositorio **no** almacena binarios precompilados de Alpine Linux en el historial Git; únicamente incluye el `Dockerfile` y scripts reproducibles de construcción desde los repositorios oficiales de Alpine (`aports`). Junto con los artefactos compilados en `dist/` se acompaña el inventario exacto de paquetes instalados (`ALPINE_PACKAGES.txt`) y la referencia a los fuentes oficiales correspondientes en <https://git.alpinelinux.org/aports/>.

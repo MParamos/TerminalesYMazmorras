@@ -1,12 +1,9 @@
-import { APP_CONFIG, resolveRelativeAsset } from "../config";
-
 /**
- * Modales auxiliares: Ayuda rápida sin spoilers, Confirmación de reinicio y Licencias/Atribuciones.
+ * Modales auxiliares: Ayuda rápida sin spoilers y Confirmación de reinicio.
  * Diseñados con cabecera y acciones fijas + cuerpo desplazable para pantallas móviles.
  */
 export function mountAuxModals(root: HTMLElement): {
   openHelp: () => void;
-  openLicenses: () => void;
   confirmReset: () => Promise<boolean>;
 } {
   const helpOverlay = document.createElement("div");
@@ -73,50 +70,9 @@ export function mountAuxModals(root: HTMLElement): {
     </div>
   `;
 
-  const licensesOverlay = document.createElement("div");
-  licensesOverlay.className = "modal-overlay is-hidden";
-  licensesOverlay.id = "licensesModal";
-  licensesOverlay.setAttribute("role", "dialog");
-  licensesOverlay.setAttribute("aria-modal", "true");
-  licensesOverlay.setAttribute("aria-labelledby", "licensesModalTitle");
-  licensesOverlay.innerHTML = `
-    <div class="modal-card modal-card--wide">
-      <div class="modal-header">
-        <div class="modal-header-row">
-          <h2 class="modal-title" id="licensesModalTitle">Licencias y atribuciones</h2>
-          <button type="button" class="modal-close-btn" data-close-licenses aria-label="Cerrar licencias">✕</button>
-        </div>
-        <div class="mparamos-line"></div>
-      </div>
-      <div class="modal-body">
-        <p class="modal-intro">
-          <strong>${APP_CONFIG.title}</strong> es software libre publicado bajo
-          <a href="${APP_CONFIG.licenseUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link">${APP_CONFIG.licenseName}</a>
-          por <a href="${APP_CONFIG.authorUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link">${APP_CONFIG.authorName}</a>.
-        </p>
-        <ul class="license-list">
-          <li><strong>Bashcrawl</strong> (obra original) — GNU GPLv3.</li>
-          <li><strong>v86</strong> (emulador x86 WebAssembly) — BSD 2-Clause License.</li>
-          <li><strong>xterm.js</strong> y <code>@xterm/addon-fit</code> — MIT License.</li>
-          <li><strong>fflate</strong> (empaquetado ZIP/GZIP en navegador) — MIT License.</li>
-          <li><strong>Alpine Linux i386</strong> (sistema operativo invitado) — Licencias libres mixtas (Linux/BusyBox GPLv2-only, musl MIT, GNU bash/coreutils GPLv3).</li>
-        </ul>
-        <div class="license-links">
-          <a href="${APP_CONFIG.repoUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Repositorio fuente</a>
-          <a href="${resolveRelativeAsset(APP_CONFIG.assets.thirdPartyLicenses)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">THIRD_PARTY_LICENSES.md</a>
-          <a href="${resolveRelativeAsset(APP_CONFIG.assets.alpinePackagesTxt)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">ALPINE_PACKAGES.txt</a>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary" data-close-licenses>Cerrar</button>
-      </div>
-    </div>
-  `;
-
-  root.append(helpOverlay, resetOverlay, licensesOverlay);
+  root.append(helpOverlay, resetOverlay);
 
   const closeHelp = () => helpOverlay.classList.add("is-hidden");
-  const closeLicenses = () => licensesOverlay.classList.add("is-hidden");
 
   helpOverlay.querySelectorAll("[data-close-help]").forEach((btn) => {
     btn.addEventListener("click", closeHelp);
@@ -125,17 +81,10 @@ export function mountAuxModals(root: HTMLElement): {
     if (e.target === helpOverlay) closeHelp();
   });
 
-  licensesOverlay.querySelectorAll("[data-close-licenses]").forEach((btn) => {
-    btn.addEventListener("click", closeLicenses);
-  });
-  licensesOverlay.addEventListener("click", (e) => {
-    if (e.target === licensesOverlay) closeLicenses();
-  });
-
   window.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (!helpOverlay.classList.contains("is-hidden")) closeHelp();
-    if (!licensesOverlay.classList.contains("is-hidden")) closeLicenses();
+    if (e.key === "Escape" && !helpOverlay.classList.contains("is-hidden")) {
+      closeHelp();
+    }
   });
 
   const confirmReset = (): Promise<boolean> =>
@@ -172,10 +121,6 @@ export function mountAuxModals(root: HTMLElement): {
     openHelp: () => {
       helpOverlay.classList.remove("is-hidden");
       helpOverlay.querySelector<HTMLElement>(".modal-body")?.scrollTo({ top: 0 });
-    },
-    openLicenses: () => {
-      licensesOverlay.classList.remove("is-hidden");
-      licensesOverlay.querySelector<HTMLElement>(".modal-body")?.scrollTo({ top: 0 });
     },
     confirmReset,
   };
