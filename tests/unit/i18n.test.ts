@@ -70,10 +70,13 @@ describe("i18n (translations y placeholderNames)", () => {
     expect(detectInitialLang("?lang=de")).toBe("es");
   });
 
-  test("t() interpola variables en los tres idiomas", () => {
+  test("t() interpola variables y devuelve vm_hostname en los tres idiomas", () => {
     expect(t("es", "placeholder_example", { value: "Aitor" })).toBe("Ej.: Aitor");
     expect(t("en", "placeholder_example", { value: "Justin" })).toBe("e.g. Justin");
     expect(t("fr", "placeholder_example", { value: "Alain" })).toBe("Ex. : Alain");
     expect(t("en", "status_restoring_pct", { pct: 75 })).toBe("Restoring save (75%)...");
+    expect(t("es", "vm_hostname")).toBe("simulador");
+    expect(t("en", "vm_hostname")).toBe("simulator");
+    expect(t("fr", "vm_hostname")).toBe("simulateur");
   });
 });

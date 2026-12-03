@@ -46,13 +46,37 @@ kill_player_processes() {
     /usr/bin/pkill "-$sig" -u 1000 2>/dev/null || true
 }
 
+apply_hostname() {
+    local new_host="$1"
+    if ! [[ "$new_host" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]]; then
+        return 1
+    fi
+    printf '%s\n' "$new_host" > /proc/sys/kernel/hostname 2>/dev/null || /bin/hostname "$new_host" 2>/dev/null || return 1
+    printf '%s\n' "$new_host" > /etc/hostname 2>/dev/null || true
+    return 0
+}
+
+handle_set_host() {
+    local new_host="$1"
+    if apply_hostname "$new_host"; then
+        printf 'SET_HOST_OK %s\n' "$new_host" >&3
+    else
+        printf 'SET_HOST_ERR invalid_hostname\n' >&3
+    fi
+}
+
 handle_set_user() {
     local new_user="$1"
     local mode="${2:-respawn}"
+    local new_host="${3:-}"
 
     if ! [[ "$new_user" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
         printf 'SET_USER_ERR invalid_username\n' >&3
         return
+    fi
+
+    if [ -n "$new_host" ]; then
+        apply_hostname "$new_host" || true
     fi
 
     if [ "$new_user" != "$ACTIVE_USER" ]; then
@@ -289,9 +313,13 @@ while IFS= read -r -u 3 line; do
         PING)
             printf 'PONG\n' >&3
             ;;
+        SET_HOST\ *)
+            read -r _ new_host <<< "$line"
+            handle_set_host "${new_host:-}"
+            ;;
         SET_USER\ *)
-            read -r _ new_user mode <<< "$line"
-            handle_set_user "${new_user:-}" "${mode:-respawn}"
+            read -r _ new_user mode new_host <<< "$line"
+            handle_set_user "${new_user:-}" "${mode:-respawn}" "${new_host:-}"
             ;;
         RESIZE\ *)
             read -r _ cols rows <<< "$line"

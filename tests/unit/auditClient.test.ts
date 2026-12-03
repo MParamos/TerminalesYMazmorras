@@ -117,27 +117,35 @@ describe("AuditClient (protocolo ttyS1)", () => {
     client.dispose();
   });
 
-  test("envía SET_USER con modo respawn/norespawn y propaga errores SET_USER_ERR", async () => {
+  test("envía SET_USER con modo respawn/norespawn + hostname opcional y SET_HOST con manejo de errores", async () => {
     const sentLines: string[] = [];
     const channel = createMockSerialChannel((line, emit) => {
       sentLines.push(line);
-      if (line === "SET_USER aitor_tilla_4esob respawn") {
+      if (line === "SET_USER aitor_tilla_4esob respawn simulador") {
         emit("SET_USER_OK aitor_tilla_4esob\n");
       } else if (line === "SET_USER esther_colero_4esoa norespawn") {
         emit("SET_USER_OK esther_colero_4esoa\n");
       } else if (line.startsWith("SET_USER ")) {
         emit("SET_USER_ERR user_exists\n");
+      } else if (line === "SET_HOST simulator") {
+        emit("SET_HOST_OK simulator\n");
+      } else if (line.startsWith("SET_HOST ")) {
+        emit("SET_HOST_ERR invalid_hostname\n");
       }
     });
 
     const client = new AuditClient(channel);
-    expect(await client.setUser("aitor_tilla_4esob", true, 1000)).toBe("aitor_tilla_4esob");
+    expect(await client.setUser("aitor_tilla_4esob", true, 1000, "simulador")).toBe("aitor_tilla_4esob");
     expect(await client.setUser("esther_colero_4esoa", false, 1000)).toBe("esther_colero_4esoa");
     await expect(client.setUser("root", true, 1000)).rejects.toThrow(/SET_USER_ERR/);
+    expect(await client.setHostname("simulator", 1000)).toBe("simulator");
+    await expect(client.setHostname("BAD HOST!", 1000)).rejects.toThrow(/SET_HOST_ERR/);
     expect(sentLines).toEqual([
-      "SET_USER aitor_tilla_4esob respawn",
+      "SET_USER aitor_tilla_4esob respawn simulador",
       "SET_USER esther_colero_4esoa norespawn",
       "SET_USER root respawn",
+      "SET_HOST simulator",
+      "SET_HOST BAD HOST!",
     ]);
     client.dispose();
   });

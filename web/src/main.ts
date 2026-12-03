@@ -25,7 +25,7 @@ function triggerLocalBlobDownload(bytes: Uint8Array, filename: string, mimeType:
 }
 
 function makeUserPromptRegex(username: string): RegExp {
-  return new RegExp(`${escapeRegExp(username)}:[^\\n]*\\$$`);
+  return new RegExp(`${escapeRegExp(username)}@[a-z0-9-]+:[^\\n]*\\$$`);
 }
 
 function bootstrap(): void {
@@ -39,6 +39,7 @@ function bootstrap(): void {
   let auditClient: AuditClient | null = null;
   let activeStudent: StudentProfile | null = null;
   let activePosixUser = "aventurero";
+  let lastAppliedVmHost = "";
   let sessionStartedAtIso = "";
   let priorTranscript = "";
   let sessionActive = false;
@@ -67,13 +68,30 @@ function bootstrap(): void {
     terminal.writeByte(byte);
   });
 
+  async function syncVmHostname(): Promise<void> {
+    if (!auditClient) return;
+    const targetHost = i18n.t("vm_hostname");
+    if (targetHost === lastAppliedVmHost) return;
+    lastAppliedVmHost = await auditClient.setHostname(targetHost);
+  }
+
+  i18n.subscribe(() => {
+    if (sessionActive && !operationBusy && auditClient) {
+      void syncVmHostname().catch(() => {
+        // Ignorar errores transitorios de cambio de hostname
+      });
+    }
+  });
+
   async function applyStudentLinuxUser(username: string, respawn: boolean): Promise<string> {
     const beforeOffset = terminal.getTranscriptLength();
-    const appliedUser = await auditClient!.setUser(username, respawn);
+    const targetHost = i18n.t("vm_hostname");
+    const appliedUser = await auditClient!.setUser(username, respawn, 8_000, targetHost);
+    lastAppliedVmHost = targetHost;
     if (respawn) {
       await terminal.waitForCleanOutputAfter(beforeOffset, makeUserPromptRegex(appliedUser), 15_000);
       const { cols, rows } = terminal.getDimensions();
-      void auditClient!.resize(cols, rows).catch(() => {});
+      await auditClient!.resize(cols, rows).catch(() => {});
     }
     return appliedUser;
   }
@@ -93,6 +111,7 @@ function bootstrap(): void {
         terminal.clearScreen();
         terminal.resetTranscript();
         activePosixUser = await applyStudentLinuxUser(activePosixUser, true);
+        await syncVmHostname().catch(() => {});
         priorTranscript = "";
         sessionStartedAtIso = new Date().toISOString();
         terminal.clearScreen();
@@ -145,6 +164,7 @@ function bootstrap(): void {
   async function startFreshVm(): Promise<void> {
     auditClient?.dispose();
     auditClient = null;
+    lastAppliedVmHost = "";
     await vmBridge.bootFromSnapshot((stage) => {
       topBar.setStatus(
         stage === "downloading" ? "status_downloading_vm" : "status_restoring_snapshot",
@@ -170,6 +190,7 @@ function bootstrap(): void {
         topBar.setStudent(activeStudent);
         topBar.setStatus("status_preparing_user", "busy");
         activePosixUser = await applyStudentLinuxUser(buildPosixUsername(activeStudent), true);
+        await syncVmHostname().catch(() => {});
         terminal.clearScreen();
         terminal.resetTranscript();
         terminal.writeSystemNotice(i18n.t("notice_welcome", { title: i18n.t("app_title") }));
@@ -197,6 +218,7 @@ function bootstrap(): void {
 
         const { cols, rows } = terminal.getDimensions();
         await auditClient!.resize(cols, rows).catch(() => {});
+        await syncVmHostname().catch(() => {});
 
         terminal.clearScreen();
         terminal.resetTranscript();

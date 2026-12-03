@@ -80,6 +80,7 @@ const es = {
   footer_packages: "paquetes",
   lang_selector_aria: "Selector de idioma",
   locale_code: "es-ES",
+  vm_hostname: "simulador",
 } as const;
 
 export type TranslationKey = keyof typeof es;
@@ -163,6 +164,7 @@ const en: TranslationDictionary = {
   footer_packages: "packages",
   lang_selector_aria: "Language selector",
   locale_code: "en-US",
+  vm_hostname: "simulator",
 };
 
 const fr: TranslationDictionary = {
@@ -243,6 +245,7 @@ const fr: TranslationDictionary = {
   footer_packages: "paquets",
   lang_selector_aria: "Sélecteur de langue",
   locale_code: "fr-FR",
+  vm_hostname: "simulateur",
 };
 
 export const TRANSLATIONS: Readonly<Record<SupportedLang, TranslationDictionary>> = {

@@ -297,11 +297,41 @@ async function main(): Promise<void> {
       { timeout: 15000 },
     );
     await page1.waitForFunction(
-      () => (document.querySelector(".xterm-rows")?.textContent ?? "").includes("aitor_tilla_4esob:"),
+      () => (document.querySelector(".xterm-rows")?.textContent ?? "").includes("aitor_tilla_4esob@simulador:"),
       undefined,
       { timeout: 5000 },
     );
-    console.log("[E2E] Reinicio de mazmorra (conservando usuario personalizado) verificado.");
+
+    // Cambiar idioma a inglés y francés en vivo y comprobar que el prompt pasa a @simulator y @simulateur
+    for (const [lang, expectedHost] of [
+      ["en", "simulator"],
+      ["fr", "simulateur"],
+    ] as const) {
+      await page1.click(`#appFooter .flag-btn[data-lang="${lang}"]`);
+      await page1.waitForFunction((target) => document.documentElement.lang === target, lang, { timeout: 3000 });
+      await page1.locator(".xterm-helper-textarea").focus();
+      const deadline = Date.now() + 8000;
+      let matched = false;
+      while (Date.now() < deadline) {
+        await page1.waitForTimeout(450);
+        await page1.keyboard.press("Enter");
+        await page1.waitForTimeout(350);
+        const rowsText = (await page1.locator(".xterm-rows").textContent()) ?? "";
+        if (rowsText.includes(`aitor_tilla_4esob@${expectedHost}:`)) {
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        const currentLang = await page1.evaluate(() => document.documentElement.lang);
+        const badge = await page1.locator("#vmStatusBadge").textContent();
+        const rows = (await page1.locator(".xterm-rows").textContent()) ?? "";
+        throw new Error(
+          `No apareció @${expectedHost} tras cambiar a ${lang}. lang="${currentLang}" badge="${badge}" rowsTail=${JSON.stringify(rows.slice(-400))}`,
+        );
+      }
+    }
+    console.log("[E2E] Reinicio de mazmorra y prompt user@simulador/@simulator/@simulateur verificados.");
     await ctx1.close();
 
     // --- SESIÓN 2: Pestaña limpia, cargar el .zip parcial y continuar otro día ---

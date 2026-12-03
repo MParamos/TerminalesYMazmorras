@@ -122,11 +122,11 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
 
         mark = tty0Text.length;
         tty1Text = "";
-        sendTty1("SET_USER esther_colero_4esoa respawn\n");
+        sendTty1("SET_USER esther_colero_4esoa respawn simulador\n");
         await waitForTty1(/SET_USER_OK esther_colero_4esoa\n/);
         await waitForTty0After(
           mark,
-          /esther_colero_4esoa(?:\x1b\[[0-9;]*m)*:(?:\x1b\[[0-9;]*m)*~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /,
+          /esther_colero_4esoa@simulador(?:\x1b\[[0-9;]*m)*:(?:\x1b\[[0-9;]*m)*~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /,
         );
 
         // 3. Cambiar a sotano, establecer inventario/HP y crear firma UTF-8 con ñ y tildes

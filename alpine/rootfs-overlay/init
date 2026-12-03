@@ -9,5 +9,5 @@
 /bin/ln -snf /proc/self/fd/1 /dev/stdout
 /bin/ln -snf /proc/self/fd/2 /dev/stderr
 /bin/chmod 1777 /tmp
-/bin/hostname mazmorra
+/bin/hostname simulador
 exec /sbin/init

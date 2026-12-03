@@ -128,11 +128,12 @@ export class AuditClient {
     });
   }
 
-  setUser(username: string, respawn = true, timeoutMs = 8000): Promise<string> {
+  setUser(username: string, respawn = true, timeoutMs = 8000, hostname?: string): Promise<string> {
     return this.enqueue(async () => {
       const mode = respawn ? "respawn" : "norespawn";
+      const suffix = hostname ? ` ${hostname}` : "";
       this.buffer = "";
-      this.sendLine(`SET_USER ${username} ${mode}`);
+      this.sendLine(`SET_USER ${username} ${mode}${suffix}`);
       const res = await this.waitForMatch(
         (b) => /SET_USER_OK [a-z_][a-z0-9_-]*\n/.test(b) || b.includes("SET_USER_ERR"),
         timeoutMs,
@@ -144,6 +145,24 @@ export class AuditClient {
       }
       const match = res.match(/SET_USER_OK ([a-z_][a-z0-9_-]*)\n/);
       return match?.[1] ?? username;
+    });
+  }
+
+  setHostname(hostname: string, timeoutMs = 5000): Promise<string> {
+    return this.enqueue(async () => {
+      this.buffer = "";
+      this.sendLine(`SET_HOST ${hostname}`);
+      const res = await this.waitForMatch(
+        (b) => /SET_HOST_OK [a-z0-9][a-z0-9-]*\n/.test(b) || b.includes("SET_HOST_ERR"),
+        timeoutMs,
+        "SET_HOST",
+      );
+      this.buffer = "";
+      if (res.includes("SET_HOST_ERR")) {
+        throw new Error(`Error configurando nombre de equipo: ${res.trim()}`);
+      }
+      const match = res.match(/SET_HOST_OK ([a-z0-9][a-z0-9-]*)\n/);
+      return match?.[1] ?? hostname;
     });
   }
 

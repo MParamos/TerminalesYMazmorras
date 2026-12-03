@@ -98,7 +98,7 @@ async function bootVmFromSnapshot() {
       }, 30);
     });
 
-  const runCmd = async (cmd: string, expectedPrompt = /[a-z_][a-z0-9_-]*(?:\x1b\[[0-9;]*m)*:[^$]*\$ /) => {
+  const runCmd = async (cmd: string, expectedPrompt = /[a-z_][a-z0-9_-]*@[a-z0-9-]+(?:\x1b\[[0-9;]*m)*:[^$]*\$ /) => {
     const mark = tty0Text.length;
     await sendTty0(`${cmd}\n`);
     await waitTty0After(mark, expectedPrompt);
@@ -130,16 +130,24 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
       const expectedUser = "esther_colero_4esoa";
 
       try {
-        // 0. Configurar usuario personalizado del alumno por ttyS1 y verificar nano disponible
+        // 0. Configurar usuario personalizado + hostname por ttyS1 y verificar nano disponible
         const beforeUser = vm1.getTty0Text().length;
-        const applied = await vm1.auditClient.setUser(expectedUser, true, 15000);
+        const applied = await vm1.auditClient.setUser(expectedUser, true, 15000, "simulador");
         expect(applied).toBe(expectedUser);
-        await vm1.waitTty0After(beforeUser, /esther_colero_4esoa(?:\x1b\[[0-9;]*m)*:[^$]*\$ /, 20000);
+        await vm1.waitTty0After(beforeUser, /esther_colero_4esoa@simulador(?:\x1b\[[0-9;]*m)*:[^$]*\$ /, 20000);
 
-        const envOut = await vm1.runCmd("whoami && pwd && nano --version | head -n 1");
+        const envOut = await vm1.runCmd("whoami && hostname && pwd && nano --version | head -n 1");
         expect(envOut).toContain(expectedUser);
+        expect(envOut).toContain("simulador");
         expect(envOut).toContain(`/home/${expectedUser}/terminales y mazmorras/entrada`);
         expect(envOut).toContain("GNU nano");
+
+        // Verificar cambio de hostname en vivo (SET_HOST) sin reiniciar sesión
+        expect(await vm1.auditClient.setHostname("simulator", 5000)).toBe("simulator");
+        const hostEnOut = await vm1.runCmd("hostname");
+        expect(hostEnOut).toContain("simulator");
+        expect(hostEnOut).toMatch(/esther_colero_4esoa@simulator/);
+        expect(await vm1.auditClient.setHostname("simulador", 5000)).toBe("simulador");
 
         // 1. Sótano: desactivar bomba
         await vm1.runCmd("cd sotano && rm bomba.txt");
@@ -220,16 +228,16 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
 
       const vm2 = await bootVmFromSnapshot();
       try {
-        await vm2.auditClient.setUser(parsed.state.posixUsername!, false, 15000);
+        await vm2.auditClient.setUser(parsed.state.posixUsername!, false, 15000, "simulateur");
         const beforeRestore = vm2.getTty0Text().length;
         await vm2.auditClient.restoreCheckpoint(parsed.restoredTarGzBytes, undefined, 25000);
-        await vm2.waitTty0After(beforeRestore, /esther_colero_4esoa(?:\x1b\[[0-9;]*m)*:.*biblioteca[^$]*\$ /, 20000);
+        await vm2.waitTty0After(beforeRestore, /esther_colero_4esoa@simulateur(?:\x1b\[[0-9;]*m)*:.*biblioteca[^$]*\$ /, 20000);
 
         const stateCheck = await vm2.runCmd(
-          `echo "RESUME:$(whoami)|$PWD|$I|$HP" && cat "Esther Colero estuvo aquí" && test -x "/home/${expectedUser}/terminales y mazmorras/entrada/.grieta/aguja/entresuelo/.ascensor/.satelite/robot" && echo ROBOT_EXEC_OK`,
+          `echo "RESUME:$(whoami)@$(hostname)|$PWD|$I|$HP" && cat "Esther Colero estuvo aquí" && test -x "/home/${expectedUser}/terminales y mazmorras/entrada/.grieta/aguja/entresuelo/.ascensor/.satelite/robot" && echo ROBOT_EXEC_OK`,
         );
         expect(stateCheck).toContain(
-          `RESUME:${expectedUser}|/home/${expectedUser}/terminales y mazmorras/entrada/.capilla/patio/aviario/salon/biblioteca|espada,amuleto|15`,
+          `RESUME:${expectedUser}@simulateur|/home/${expectedUser}/terminales y mazmorras/entrada/.capilla/patio/aviario/salon/biblioteca|espada,amuleto|15`,
         );
         expect(stateCheck).toContain("Firmado desde España con ñ y pingüino");
         expect(stateCheck).toContain("ROBOT_EXEC_OK");
