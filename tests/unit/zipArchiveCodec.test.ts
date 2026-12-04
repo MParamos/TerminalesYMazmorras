@@ -137,16 +137,16 @@ describe("zipArchiveCodec", () => {
     const audit = createSampleAudit();
     const builtEn = await buildSaveZip({
       student: { firstName: "Justin", lastName: "Case", group: "Grade 10 A" },
-      filePrefix: "Dragons_And_Terminals",
+      filePrefix: "Dungeons_And_Terminals",
       audit,
       sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
       savedAtIso: "2026-11-24T08:30:00.000Z",
       priorTranscript: "",
       currentRawTranscript: "",
     });
-    expect(builtEn.filename).toBe("Dragons_And_Terminals_Justin_Case.zip");
-    expect(builtEn.reportFilename).toBe("Dragons_And_Terminals_Justin_Case.txt");
-    expect(unzipSync(builtEn.zipBytes)["Dragons_And_Terminals_Justin_Case.txt"]).toBeDefined();
+    expect(builtEn.filename).toBe("Dungeons_And_Terminals_Justin_Case.zip");
+    expect(builtEn.reportFilename).toBe("Dungeons_And_Terminals_Justin_Case.txt");
+    expect(unzipSync(builtEn.zipBytes)["Dungeons_And_Terminals_Justin_Case.txt"]).toBeDefined();
 
     const builtFr = await buildSaveZip({
       student: { firstName: "Alain", lastName: "Proviste", group: "2de B" },

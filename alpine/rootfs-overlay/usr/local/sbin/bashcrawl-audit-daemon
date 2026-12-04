@@ -14,7 +14,7 @@ RESTORE_DIR="/tmp/bashcrawl_restore"
 apply_lang_names() {
     case "$ACTIVE_LANG" in
         en)
-            GAME_DIR_NAME="dragons and terminals"
+            GAME_DIR_NAME="dungeons and terminals"
             ENTRADA_NAME="entrance"
             ;;
         fr)
@@ -95,7 +95,7 @@ handle_set_host() {
 install_template_for_active_mode() {
     local tpl="$TEMPLATE_ROOT/$ACTIVE_LANG/$ACTIVE_DIFFICULTY/$ENTRADA_NAME"
     if [ -d "$tpl" ]; then
-        /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dragons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/terminaux et donjons"
+        /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dungeons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/terminaux et donjons"
         /bin/mkdir -p "$GAME_DIR"
         /bin/cp -a "$tpl" "$ENTRADA"
         /bin/chown -R 1000:1000 "$GAME_DIR"
@@ -555,10 +555,10 @@ handle_restore_commit() {
     fi
 
     local unpacked_entrada=""
-    if [ -d "$RESTORE_DIR/unpack/dragons and terminals/entrance" ]; then
+    if [ -d "$RESTORE_DIR/unpack/dungeons and terminals/entrance" ]; then
         ACTIVE_LANG="en"
         update_user_paths
-        unpacked_entrada="$RESTORE_DIR/unpack/dragons and terminals/entrance"
+        unpacked_entrada="$RESTORE_DIR/unpack/dungeons and terminals/entrance"
     elif [ -d "$RESTORE_DIR/unpack/terminals and dungeons/entrance" ]; then
         ACTIVE_LANG="en"
         update_user_paths
@@ -580,7 +580,7 @@ handle_restore_commit() {
         return
     fi
 
-    /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dragons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/terminaux et donjons"
+    /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dungeons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/terminaux et donjons"
     /bin/mkdir -p "$GAME_DIR"
     /bin/mv "$unpacked_entrada" "$ENTRADA"
 
