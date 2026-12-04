@@ -806,6 +806,211 @@ a.footer-link:hover {
   color: var(--text-muted);
 }
 
+.victory-modal-overlay {
+  z-index: 115;
+  background: rgba(5, 8, 15, 0.88);
+}
+
+.modal-card--victory {
+  position: relative;
+  max-width: 520px;
+  text-align: center;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  box-shadow:
+    0 0 45px rgba(245, 158, 11, 0.28),
+    0 25px 60px rgba(0, 0, 0, 0.85);
+  animation: victoryCardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes victoryCardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.victory-confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.victory-confetti {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: victoryConfettiFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.victory-confetti--0 {
+  background: #fbbf24;
+}
+
+.victory-confetti--1 {
+  background: #34d399;
+}
+
+.victory-confetti--2 {
+  background: #60a5fa;
+}
+
+.victory-confetti--3 {
+  background: #f472b6;
+}
+
+@keyframes victoryConfettiFall {
+  0% {
+    opacity: 0;
+    transform: translateY(0) rotate(0deg);
+  }
+  12% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(420px) rotate(540deg);
+  }
+}
+
+.victory-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  margin-top: 0.35rem;
+}
+
+.victory-halo {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 0.05) 0deg,
+    rgba(251, 191, 36, 0.42) 30deg,
+    rgba(16, 185, 129, 0.08) 60deg,
+    rgba(251, 191, 36, 0.38) 120deg,
+    rgba(59, 130, 246, 0.12) 180deg,
+    rgba(251, 191, 36, 0.42) 240deg,
+    rgba(251, 191, 36, 0.05) 360deg
+  );
+  filter: blur(4px);
+  animation: victoryHaloSpin 9s linear infinite;
+}
+
+@keyframes victoryHaloSpin {
+  0% {
+    transform: rotate(0deg) scale(0.98);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.98);
+  }
+}
+
+.victory-trophy {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 6px 18px rgba(245, 158, 11, 0.55));
+  animation: victoryTrophyPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes victoryTrophyPulse {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.05);
+  }
+}
+
+.victory-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.victory-ribbon {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.victory-ribbon--easy {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.5);
+}
+
+.victory-ribbon--hard {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.6);
+}
+
+.victory-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, #fef08a 0%, #fbbf24 45%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.victory-message {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.victory-submessage {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.victory-actions {
+  position: relative;
+  z-index: 1;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-card--victory,
+  .victory-confetti,
+  .victory-halo,
+  .victory-trophy {
+    animation: none;
+  }
+}
+
 .loading-modal-overlay {
   z-index: 120;
   background: rgba(5, 8, 15, 0.88);

@@ -1,4 +1,5 @@
 import { AuditClient } from "./audit/auditClient";
+import { buildChecklist, isChecklistComplete } from "./domain/progressChecklist";
 import { buildPosixUsername, escapeRegExp } from "./domain/studentIdentity";
 import type { GameDifficulty, ProgressSnapshot, StudentProfile } from "./domain/types";
 import { buildSaveZip } from "./domain/zipArchiveCodec";
@@ -11,6 +12,7 @@ import { mountLoadingModal } from "./ui/loadingModal";
 import { mountMapModal } from "./ui/mapModal";
 import { mountSessionModal, type SessionStartResult } from "./ui/sessionModal";
 import { mountTopBar } from "./ui/topBar";
+import { mountVictoryModal } from "./ui/victoryModal";
 import { V86Bridge } from "./vm/v86Bridge";
 
 function triggerLocalBlobDownload(bytes: Uint8Array, filename: string, mimeType: string): void {
@@ -49,12 +51,28 @@ function bootstrap(): void {
   let priorTranscript = "";
   let sessionActive = false;
   let operationBusy = false;
+  let victoryShownForSession = false;
 
   const progressPanel = mountProgressPanel(document.getElementById("progressPanel")!, i18n);
   const auxModals = mountAuxModals(modalsRoot, i18n);
   const mapModal = mountMapModal(modalsRoot, i18n);
   const loadingModal = mountLoadingModal(modalsRoot, i18n);
+  let saveCurrentGameZip: () => Promise<void> = async () => {};
+  const victoryModal = mountVictoryModal(modalsRoot, i18n, () => saveCurrentGameZip());
   mountFooter(footerEl, i18n);
+
+  function maybeShowVictory(snapshot: ProgressSnapshot): void {
+    if (victoryShownForSession || !activeStudent) return;
+    const checklist = buildChecklist(snapshot);
+    if (isChecklistComplete(checklist)) {
+      victoryShownForSession = true;
+      victoryModal.open({
+        student: activeStudent,
+        difficulty: snapshot.difficulty ?? activeDifficulty,
+        completedCount: checklist.length,
+      });
+    }
+  }
 
   // Sondeo ligero (STATUS por ttyS1) del progreso: periódico y tras cada Enter del alumno
   const PROGRESS_POLL_INTERVAL_MS = 8_000;
@@ -75,6 +93,7 @@ function bootstrap(): void {
           snapshot.currentRoom ?? "",
           snapshot.visitedRooms ?? [""],
         );
+        maybeShowVictory(snapshot);
       }
     } catch {
       // Un fallo transitorio de STATUS no debe molestar al alumno; se reintenta en el siguiente ciclo
@@ -157,6 +176,44 @@ function bootstrap(): void {
     return appliedUser;
   }
 
+  saveCurrentGameZip = async () => {
+    if (!sessionActive || !activeStudent || !auditClient || operationBusy) return;
+    operationBusy = true;
+    topBar.setControlsEnabled(false);
+    topBar.setStatus("status_saving_zip", "busy");
+    try {
+      const audit = await auditClient.runAudit(25_000);
+      progressPanel.update(audit);
+      mapModal.update(
+        audit.difficulty ?? activeDifficulty,
+        audit.currentRoom ?? "",
+        audit.visitedRooms ?? [""],
+      );
+      const built = await buildSaveZip({
+        student: activeStudent,
+        posixUsername: activePosixUser,
+        difficulty: activeDifficulty,
+        filePrefix: i18n.t("zip_filename_prefix"),
+        audit,
+        sessionStartedAtIso,
+        savedAtIso: new Date().toISOString(),
+        priorTranscript,
+        currentRawTranscript: terminal.getRawTranscript(),
+      });
+      triggerLocalBlobDownload(built.zipBytes, built.filename, "application/zip");
+      topBar.setStatus("status_saved_file", "ready", { filename: built.filename });
+      terminal.focus();
+    } catch (err) {
+      topBar.setStatus("status_save_error", "error");
+      terminal.writeSystemNotice(
+        i18n.t("notice_save_error", { error: err instanceof Error ? err.message : String(err) }),
+      );
+    } finally {
+      operationBusy = false;
+      topBar.setControlsEnabled(true);
+    }
+  };
+
   const topBar = mountTopBar(headerEl, i18n, {
     onOpenMap: () => {
       mapModal.open();
@@ -169,6 +226,8 @@ function bootstrap(): void {
       if (!confirmed) return;
 
       operationBusy = true;
+      victoryShownForSession = false;
+      victoryModal.close();
       topBar.setControlsEnabled(false);
       topBar.setStatus("status_resetting", "busy");
       progressPanel.reset(activeDifficulty);
@@ -210,43 +269,7 @@ function bootstrap(): void {
         void refreshProgress();
       }
     },
-    onSaveZip: async () => {
-      if (!sessionActive || !activeStudent || !auditClient || operationBusy) return;
-      operationBusy = true;
-      topBar.setControlsEnabled(false);
-      topBar.setStatus("status_saving_zip", "busy");
-      try {
-        const audit = await auditClient.runAudit(25_000);
-        progressPanel.update(audit);
-        mapModal.update(
-          audit.difficulty ?? activeDifficulty,
-          audit.currentRoom ?? "",
-          audit.visitedRooms ?? [""],
-        );
-        const built = await buildSaveZip({
-          student: activeStudent,
-          posixUsername: activePosixUser,
-          difficulty: activeDifficulty,
-          filePrefix: i18n.t("zip_filename_prefix"),
-          audit,
-          sessionStartedAtIso,
-          savedAtIso: new Date().toISOString(),
-          priorTranscript,
-          currentRawTranscript: terminal.getRawTranscript(),
-        });
-        triggerLocalBlobDownload(built.zipBytes, built.filename, "application/zip");
-        topBar.setStatus("status_saved_file", "ready", { filename: built.filename });
-        terminal.focus();
-      } catch (err) {
-        topBar.setStatus("status_save_error", "error");
-        terminal.writeSystemNotice(
-          i18n.t("notice_save_error", { error: err instanceof Error ? err.message : String(err) }),
-        );
-      } finally {
-        operationBusy = false;
-        topBar.setControlsEnabled(true);
-      }
-    },
+    onSaveZip: () => saveCurrentGameZip(),
   });
 
   async function startFreshVm(
@@ -269,6 +292,8 @@ function bootstrap(): void {
 
   async function handleSessionStart(result: SessionStartResult): Promise<void> {
     operationBusy = true;
+    victoryShownForSession = false;
+    victoryModal.close();
     topBar.setControlsEnabled(false);
     loadingModal.open(result.mode);
     let startedOk = false;
@@ -344,6 +369,9 @@ function bootstrap(): void {
             snapshot.currentRoom ?? "",
             snapshot.visitedRooms ?? [""],
           );
+          if (isChecklistComplete(buildChecklist(snapshot))) {
+            victoryShownForSession = true;
+          }
         }
       }
 

@@ -167,3 +167,7 @@ export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
   };
   return CHECKLIST_ORDER.map((id) => ({ id, done: doneById[id] }));
 }
+
+export function isChecklistComplete(items: readonly ChecklistItem[]): boolean {
+  return items.length > 0 && items.every((item) => item.done);
+}

@@ -704,10 +704,21 @@ async function main(): Promise<void> {
       { timeout: 20000 },
     );
 
+    // Verificar modal heroico de felicitación al completar todos los retos
+    await page3.waitForSelector("#victoryModal:not(.is-hidden)", { timeout: 5000 });
+    const victoryTitle = (await page3.locator("#victoryModalTitle").textContent()) ?? "";
+    const victoryMsg = (await page3.locator("#victoryMessage").textContent()) ?? "";
+    assert(victoryTitle.includes("Helen Chufe"), `El título de victoria debe incluir el nombre: ${victoryTitle}`);
+    assert(
+      victoryMsg.includes("Terminales y Mazmorras") && victoryMsg.includes("Modo fácil"),
+      `El mensaje de victoria debe incluir juego y modo: ${victoryMsg}`,
+    );
+
     const [downloadEasy] = await Promise.all([
       page3.waitForEvent("download", { timeout: 20000 }),
-      page3.click("#saveZipBtn"),
+      page3.click("#victorySaveBtn"),
     ]);
+    await page3.waitForSelector("#victoryModal", { state: "hidden", timeout: 3000 });
     assert(
       downloadEasy.suggestedFilename() === "Terminales_Y_Mazmorras_Helen_Chufe.zip",
       `Nombre de descarga Modo Fácil inesperado: ${downloadEasy.suggestedFilename()}`,
