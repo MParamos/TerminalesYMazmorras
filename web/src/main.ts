@@ -8,6 +8,7 @@ import { mountFooter } from "./ui/footer";
 import { mountProgressPanel } from "./ui/progressPanel";
 import { mountAuxModals } from "./ui/helpModal";
 import { mountLoadingModal } from "./ui/loadingModal";
+import { mountMapModal } from "./ui/mapModal";
 import { mountSessionModal, type SessionStartResult } from "./ui/sessionModal";
 import { mountTopBar } from "./ui/topBar";
 import { V86Bridge } from "./vm/v86Bridge";
@@ -51,6 +52,7 @@ function bootstrap(): void {
 
   const progressPanel = mountProgressPanel(document.getElementById("progressPanel")!, i18n);
   const auxModals = mountAuxModals(modalsRoot, i18n);
+  const mapModal = mountMapModal(modalsRoot, i18n);
   const loadingModal = mountLoadingModal(modalsRoot, i18n);
   mountFooter(footerEl, i18n);
 
@@ -66,7 +68,14 @@ function bootstrap(): void {
     progressRefreshInFlight = true;
     try {
       const snapshot: ProgressSnapshot = await auditClient.getProgress(15_000);
-      if (sessionActive) progressPanel.update(snapshot);
+      if (sessionActive) {
+        progressPanel.update(snapshot);
+        mapModal.update(
+          snapshot.difficulty ?? activeDifficulty,
+          snapshot.currentRoom ?? "",
+          snapshot.visitedRooms ?? [""],
+        );
+      }
     } catch {
       // Un fallo transitorio de STATUS no debe molestar al alumno; se reintenta en el siguiente ciclo
     } finally {
@@ -149,6 +158,10 @@ function bootstrap(): void {
   }
 
   const topBar = mountTopBar(headerEl, i18n, {
+    onOpenMap: () => {
+      mapModal.open();
+      void refreshProgress();
+    },
     onOpenHelp: () => auxModals.openHelp(),
     onReset: async () => {
       if (!sessionActive || operationBusy) return;
@@ -159,6 +172,7 @@ function bootstrap(): void {
       topBar.setControlsEnabled(false);
       topBar.setStatus("status_resetting", "busy");
       progressPanel.reset(activeDifficulty);
+      mapModal.reset(activeDifficulty);
       loadingModal.open("reset");
       let resetOk = false;
       try {
@@ -204,6 +218,11 @@ function bootstrap(): void {
       try {
         const audit = await auditClient.runAudit(25_000);
         progressPanel.update(audit);
+        mapModal.update(
+          audit.difficulty ?? activeDifficulty,
+          audit.currentRoom ?? "",
+          audit.visitedRooms ?? [""],
+        );
         const built = await buildSaveZip({
           student: activeStudent,
           posixUsername: activePosixUser,
@@ -264,6 +283,7 @@ function bootstrap(): void {
         sessionStartedAtIso = new Date().toISOString();
         priorTranscript = "";
         progressPanel.reset(activeDifficulty);
+        mapModal.reset(activeDifficulty);
         topBar.setStudent(activeStudent, activeDifficulty);
         topBar.setStatus("status_preparing_user", "busy");
         loadingModal.setMilestone("user");
@@ -280,6 +300,7 @@ function bootstrap(): void {
         sessionStartedAtIso = state.sessionStartedAtIso;
         priorTranscript = state.priorTranscript;
         progressPanel.reset(activeDifficulty);
+        mapModal.reset(activeDifficulty);
         topBar.setStudent(activeStudent, activeDifficulty);
         topBar.setStatus("status_configuring_restore", "busy");
         loadingModal.setMilestone("user");
@@ -316,7 +337,14 @@ function bootstrap(): void {
         await terminal.waitForCleanOutputAfter(afterNoticeOffset, promptRe, 5_000);
 
         const snapshot = await auditClient!.getProgress(15_000).catch(() => null);
-        if (snapshot) progressPanel.update(snapshot);
+        if (snapshot) {
+          progressPanel.update(snapshot);
+          mapModal.update(
+            snapshot.difficulty ?? activeDifficulty,
+            snapshot.currentRoom ?? "",
+            snapshot.visitedRooms ?? [""],
+          );
+        }
       }
 
       loadingModal.setMilestone("ready");

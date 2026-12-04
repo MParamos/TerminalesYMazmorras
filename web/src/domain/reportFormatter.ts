@@ -60,7 +60,7 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
   const fullName = `${student.firstName.trim()} ${student.lastName.trim()}`.trim();
   const posixUser = params.posixUsername || buildPosixUsername(student);
   const difficulty = params.difficulty ?? audit.difficulty ?? "hard";
-  const difficultyLabel = difficulty === "easy" ? "Modo fácil (10 hitos)" : "Modo difícil (20 hitos)";
+  const difficultyLabel = difficulty === "easy" ? "Modo fácil (10 hitos)" : "Modo difícil (25 hitos)";
   const groupLine = student.group.trim() ? `Grupo / Curso:      ${student.group.trim()}\n` : "";
 
   const historyLines =
@@ -147,12 +147,18 @@ export function formatDeliveryReport(params: FormatDeliveryReportParams): string
       `  ${fmtBool(m.bovedaVisible)} .boveda revelada (renombrada a boveda)`,
       `  ${fmtBool(m.notaVisible)} .nota revelada (renombrada a nota)`,
       `  ${fmtBool(m.estatuaDestruida)} Estatua destruida (pedazos en camara/)`,
+      `  ${fmtBool(m.haraposRecogidos)} Harapos y pescado añadidos al inventario ($I)`,
+      `  ${fmtBool(m.pinguinoAlimentado)} Pingüino alimentado y pescado borrado de $I`,
       `  ${fmtBool(m.monstruoDerrotado)} Monstruo derrotado (despojos en salon/)`,
+      `  ${fmtBool(m.vidrioBendecido)} Cristal de hielo colocado en vidrio y borrado de $I`,
       `  ${fmtBool(m.orbe2Creado && m.orbe3Creado)} Orbes duplicados en fortaleza/ (orbe2=${m.orbe2Creado ? "sí" : "no"}, orbe3=${m.orbe3Creado ? "sí" : "no"})`,
-      `  ${fmtBool(m.pocionCopiada)} Poción en vivero/`,
+      `  ${fmtBool(m.pocionCopiada)} Poción copiada (desde sotano/armeria) al vivero/`,
+      `  ${fmtBool(m.firmaBiblioteca)} Firma dejada en la biblioteca/`,
+      `  ${fmtBool(m.firmaLaboratorio)} Firma dejada en el laboratorio/`,
+      `  ${fmtBool(m.firmaFoso)} Firma dejada en el foso/`,
       `  ${fmtBool(m.tamborEliminado)} Tambor eliminado en foso/`,
       `  ${fmtBool(m.magoOscuro && m.fosoFin)} Enfrentamiento final en foso/ (mago-oscuro=${m.magoOscuro ? "sí" : "no"}, fin=${m.fosoFin ? "sí" : "no"})`,
-      `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/`,
+      `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/ y guardada en $I`,
       `  ${fmtBool(m.portalCamara)} Portal creado en la cámara (ln -s hacia el salón)`,
       `  ${fmtBool(m.portalGrieta)} Portal creado en el salón hacia la grieta (ln -s)`,
       `  ${fmtBool(m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno)} Robot ensamblado en .satelite/ (${m.robotMataAlumno ? "el robot abatió al alumno" : m.robotDerrotado ? "robot derrotado" : m.robotEnsamblado ? "ejecutable listo" : "sin enfrentamiento"})`,

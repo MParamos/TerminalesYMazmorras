@@ -44,8 +44,18 @@ EOF
 }
 
 function putInInventory() {
-    echo "¡Recuerda añadir la reliquia (reliquia) a tu inventario!"
-    echo ""
+    cat << EOF
+¡Recuerda añadir la reliquia (reliquia) a tu inventario!
+
+Ejecuta exactamente este comando:
+
+export I=reliquia,\$I
+
+Puedes comprobar tu inventario con:
+
+echo \$I
+
+EOF
     touch .curse
 }
 
@@ -63,7 +73,7 @@ function remindRemoveInventory() {
 No olvides quitar la reliquia de tu inventario. Prueba
 el siguiente comando:
 
-export I=$(sed "s/$ITEM,//" <<< "$I")
+export I=\$(sed "s/$ITEM//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
 EOF
 }
 

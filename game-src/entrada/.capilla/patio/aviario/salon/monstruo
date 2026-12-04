@@ -86,6 +86,15 @@ fi
 EOF
         chmod +x tesoro
         mv monstruo despojos
+        cat << EOF
+Recuerda la nota secreta de la entrada (cat nota): desde ESTE salón
+(entrada/capilla/patio/aviario/salon) puedes abrir el portal hacia la
+carpeta oculta .grieta ejecutando:
+
+ln -s ../../../../.grieta portal
+cd portal
+
+EOF
     else
         cat << EOF
 

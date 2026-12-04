@@ -94,16 +94,20 @@ EOF
     read RESP
 
     if [ "$RESP" = "s" -o "$RESP" = "S" -o "$RESP" = "y" -o "$RESP" = "Y" ]; then
-        if grep --quiet --only-matching pescado <<< $I; then
+        if grep --quiet --only-matching pescado <<< "$I"; then
+            touch .pinguino_alimentado
             cat << EOF
 
 Lanzas el pescado al pingüino, que lo atrapa en el
 aire y se lo traga de un bocado.
 
-No olvides quitar el pescado de tu inventario. Prueba
-el siguiente comando:
+EOF
+            printf '\033[1;31m¡ATENCIÓN! EL HITO DE ALIMENTAR AL PINGÜINO NO SE COMPLETARÁ\n'
+            printf 'HASTA QUE NO BORRES "pescado" DE TU INVENTARIO ($I).\033[0m\n\n'
+            cat << EOF
+Ejecuta obligatoriamente el siguiente comando para quitar el pescado:
 
-export I=\$(sed "s/pescado//; s/,,/,/" <<< \$I)
+export I=\$(sed "s/pescado//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
 
 EOF
         else

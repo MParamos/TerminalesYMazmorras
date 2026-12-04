@@ -17,3 +17,10 @@
 # Tras pulsar INTRO, escribe una línea con tu firma o mensaje,
 # vuelve a pulsar INTRO y finalmente pulsa Ctrl+D para guardar.
 #
+#
+# Pista sobre la grieta (según `entrada/nota`):
+# Si vuelves al salón anterior (`cd ..`), allí puedes invocar el
+# portal a la carpeta oculta `.grieta` ejecutando:
+#
+# ln -s ../../../../.grieta portal
+# cd portal

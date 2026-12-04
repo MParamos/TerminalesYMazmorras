@@ -162,10 +162,14 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         const tesoroChanged = await vm1.runCmd("grep -q diamantes ./tesoro && echo SED_DIAMANTES_OK");
         expect(tesoroChanged).toContain("SED_DIAMANTES_OK");
 
-        // 4. Grieta: verificar caja con $USER personalizado y ensamblado de robot en .satelite
+        // 4. Grieta: verificar caja con $USER personalizado, export de armadura y ensamblado de robot en .satelite
         await vm1.runCmd(`cd "/home/${expectedUser}/terminales y mazmorras/entrada/.grieta"`);
         const cajaOut = await vm1.runCmd(`printf 's\\n${expectedUser}\\n' | ./caja`);
         expect(cajaOut).toContain("Sientes magia en el aire.");
+        // Sin meter armadura en $I el hito todavía debe estar en false
+        const statusBeforeArmadura = await vm1.auditClient.getProgress(15000);
+        expect(statusBeforeArmadura.milestones.armaduraCreada).toBe(false);
+        await vm1.runCmd('export I="armadura,$I"');
 
         await vm1.runCmd("cd aguja/entresuelo/.ascensor/.satelite");
         const satOut = await vm1.runCmd(
@@ -190,7 +194,10 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         expect(audit.bombsRemaining).not.toContain("sotano/bomba.txt");
         expect(audit.milestones.estatuaDestruida).toBe(true);
         expect(audit.milestones.armaduraCreada).toBe(true);
+        expect(audit.milestones.firmaBiblioteca).toBe(true);
+        expect(audit.milestones.firmaLaboratorio).toBe(false);
         expect(audit.milestones.robotEnsamblado).toBe(true);
+        expect(audit.visitedRooms).toContain(".grieta");
         expect(audit.signatures.length).toBe(1);
         expect(audit.signatures[0]!.path).toContain("biblioteca/Esther Colero estuvo aquí");
         expect(audit.signatures[0]!.content).toContain("Firmado desde España con ñ y pingüino");
@@ -237,7 +244,7 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
           `echo "RESUME:$(whoami)@$(hostname)|$PWD|$I|$HP" && cat "Esther Colero estuvo aquí" && test -x "/home/${expectedUser}/terminales y mazmorras/entrada/.grieta/aguja/entresuelo/.ascensor/.satelite/robot" && echo ROBOT_EXEC_OK`,
         );
         expect(stateCheck).toContain(
-          `RESUME:${expectedUser}@simulateur|/home/${expectedUser}/terminales y mazmorras/entrada/.capilla/patio/aviario/salon/biblioteca|espada,amuleto|15`,
+          `RESUME:${expectedUser}@simulateur|/home/${expectedUser}/terminales y mazmorras/entrada/.capilla/patio/aviario/salon/biblioteca|armadura,espada,amuleto|15`,
         );
         expect(stateCheck).toContain("Firmado desde España con ñ y pingüino");
         expect(stateCheck).toContain("ROBOT_EXEC_OK");

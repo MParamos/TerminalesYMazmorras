@@ -44,61 +44,85 @@ export function mountSessionModal(
         <div class="mparamos-line"></div>
       </div>
 
-      <div class="tab-bar" role="tablist">
-        <button type="button" class="tab-btn is-active" data-tab="new" role="tab" aria-selected="true" data-i18n="tab_new_game">
-          ${i18n.t("tab_new_game")}
-        </button>
-        <button type="button" class="tab-btn" data-tab="resume" role="tab" aria-selected="false" data-i18n="tab_resume_game">
-          ${i18n.t("tab_resume_game")}
-        </button>
-      </div>
+      <div class="session-modal-grid">
+        <aside class="session-info-pane" aria-labelledby="sessionInfoTitle">
+          <h3 id="sessionInfoTitle" class="session-info-title" data-i18n="session_info_title">${i18n.t("session_info_title")}</h3>
+          <div class="session-info-card">
+            <h4 class="session-info-heading" data-i18n="session_info_what_title">${i18n.t("session_info_what_title")}</h4>
+            <p class="session-info-text" data-i18n="session_info_what_body">${i18n.t("session_info_what_body")}</p>
+          </div>
+          <div class="session-info-card">
+            <h4 class="session-info-heading" data-i18n="session_info_goals_title">${i18n.t("session_info_goals_title")}</h4>
+            <p class="session-info-text" data-i18n="session_info_goals_body">${i18n.t("session_info_goals_body")}</p>
+          </div>
+          <div class="session-info-card">
+            <h4 class="session-info-heading" data-i18n="session_info_how_title">${i18n.t("session_info_how_title")}</h4>
+            <p class="session-info-text" data-i18n="session_info_how_body">${i18n.t("session_info_how_body")}</p>
+          </div>
+          <div class="session-info-card session-info-card--privacy">
+            <h4 class="session-info-heading" data-i18n="session_info_privacy_title">${i18n.t("session_info_privacy_title")}</h4>
+            <p class="session-info-text" data-i18n="session_info_privacy_body">${i18n.t("session_info_privacy_body")}</p>
+          </div>
+        </aside>
 
-      <form id="newSessionForm" class="modal-form" autocomplete="off">
-        <div class="field-group">
-          <label for="studentFirstName"><span data-i18n="label_first_name">${i18n.t("label_first_name")}</span> <span class="req">*</span></label>
-          <input id="studentFirstName" name="firstName" type="text" required maxlength="60" />
-        </div>
-        <div class="field-group">
-          <label for="studentLastName"><span data-i18n="label_last_name">${i18n.t("label_last_name")}</span> <span class="req">*</span></label>
-          <input id="studentLastName" name="lastName" type="text" required maxlength="80" />
-        </div>
-        <div class="field-group">
-          <label for="studentGroup"><span data-i18n="label_group">${i18n.t("label_group")}</span> <span class="opt" data-i18n="label_optional">${i18n.t("label_optional")}</span></label>
-          <input id="studentGroup" name="group" type="text" maxlength="40" />
-        </div>
-        <div class="field-group">
-          <span class="field-label" data-i18n="label_difficulty">${i18n.t("label_difficulty")}</span>
-          <div class="difficulty-grid" role="radiogroup" data-i18n-aria-label="label_difficulty" aria-label="${i18n.t("label_difficulty")}">
-            <button type="button" class="difficulty-card is-selected" data-difficulty="easy" role="radio" aria-checked="true">
-              <span class="difficulty-card-title" data-i18n="difficulty_easy_title">${i18n.t("difficulty_easy_title")}</span>
-              <span class="difficulty-card-desc" data-i18n="difficulty_easy_desc">${i18n.t("difficulty_easy_desc")}</span>
+        <div class="session-form-pane">
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn is-active" data-tab="new" role="tab" aria-selected="true" data-i18n="tab_new_game">
+              ${i18n.t("tab_new_game")}
             </button>
-            <button type="button" class="difficulty-card" data-difficulty="hard" role="radio" aria-checked="false">
-              <span class="difficulty-card-title" data-i18n="difficulty_hard_title">${i18n.t("difficulty_hard_title")}</span>
-              <span class="difficulty-card-desc" data-i18n="difficulty_hard_desc">${i18n.t("difficulty_hard_desc")}</span>
+            <button type="button" class="tab-btn" data-tab="resume" role="tab" aria-selected="false" data-i18n="tab_resume_game">
+              ${i18n.t("tab_resume_game")}
             </button>
           </div>
+
+          <form id="newSessionForm" class="modal-form" autocomplete="off">
+            <div class="field-group">
+              <label for="studentFirstName"><span data-i18n="label_first_name">${i18n.t("label_first_name")}</span> <span class="req">*</span></label>
+              <input id="studentFirstName" name="firstName" type="text" required maxlength="60" />
+            </div>
+            <div class="field-group">
+              <label for="studentLastName"><span data-i18n="label_last_name">${i18n.t("label_last_name")}</span> <span class="req">*</span></label>
+              <input id="studentLastName" name="lastName" type="text" required maxlength="80" />
+            </div>
+            <div class="field-group">
+              <label for="studentGroup"><span data-i18n="label_group">${i18n.t("label_group")}</span> <span class="opt" data-i18n="label_optional">${i18n.t("label_optional")}</span></label>
+              <input id="studentGroup" name="group" type="text" maxlength="40" />
+            </div>
+            <div class="field-group">
+              <span class="field-label" data-i18n="label_difficulty">${i18n.t("label_difficulty")}</span>
+              <div class="difficulty-grid" role="radiogroup" data-i18n-aria-label="label_difficulty" aria-label="${i18n.t("label_difficulty")}">
+                <button type="button" class="difficulty-card is-selected" data-difficulty="easy" role="radio" aria-checked="true">
+                  <span class="difficulty-card-title" data-i18n="difficulty_easy_title">${i18n.t("difficulty_easy_title")}</span>
+                  <span class="difficulty-card-desc" data-i18n="difficulty_easy_desc">${i18n.t("difficulty_easy_desc")}</span>
+                </button>
+                <button type="button" class="difficulty-card" data-difficulty="hard" role="radio" aria-checked="false">
+                  <span class="difficulty-card-title" data-i18n="difficulty_hard_title">${i18n.t("difficulty_hard_title")}</span>
+                  <span class="difficulty-card-desc" data-i18n="difficulty_hard_desc">${i18n.t("difficulty_hard_desc")}</span>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="startNewBtn">
+              ${i18n.t("btn_enter_dungeon")}
+            </button>
+          </form>
+
+          <div id="resumeSessionPane" class="modal-form is-hidden">
+            <div class="field-group">
+              <label for="resumeZipInput" data-i18n-html="label_select_zip">${i18n.t("label_select_zip")}</label>
+              <input id="resumeZipInput" type="file" accept=".zip,application/zip" class="file-input" />
+            </div>
+            <div id="resumePreview" class="resume-preview is-hidden"></div>
+            <button type="button" class="btn btn-primary btn-block" id="startResumeBtn" disabled>
+              ${i18n.t("btn_resume_game")}
+            </button>
+          </div>
+
+          <p id="sessionModalError" class="form-error is-hidden" role="alert"></p>
+
+          <div class="privacy-box" data-i18n-html="privacy_box_html">
+            ${i18n.t("privacy_box_html")}
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block" id="startNewBtn">
-          ${i18n.t("btn_enter_dungeon")}
-        </button>
-      </form>
-
-      <div id="resumeSessionPane" class="modal-form is-hidden">
-        <div class="field-group">
-          <label for="resumeZipInput" data-i18n-html="label_select_zip">${i18n.t("label_select_zip")}</label>
-          <input id="resumeZipInput" type="file" accept=".zip,application/zip" class="file-input" />
-        </div>
-        <div id="resumePreview" class="resume-preview is-hidden"></div>
-        <button type="button" class="btn btn-primary btn-block" id="startResumeBtn" disabled>
-          ${i18n.t("btn_resume_game")}
-        </button>
-      </div>
-
-      <p id="sessionModalError" class="form-error is-hidden" role="alert"></p>
-
-      <div class="privacy-box" data-i18n-html="privacy_box_html">
-        ${i18n.t("privacy_box_html")}
       </div>
     </div>
   `;

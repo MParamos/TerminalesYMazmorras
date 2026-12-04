@@ -49,6 +49,12 @@ export interface MilestoneStatus {
   readonly armaduraCreada: boolean;
   readonly portalCamara: boolean;
   readonly portalGrieta: boolean;
+  readonly firmaBiblioteca: boolean;
+  readonly firmaLaboratorio: boolean;
+  readonly firmaFoso: boolean;
+  readonly haraposRecogidos: boolean;
+  readonly pinguinoAlimentado: boolean;
+  readonly vidrioBendecido: boolean;
   readonly robotEnsamblado: boolean;
   readonly robotDerrotado: boolean;
   readonly robotMataAlumno: boolean;
@@ -61,6 +67,8 @@ export interface RawAuditSignature {
 
 export interface RawAuditReport {
   readonly difficulty?: GameDifficulty;
+  readonly currentRoom?: string;
+  readonly visitedRooms?: readonly string[];
   readonly loot: {
     readonly loot_1: LootItemStatus;
     readonly loot_2: LootItemStatus;
@@ -81,6 +89,8 @@ export interface RawAuditReport {
 /** Subconjunto ligero del informe usado para el panel de hitos (comando STATUS, sin tar ni historial). */
 export interface ProgressSnapshot {
   readonly difficulty?: GameDifficulty;
+  readonly currentRoom?: string;
+  readonly visitedRooms?: readonly string[];
   readonly loot: RawAuditReport["loot"];
   readonly mural: MuralStatus;
   readonly bombsRemaining: readonly string[];
@@ -91,6 +101,8 @@ export interface ProgressSnapshot {
 
 export interface AuditReport {
   readonly difficulty?: GameDifficulty;
+  readonly currentRoom?: string;
+  readonly visitedRooms?: readonly string[];
   readonly loot: RawAuditReport["loot"];
   readonly mural: MuralStatus;
   readonly bombsRemaining: readonly string[];

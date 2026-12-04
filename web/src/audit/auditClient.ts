@@ -56,6 +56,8 @@ export function parseAuditPayload(rawJsonText: string): AuditReport {
   const rawHistoryText = decodeBase64Utf8(raw.historyBase64 || "");
   return {
     difficulty: normalizeDifficulty(raw.difficulty),
+    currentRoom: typeof raw.currentRoom === "string" ? raw.currentRoom : "",
+    visitedRooms: Array.isArray(raw.visitedRooms) ? raw.visitedRooms : [""],
     loot: raw.loot,
     mural: raw.mural,
     bombsRemaining: (raw.bombsRemainingBase64 || []).map(decodeBase64Utf8),
@@ -77,6 +79,8 @@ export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
   const raw = JSON.parse(rawJsonText) as RawAuditReport;
   return {
     difficulty: normalizeDifficulty(raw.difficulty),
+    currentRoom: typeof raw.currentRoom === "string" ? raw.currentRoom : "",
+    visitedRooms: Array.isArray(raw.visitedRooms) ? raw.visitedRooms : [""],
     loot: raw.loot,
     mural: raw.mural,
     bombsRemaining: (raw.bombsRemainingBase64 || []).map(decodeBase64Utf8),

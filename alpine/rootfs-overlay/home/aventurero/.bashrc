@@ -25,7 +25,23 @@ __bashcrawl_refresh_host() {
 __bashcrawl_sync_state() {
     history -a
     __bashcrawl_refresh_host
+    local phys_pwd
+    phys_pwd=$(pwd -P 2>/dev/null || printf '%s' "$PWD")
     printf 'SAVED_PWD=%q\nI=%q\nHP=%q\n' "$PWD" "${I:-}" "${HP:-}" > "$HOME/.bashcrawl_session.env"
+    printf '%s\n' "${I:-}" > "$HOME/.bashcrawl_inv"
+    printf '%s\n' "$phys_pwd" > "$HOME/.bashcrawl_pwd"
+    local rel=""
+    if [ "$phys_pwd" = "$__BASHCRAWL_ENTRADA" ]; then
+        rel="."
+    elif [[ "$phys_pwd" == "$__BASHCRAWL_ENTRADA/"* ]]; then
+        rel="${phys_pwd#"$__BASHCRAWL_ENTRADA"/}"
+    fi
+    if [ -n "$rel" ]; then
+        touch "$HOME/.bashcrawl_visited" 2>/dev/null || true
+        if ! /bin/grep -Fxq "$rel" "$HOME/.bashcrawl_visited" 2>/dev/null; then
+            printf '%s\n' "$rel" >> "$HOME/.bashcrawl_visited"
+        fi
+    fi
 }
 
 __bashcrawl_refresh_host
@@ -61,3 +77,4 @@ if [ -f "$HOME/.bashcrawl_resume.env" ]; then
 elif [ "$PWD" = "$HOME" ] || [ "$PWD" = "/" ]; then
     cd "$__BASHCRAWL_ENTRADA" || true
 fi
+__bashcrawl_sync_state

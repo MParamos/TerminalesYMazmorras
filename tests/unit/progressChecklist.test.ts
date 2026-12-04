@@ -28,6 +28,12 @@ function makeEmptySnapshot(): ProgressSnapshot {
       armaduraCreada: false,
       portalCamara: false,
       portalGrieta: false,
+      firmaBiblioteca: false,
+      firmaLaboratorio: false,
+      firmaFoso: false,
+      haraposRecogidos: false,
+      pinguinoAlimentado: false,
+      vidrioBendecido: false,
       robotEnsamblado: false,
       robotDerrotado: false,
       robotMataAlumno: false,
@@ -36,14 +42,14 @@ function makeEmptySnapshot(): ProgressSnapshot {
 }
 
 describe("progressChecklist", () => {
-  test("devuelve los 20 hitos pendientes al inicio de partida", () => {
+  test("devuelve los 25 hitos pendientes al inicio de partida", () => {
     const list = buildChecklist(makeEmptySnapshot());
     expect(list.map((i) => i.id)).toEqual([...CHECKLIST_ORDER]);
-    expect(list.length).toBe(20);
+    expect(list.length).toBe(25);
     expect(list.every((i) => !i.done)).toBe(true);
   });
 
-  test("evalúa botines (mv), mural (cp), bombas, firma y hitos compuestos", () => {
+  test("evalúa botines (mv), mural (cp), bombas, firmas por sala e hitos de inventario", () => {
     const snap = makeEmptySnapshot();
     const list = buildChecklist({
       ...snap,
@@ -54,7 +60,7 @@ describe("progressChecklist", () => {
       },
       mural: { inEntrada: true, inOrigin: true }, // cp correcto
       bombsRemaining: [],
-      signatures: [{ path: "sotano/Armando Bronca estuvo aquí", content: "Hola" }],
+      signatures: [{ path: "capilla/patio/aviario/salon/biblioteca/Armando Bronca estuvo aquí", content: "Hola" }],
       milestones: {
         ...snap.milestones,
         capillaVisible: true,
@@ -62,6 +68,12 @@ describe("progressChecklist", () => {
         orbe3Creado: false, // incompleto
         magoOscuro: true,
         fosoFin: true,
+        firmaBiblioteca: true,
+        firmaLaboratorio: false,
+        firmaFoso: true,
+        haraposRecogidos: true,
+        pinguinoAlimentado: true,
+        vidrioBendecido: true,
       },
     });
 
@@ -70,7 +82,12 @@ describe("progressChecklist", () => {
     expect(byId.loot_aviario).toBe(false);
     expect(byId.mural).toBe(true);
     expect(byId.bombas).toBe(true);
-    expect(byId.firma).toBe(true);
+    expect(byId.firma_biblioteca).toBe(true);
+    expect(byId.firma_laboratorio).toBe(false);
+    expect(byId.firma_foso).toBe(true);
+    expect(byId.harapos).toBe(true);
+    expect(byId.pinguino).toBe(true);
+    expect(byId.vidrio).toBe(true);
     expect(byId.capilla).toBe(true);
     expect(byId.orbes).toBe(false);
     expect(byId.foso).toBe(true);

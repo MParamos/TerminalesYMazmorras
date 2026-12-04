@@ -167,3 +167,37 @@ describe("Guía de hitos: instrucciones claras y sin operaciones huérfanas", ()
     }
   });
 });
+
+describe("Avisos obligatorios en rojo y comandos exactos", () => {
+  const read = (rel: string) => readFileSync(join(GAME_ENTRADA_DIR, rel), "utf8");
+
+  test("tomo avisa en rojo y mayúsculas de que no es necesario para completar hitos", () => {
+    const text = read(".capilla/patio/aviario/salon/biblioteca/tomo");
+    expect(text).toContain("\\033[1;31m");
+    expect(text).toContain("NO ES NECESARIO");
+    expect(text).toContain("NO FORMA PARTE DEL JUEGO");
+  });
+
+  test("altar indica el comando exacto export I=reliquia,$I", () => {
+    const text = read(".capilla/altar");
+    expect(text).toContain("export I=reliquia,\\$I");
+  });
+
+  test("pinguino marca .pinguino_alimentado y avisa en rojo que hay que borrar pescado de $I", () => {
+    const text = read(".capilla/patio/aviario/pinguino");
+    expect(text).toContain("touch .pinguino_alimentado");
+    expect(text).toContain("\\033[1;31m");
+    expect(text).toContain("EL HITO DE ALIMENTAR AL PINGÜINO NO SE COMPLETARÁ");
+  });
+
+  test("vidrio avisa en rojo que el hito no se completa hasta borrar cristal de $I", () => {
+    const text = read(".boveda/vidrio");
+    expect(text).toContain("\\033[1;31m");
+    expect(text).toContain("EL HITO DE COLOCAR EL CRISTAL EN EL VIDRIO NO SE");
+  });
+
+  test("monstruo y biblioteca/pergamino recuerdan cómo abrir el portal a .grieta desde el salón", () => {
+    expect(read(".capilla/patio/aviario/salon/monstruo")).toContain("ln -s ../../../../.grieta portal");
+    expect(read(".capilla/patio/aviario/salon/biblioteca/pergamino")).toContain("ln -s ../../../../.grieta portal");
+  });
+});

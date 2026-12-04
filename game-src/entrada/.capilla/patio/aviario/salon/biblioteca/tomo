@@ -242,6 +242,11 @@ EOF
     esac
 }
 
+printf '\033[1;31m======================================================================\n'
+printf 'AVISO IMPORTANTE: SEGUIR LOS COMANDOS DE ESTE TOMO NO ES NECESARIO\n'
+printf 'PARA COMPLETAR LOS HITOS DEL JUEGO. SOLO ES UN GLOSARIO DE AYUDA;\n'
+printf 'HACERLE CASO A LO QUE DICE NO FORMA PARTE DEL JUEGO.\n'
+printf '======================================================================\033[0m\n\n'
 cat << EOF
 
 Ves un gran tomo sobre la mesa, abierto

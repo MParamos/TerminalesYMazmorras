@@ -7,12 +7,17 @@ export type HardChecklistItemId =
   | "loot_aguja"
   | "mural"
   | "bombas"
-  | "firma"
+  | "firma_biblioteca"
+  | "firma_laboratorio"
+  | "firma_foso"
   | "capilla"
   | "boveda"
   | "nota"
   | "estatua"
+  | "harapos"
+  | "pinguino"
   | "monstruo"
+  | "vidrio"
   | "orbes"
   | "pocion"
   | "tambor"
@@ -41,26 +46,31 @@ export interface ChecklistItem {
   readonly done: boolean;
 }
 
-/** Orden narrativo de los 20 hitos del Modo Difícil. */
+/** Orden narrativo de los 25 hitos del Modo Difícil. */
 export const CHECKLIST_ORDER: readonly HardChecklistItemId[] = [
   "loot_armeria",
   "mural",
   "bombas",
-  "firma",
   "capilla",
   "estatua",
   "portal_camara",
+  "harapos",
+  "pinguino",
   "monstruo",
   "loot_aviario",
+  "firma_biblioteca",
   "boveda",
+  "vidrio",
   "orbes",
   "pocion",
   "loot_fortaleza",
+  "firma_laboratorio",
   "nota",
   "portal_grieta",
   "armadura",
   "tambor",
   "foso",
+  "firma_foso",
   "loot_aguja",
   "robot",
 ];
@@ -107,7 +117,7 @@ export function buildEmptyChecklist(difficulty: GameDifficulty = "hard"): Checkl
 /**
  * Traduce el estado de la mazmorra a la lista de hitos según el modo activo:
  * - Modo fácil: 10 hitos básicos (rm, mkdir, rmdir, ./, cp, mv, ls -a, cat + crear ficheros).
- * - Modo difícil: 20 hitos completos de Bashcrawl-ES (el robot cuenta si se ensambló, se derrotó o abatió al alumno).
+ * - Modo difícil: 25 hitos completos de Bashcrawl-ES (con firmas separadas por sala, inventario en vivo y robot).
  */
 export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
   if (progress.difficulty === "easy") {
@@ -135,12 +145,17 @@ export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
     loot_aguja: lootMoved(progress.loot.loot_4),
     mural: progress.mural.inEntrada && progress.mural.inOrigin,
     bombas: progress.bombsRemaining.length === 0,
-    firma: progress.signatures.length > 0,
+    firma_biblioteca: m.firmaBiblioteca,
+    firma_laboratorio: m.firmaLaboratorio,
+    firma_foso: m.firmaFoso,
     capilla: m.capillaVisible,
     boveda: m.bovedaVisible,
     nota: m.notaVisible,
     estatua: m.estatuaDestruida,
+    harapos: m.haraposRecogidos,
+    pinguino: m.pinguinoAlimentado,
     monstruo: m.monstruoDerrotado,
+    vidrio: m.vidrioBendecido,
     orbes: m.orbe2Creado && m.orbe3Creado,
     pocion: m.pocionCopiada,
     tambor: m.tamborEliminado,

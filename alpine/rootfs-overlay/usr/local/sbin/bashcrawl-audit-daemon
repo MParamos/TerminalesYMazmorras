@@ -16,6 +16,9 @@ update_user_paths() {
     HISTORY_FILE="$HOME_DIR/.bash_history"
     SESSION_ENV="$HOME_DIR/.bashcrawl_session.env"
     RESUME_ENV="$HOME_DIR/.bashcrawl_resume.env"
+    INV_FILE="$HOME_DIR/.bashcrawl_inv"
+    PWD_FILE="$HOME_DIR/.bashcrawl_pwd"
+    VISITED_FILE="$HOME_DIR/.bashcrawl_visited"
 }
 
 update_user_paths
@@ -104,9 +107,19 @@ handle_set_user() {
 
         if [ "$mode" != "norespawn" ]; then
             printf 'SAVED_PWD=%q\nI=\nHP=\n' "$ENTRADA" > "$SESSION_ENV"
+            : > "$INV_FILE"
+            printf '%s\n' "$ENTRADA" > "$PWD_FILE"
+            printf '.\n' > "$VISITED_FILE"
+            /bin/chown 1000:1000 "$SESSION_ENV" "$INV_FILE" "$PWD_FILE" "$VISITED_FILE" 2>/dev/null || true
         fi
     else
         printf '%s\n' "$ACTIVE_USER" > /run/bashcrawl_user
+        if [ "$mode" != "norespawn" ]; then
+            : > "$INV_FILE"
+            printf '%s\n' "$ENTRADA" > "$PWD_FILE"
+            printf '.\n' > "$VISITED_FILE"
+            /bin/chown 1000:1000 "$INV_FILE" "$PWD_FILE" "$VISITED_FILE" 2>/dev/null || true
+        fi
     fi
 
     if [ "$new_diff" = "easy" ] || [ "$new_diff" = "hard" ]; then
@@ -151,6 +164,38 @@ check_easy_clave() {
     return 1
 }
 
+inv_has() {
+    local inv_clean="${1// /}"
+    local needle="$2"
+    case ",$inv_clean," in
+        *,"$needle",*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+has_sig_in_dir() {
+    local dir
+    for dir in "$@"; do
+        if [ -d "$dir" ]; then
+            local found=""
+            IFS= read -r -d '' found < <(/usr/bin/find "$dir" -maxdepth 1 -type f -iname '*estuvo*aqu*' -print0 2>/dev/null) || true
+            if [ -n "$found" ]; then
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+json_escape_str() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/}"
+    s="${s//$'\r'/}"
+    printf '%s' "$s"
+}
+
 build_progress_json() {
     local detail_mode="${1:-full}"
     local loot1_in="false" loot1_orig="false" loot2_in="false" loot2_orig="false" loot3_in="false" loot3_orig="false" loot4_in="false" loot4_orig="false"
@@ -158,7 +203,43 @@ build_progress_json() {
     local bombs_json="[]"
     local sigs_json="[]"
     local m_capilla="false" m_boveda="false" m_nota="false" m_pedazos="false" m_despojos="false" m_orbe2="false" m_orbe3="false" m_pocion="false" m_tambor_del="false" m_mago="false" m_fin="false" m_armadura="false" m_portal_camara="false" m_portal_grieta="false" m_robot="false" m_robot_win="false" m_robot_dead="false"
+    local m_firma_bib="false" m_firma_lab="false" m_firma_foso="false" m_harapos="false" m_pinguino="false" m_vidrio="false"
     local e_trampa="false" e_refugio="false" e_sala_vacia="false" e_cofre="false" e_cuadro="false" e_llave="false" e_secreto="false" e_clave="false" e_firma="false" e_guardian="false"
+
+    local inv_raw=""
+    if [ -r "$INV_FILE" ]; then
+        IFS= read -r inv_raw < "$INV_FILE" || true
+    fi
+
+    local cur_pwd_raw=""
+    local cur_room_rel=""
+    if [ -r "$PWD_FILE" ]; then
+        IFS= read -r cur_pwd_raw < "$PWD_FILE" || true
+    fi
+    if [ "$cur_pwd_raw" = "$ENTRADA" ]; then
+        cur_room_rel=""
+    elif [[ "$cur_pwd_raw" == "$ENTRADA/"* ]]; then
+        cur_room_rel="${cur_pwd_raw#"$ENTRADA"/}"
+    fi
+    local cur_room_esc
+    cur_room_esc=$(json_escape_str "$cur_room_rel")
+
+    local visited_json="["
+    local first_vis=1
+    if [ -r "$VISITED_FILE" ]; then
+        local vline=""
+        while IFS= read -r vline || [ -n "$vline" ]; do
+            [ -z "$vline" ] && continue
+            [ "$vline" = "." ] && vline=""
+            [ "$first_vis" -eq 1 ] || visited_json+=","
+            visited_json+="\"$(json_escape_str "$vline")\""
+            first_vis=0
+        done < "$VISITED_FILE"
+    fi
+    if [ "$first_vis" -eq 1 ]; then
+        visited_json+='""'
+    fi
+    visited_json+="]"
 
     if [ "$ACTIVE_DIFFICULTY" = "easy" ]; then
         local has_easy_sig=0
@@ -255,20 +336,43 @@ build_progress_json() {
         bool_var m_tambor_del test ! -e "$ENTRADA/.grieta/arena/foso/tambor"
         bool_var m_mago test -e "$ENTRADA/.grieta/arena/foso/mago-oscuro"
         bool_var m_fin test -e "$ENTRADA/.grieta/arena/foso/fin"
-        bool_var m_armadura test -e "$ENTRADA/.grieta/armadura"
+        if [ -e "$ENTRADA/.grieta/armadura" ] && inv_has "$inv_raw" "armadura"; then
+            m_armadura="true"
+        fi
         bool_var m_portal_camara test -L "$ENTRADA/sotano/armeria/camara/portal" -a -d "$ENTRADA/sotano/armeria/camara/portal/biblioteca"
         bool_var m_portal_grieta test -L "$ENTRADA/.capilla/patio/aviario/salon/portal" -a -d "$ENTRADA/.capilla/patio/aviario/salon/portal/aguja" -o -L "$ENTRADA/capilla/patio/aviario/salon/portal" -a -d "$ENTRADA/capilla/patio/aviario/salon/portal/aguja"
         bool_var m_robot test -x "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/robot"
         bool_var m_robot_win test -f "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/hechizo"
         bool_var m_robot_dead test -f "$ENTRADA/.grieta/aguja/entresuelo/.ascensor/.satelite/cadaver"
+
+        bool_var m_firma_bib has_sig_in_dir "$ENTRADA/capilla/patio/aviario/salon/biblioteca" "$ENTRADA/.capilla/patio/aviario/salon/biblioteca"
+        bool_var m_firma_lab has_sig_in_dir "$ENTRADA/boveda/fortaleza/vivero/laboratorio" "$ENTRADA/.boveda/fortaleza/vivero/laboratorio"
+        bool_var m_firma_foso has_sig_in_dir "$ENTRADA/.grieta/arena/foso"
+
+        local pinguino_fed="false"
+        bool_var pinguino_fed test -f "$ENTRADA/.capilla/patio/aviario/.pinguino_alimentado" -o -f "$ENTRADA/capilla/patio/aviario/.pinguino_alimentado"
+        if inv_has "$inv_raw" "harapos"; then
+            if inv_has "$inv_raw" "pescado" || [ "$pinguino_fed" = "true" ]; then
+                m_harapos="true"
+            fi
+        fi
+        if [ "$pinguino_fed" = "true" ] && ! inv_has "$inv_raw" "pescado"; then
+            m_pinguino="true"
+        fi
+
+        local vidrio_bless="false"
+        bool_var vidrio_bless test -f "$ENTRADA/.boveda/.bless" -o -f "$ENTRADA/boveda/.bless"
+        if [ "$vidrio_bless" = "true" ] && ! inv_has "$inv_raw" "cristal"; then
+            m_vidrio="true"
+        fi
     fi
 
-    printf -v PROGRESS_JSON '"difficulty":"%s","loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"portalCamara":%s,"portalGrieta":%s,"robotEnsamblado":%s,"robotDerrotado":%s,"robotMataAlumno":%s},"easyMilestones":{"trampaEliminada":%s,"refugioCreado":%s,"salaVaciaEliminada":%s,"cofreAbierto":%s,"cuadroCopiado":%s,"llaveMovida":%s,"secretoVisible":%s,"claveCreada":%s,"firmaCreada":%s,"guardianCompletado":%s}' \
-        "$ACTIVE_DIFFICULTY" \
+    printf -v PROGRESS_JSON '"difficulty":"%s","currentRoom":"%s","visitedRooms":%s,"loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"portalCamara":%s,"portalGrieta":%s,"firmaBiblioteca":%s,"firmaLaboratorio":%s,"firmaFoso":%s,"haraposRecogidos":%s,"pinguinoAlimentado":%s,"vidrioBendecido":%s,"robotEnsamblado":%s,"robotDerrotado":%s,"robotMataAlumno":%s},"easyMilestones":{"trampaEliminada":%s,"refugioCreado":%s,"salaVaciaEliminada":%s,"cofreAbierto":%s,"cuadroCopiado":%s,"llaveMovida":%s,"secretoVisible":%s,"claveCreada":%s,"firmaCreada":%s,"guardianCompletado":%s}' \
+        "$ACTIVE_DIFFICULTY" "$cur_room_esc" "$visited_json" \
         "$loot1_in" "$loot1_orig" "$loot2_in" "$loot2_orig" "$loot3_in" "$loot3_orig" "$loot4_in" "$loot4_orig" \
         "$mural_in" "$mural_orig" \
         "$bombs_json" "$sigs_json" \
-        "$m_capilla" "$m_boveda" "$m_nota" "$m_pedazos" "$m_despojos" "$m_orbe2" "$m_orbe3" "$m_pocion" "$m_tambor_del" "$m_mago" "$m_fin" "$m_armadura" "$m_portal_camara" "$m_portal_grieta" "$m_robot" "$m_robot_win" "$m_robot_dead" \
+        "$m_capilla" "$m_boveda" "$m_nota" "$m_pedazos" "$m_despojos" "$m_orbe2" "$m_orbe3" "$m_pocion" "$m_tambor_del" "$m_mago" "$m_fin" "$m_armadura" "$m_portal_camara" "$m_portal_grieta" "$m_firma_bib" "$m_firma_lab" "$m_firma_foso" "$m_harapos" "$m_pinguino" "$m_vidrio" "$m_robot" "$m_robot_win" "$m_robot_dead" \
         "$e_trampa" "$e_refugio" "$e_sala_vacia" "$e_cofre" "$e_cuadro" "$e_llave" "$e_secreto" "$e_clave" "$e_firma" "$e_guardian"
 }
 
@@ -290,6 +394,9 @@ handle_audit() {
     local tar_targets=("$GAME_DIR_NAME/entrada")
     [ -f "$HISTORY_FILE" ] && tar_targets+=(".bash_history")
     [ -f "$SESSION_ENV" ] && tar_targets+=(".bashcrawl_session.env")
+    [ -f "$INV_FILE" ] && tar_targets+=(".bashcrawl_inv")
+    [ -f "$PWD_FILE" ] && tar_targets+=(".bashcrawl_pwd")
+    [ -f "$VISITED_FILE" ] && tar_targets+=(".bashcrawl_visited")
     tar_b64=$(/bin/tar -cf - -C "$HOME_DIR" "${tar_targets[@]}" 2>/dev/null | /bin/gzip -1 | /bin/base64 -w 0 || true)
 
     printf '<<<BASHCRAWL_AUDIT_START>>>\n' >&3
@@ -391,7 +498,25 @@ handle_restore_commit() {
         /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_session.env" "$RESUME_ENV"
     fi
 
-    /bin/chown -R 1000:1000 "$GAME_DIR" "$HISTORY_FILE" "$SESSION_ENV" 2>/dev/null || true
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_inv" ]; then
+        /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_inv" "$INV_FILE"
+    else
+        : > "$INV_FILE"
+    fi
+
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_pwd" ]; then
+        /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_pwd" "$PWD_FILE"
+    else
+        printf '%s\n' "$ENTRADA" > "$PWD_FILE"
+    fi
+
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_visited" ]; then
+        /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_visited" "$VISITED_FILE"
+    else
+        printf '.\n' > "$VISITED_FILE"
+    fi
+
+    /bin/chown -R 1000:1000 "$GAME_DIR" "$HISTORY_FILE" "$SESSION_ENV" "$INV_FILE" "$PWD_FILE" "$VISITED_FILE" 2>/dev/null || true
     [ -f "$RESUME_ENV" ] && /bin/chown 1000:1000 "$RESUME_ENV" 2>/dev/null || true
 
     /bin/rm -rf "$RESTORE_DIR"

@@ -26,10 +26,14 @@ Colocas el cristal de hielo entre los fragmentos de vidrio. La
 espada en tus manos se vuelve fría. Sientes el poder de
 1000 ventiscas recorriéndola.
 
-No olvides quitar el cristal de tu inventario. Prueba
-el siguiente comando:
+EOF
+            printf '\033[1;31m¡ATENCIÓN! EL HITO DE COLOCAR EL CRISTAL EN EL VIDRIO NO SE\n'
+            printf 'COMPLETARÁ HASTA QUE NO BORRES "cristal" DE TU INVENTARIO ($I).\033[0m\n\n'
+            cat << EOF
+Ejecuta obligatoriamente el siguiente comando para quitar el cristal:
 
-export I=\$(sed 's/$ITEM,//' <<< \$I)
+export I=\$(sed "s/$ITEM//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
+
 EOF
             touch .bless
             exit 0

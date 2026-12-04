@@ -9,6 +9,7 @@ export interface TopBarCallbacks {
   readonly onSaveZip: () => Promise<void>;
   readonly onReset: () => Promise<void>;
   readonly onOpenHelp: () => void;
+  readonly onOpenMap: () => void;
 }
 
 export interface TopBarController {
@@ -50,6 +51,7 @@ export function mountTopBar(
           <span id="vmStatusBadge" class="badge badge-status status-loading">${i18n.t("status_waiting_start")}</span>
         </div>
         <div class="toolbar-actions">
+          <button type="button" id="mapBtn" class="btn btn-secondary" data-i18n="btn_map" disabled>${i18n.t("btn_map")}</button>
           <button type="button" id="helpBtn" class="btn btn-secondary" data-i18n="btn_help">${i18n.t("btn_help")}</button>
           <button type="button" id="resetBtn" class="btn btn-danger-outline" data-i18n="btn_reset" disabled>${i18n.t("btn_reset")}</button>
           <button type="button" id="saveZipBtn" class="btn btn-primary" data-i18n="btn_save_zip" disabled>${i18n.t("btn_save_zip")}</button>
@@ -61,6 +63,7 @@ export function mountTopBar(
   const studentBadge = headerEl.querySelector<HTMLSpanElement>("#studentBadge")!;
   const difficultyBadge = headerEl.querySelector<HTMLSpanElement>("#difficultyBadge")!;
   const statusBadge = headerEl.querySelector<HTMLSpanElement>("#vmStatusBadge")!;
+  const mapBtn = headerEl.querySelector<HTMLButtonElement>("#mapBtn")!;
   const helpBtn = headerEl.querySelector<HTMLButtonElement>("#helpBtn")!;
   const resetBtn = headerEl.querySelector<HTMLButtonElement>("#resetBtn")!;
   const saveZipBtn = headerEl.querySelector<HTMLButtonElement>("#saveZipBtn")!;
@@ -91,6 +94,7 @@ export function mountTopBar(
     renderStatus();
   });
 
+  mapBtn.addEventListener("click", callbacks.onOpenMap);
   helpBtn.addEventListener("click", callbacks.onOpenHelp);
   resetBtn.addEventListener("click", () => {
     void callbacks.onReset();
@@ -121,6 +125,7 @@ export function mountTopBar(
       renderStatus();
     },
     setControlsEnabled(enabled) {
+      mapBtn.disabled = !enabled;
       resetBtn.disabled = !enabled;
       saveZipBtn.disabled = !enabled;
     },
