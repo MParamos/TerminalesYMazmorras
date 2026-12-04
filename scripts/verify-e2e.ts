@@ -402,12 +402,22 @@ async function main(): Promise<void> {
     const capillaMark = (await page1.locator('#progressPanel .progress-item[data-milestone="capilla"] .progress-mark').textContent())?.trim();
     assert(capillaMark === "✔", `Se esperaba tic verde ✔ en capilla, encontrado: ${JSON.stringify(capillaMark)}`);
 
-    // Verificar modal del Mapa: sotano marcado como actual y .grieta oculta por no haber entrado
+    // Verificar modal del Mapa acordeón: sotano marcado como actual, acordeón plegable/desplegable y .grieta oculta
     await page1.click("#mapBtn");
     await page1.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
-    await page1.waitForSelector('#mapModal .map-item[data-room-id="sotano"] > .map-node.map-node--current', {
+    await page1.waitForSelector('#mapModal .map-item[data-room-id="sotano"] .map-node.map-node--current', {
       timeout: 5000,
     });
+    await page1.click("#mapCollapseAllBtn");
+    assert(
+      (await page1.locator('#mapModal details.map-accordion[data-accordion-id="sotano"][open]').count()) === 0,
+      "Contraer todo debería plegar el acordeón de sotano",
+    );
+    await page1.click("#mapExpandAllBtn");
+    assert(
+      (await page1.locator('#mapModal details.map-accordion[data-accordion-id="sotano"][open]').count()) === 1,
+      "Expandir todo debería desplegar el acordeón de sotano",
+    );
     assert(
       (await page1.locator('#mapModal .map-item[data-room-id="grieta"]').count()) === 0,
       "El mapa NO debería mostrar .grieta mientras el usuario no haya entrado en ella",

@@ -17,9 +17,18 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function countDescendants(node: VisibleMapNode): number {
+  let count = node.children.length;
+  for (const child of node.children) {
+    count += countDescendants(child);
+  }
+  return count;
+}
+
 /**
- * Modal interactivo del mapa de la mazmorra.
- * Muestra el árbol de habitaciones y oculta las salas secretas hasta que el alumno entra en ellas.
+ * Modal interactivo del mapa de la mazmorra en formato acordeón.
+ * Muestra todo el mapa conocido con carpetas desplegables/plegables y oculta
+ * las salas secretas hasta que el alumno haya entrado en ellas.
  */
 export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalController {
   const overlay = document.createElement("div");
@@ -37,12 +46,18 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
         </div>
         <div class="mparamos-line"></div>
       </div>
-      <div class="modal-body">
+      <div class="modal-body map-modal-body">
         <p class="modal-intro" data-i18n="map_intro">${i18n.t("map_intro")}</p>
-        <div class="map-legend">
-          <span class="map-legend-item"><span class="map-dot map-dot--current"></span><span data-i18n="map_legend_current">${i18n.t("map_legend_current")}</span></span>
-          <span class="map-legend-item"><span class="map-dot map-dot--visited"></span><span data-i18n="map_legend_visited">${i18n.t("map_legend_visited")}</span></span>
-          <span class="map-legend-item"><span class="map-dot map-dot--unvisited"></span><span data-i18n="map_legend_unvisited">${i18n.t("map_legend_unvisited")}</span></span>
+        <div class="map-toolbar">
+          <div class="map-legend">
+            <span class="map-legend-item"><span class="map-dot map-dot--current"></span><span data-i18n="map_legend_current">${i18n.t("map_legend_current")}</span></span>
+            <span class="map-legend-item"><span class="map-dot map-dot--visited"></span><span data-i18n="map_legend_visited">${i18n.t("map_legend_visited")}</span></span>
+            <span class="map-legend-item"><span class="map-dot map-dot--unvisited"></span><span data-i18n="map_legend_unvisited">${i18n.t("map_legend_unvisited")}</span></span>
+          </div>
+          <div class="map-controls">
+            <button type="button" id="mapExpandAllBtn" class="btn btn-secondary btn-sm" data-i18n="map_expand_all">${i18n.t("map_expand_all")}</button>
+            <button type="button" id="mapCollapseAllBtn" class="btn btn-secondary btn-sm" data-i18n="map_collapse_all">${i18n.t("map_collapse_all")}</button>
+          </div>
         </div>
         <div id="mapTreeContainer" class="map-tree-container"></div>
         <p class="map-hint" data-i18n="map_hidden_hint">${i18n.t("map_hidden_hint")}</p>
@@ -55,10 +70,41 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
 
   root.appendChild(overlay);
   const treeContainer = overlay.querySelector<HTMLDivElement>("#mapTreeContainer")!;
+  const expandAllBtn = overlay.querySelector<HTMLButtonElement>("#mapExpandAllBtn")!;
+  const collapseAllBtn = overlay.querySelector<HTMLButtonElement>("#mapCollapseAllBtn")!;
 
   let currentDifficulty: GameDifficulty = "easy";
   let currentRoom = "";
   let visitedRooms: readonly string[] = [""];
+  const collapsedIds = new Set<string>();
+
+  const renderNodeHeaderInner = (node: VisibleMapNode, hasChildren: boolean): string => {
+    const chevron = hasChildren
+      ? `<span class="map-chevron" aria-hidden="true">▸</span>`
+      : `<span class="map-leaf-bullet" aria-hidden="true">•</span>`;
+    const hereBadge = node.isCurrent
+      ? `<span class="map-badge map-badge--here">${escapeHtml(i18n.t("map_here_badge"))}</span>`
+      : "";
+    const secretBadge = node.wasHidden
+      ? `<span class="map-badge map-badge--secret">${escapeHtml(i18n.t("map_secret_badge"))}</span>`
+      : "";
+    const subCount = hasChildren
+      ? `<span class="map-subcount" aria-hidden="true">${countDescendants(node)}</span>`
+      : "";
+    const routeHint =
+      node.id === ""
+        ? `<code>entrada/</code>`
+        : `<code>${escapeHtml(node.pathFromEntrada)}/</code>`;
+
+    return `
+      ${chevron}
+      <span class="map-node-name">${escapeHtml(node.name)}</span>
+      ${subCount}
+      ${hereBadge}
+      ${secretBadge}
+      <span class="map-node-path">${routeHint}</span>
+    `;
+  };
 
   const renderNode = (node: VisibleMapNode): string => {
     const stateClass = node.isCurrent
@@ -66,30 +112,29 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
       : node.isVisited
         ? "map-node--visited"
         : "map-node--unvisited";
-    const hereBadge = node.isCurrent
-      ? `<span class="map-badge map-badge--here">${escapeHtml(i18n.t("map_here_badge"))}</span>`
-      : "";
-    const secretBadge = node.wasHidden
-      ? `<span class="map-badge map-badge--secret">${escapeHtml(i18n.t("map_secret_badge"))}</span>`
-      : "";
-    const routeHint =
-      node.id === ""
-        ? `<code>entrada/</code>`
-        : `<code>${escapeHtml(node.pathFromEntrada)}/</code>`;
-    const childrenHtml =
-      node.children.length > 0
-        ? `<ul class="map-branch">${node.children.map(renderNode).join("")}</ul>`
-        : "";
+    const hasChildren = node.children.length > 0;
+
+    if (!hasChildren) {
+      return `
+        <li class="map-item map-item--leaf" data-room-id="${escapeHtml(node.id)}">
+          <div class="map-node ${stateClass}">
+            ${renderNodeHeaderInner(node, false)}
+          </div>
+        </li>
+      `;
+    }
+
+    const isOpen = !collapsedIds.has(node.id);
+    const childrenHtml = `<ul class="map-branch">${node.children.map(renderNode).join("")}</ul>`;
 
     return `
-      <li class="map-item" data-room-id="${escapeHtml(node.id)}">
-        <div class="map-node ${stateClass}">
-          <span class="map-node-name">${escapeHtml(node.name)}</span>
-          ${hereBadge}
-          ${secretBadge}
-          <span class="map-node-path">${routeHint}</span>
-        </div>
-        ${childrenHtml}
+      <li class="map-item map-item--branch" data-room-id="${escapeHtml(node.id)}">
+        <details class="map-accordion" data-accordion-id="${escapeHtml(node.id)}"${isOpen ? " open" : ""}>
+          <summary class="map-node map-node--summary ${stateClass}">
+            ${renderNodeHeaderInner(node, true)}
+          </summary>
+          ${childrenHtml}
+        </details>
       </li>
     `;
   };
@@ -97,7 +142,38 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   const renderTree = () => {
     const tree = buildVisibleMapTree(currentDifficulty, currentRoom, visitedRooms);
     treeContainer.innerHTML = `<ul class="map-branch map-branch--root">${renderNode(tree)}</ul>`;
+    treeContainer.querySelectorAll<HTMLDetailsElement>("details.map-accordion").forEach((det) => {
+      det.addEventListener("toggle", () => {
+        const id = det.dataset.accordionId ?? "";
+        if (det.open) {
+          collapsedIds.delete(id);
+        } else {
+          collapsedIds.add(id);
+        }
+      });
+    });
   };
+
+  expandAllBtn.addEventListener("click", () => {
+    collapsedIds.clear();
+    treeContainer.querySelectorAll<HTMLDetailsElement>("details.map-accordion").forEach((det) => {
+      det.open = true;
+    });
+  });
+
+  collapseAllBtn.addEventListener("click", () => {
+    treeContainer.querySelectorAll<HTMLDetailsElement>("details.map-accordion").forEach((det) => {
+      const id = det.dataset.accordionId ?? "";
+      // Mantener la raíz entrada abierta para que se vean las ramas principales
+      if (id === "") {
+        det.open = true;
+        collapsedIds.delete(id);
+      } else {
+        det.open = false;
+        collapsedIds.add(id);
+      }
+    });
+  });
 
   const close = () => overlay.classList.add("is-hidden");
   const open = () => {
@@ -139,6 +215,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
       currentDifficulty = difficulty;
       currentRoom = "";
       visitedRooms = [""];
+      collapsedIds.clear();
       renderTree();
     },
   };
