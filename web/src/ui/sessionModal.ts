@@ -118,10 +118,6 @@ export function mountSessionModal(
           </div>
 
           <p id="sessionModalError" class="form-error is-hidden" role="alert"></p>
-
-          <div class="privacy-box" data-i18n-html="privacy_box_html">
-            ${i18n.t("privacy_box_html")}
-          </div>
         </div>
       </div>
     </div>
