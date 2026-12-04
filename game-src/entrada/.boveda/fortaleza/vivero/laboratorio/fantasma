@@ -20,6 +20,10 @@ mazmorra. Encuentras los siguientes objetos en el cadáver:
 $I
 
 EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "el fantasma del laboratorio"
+        exit 1
+    fi
     curr=$(basename "$PWD")
     while [ "$curr" != "entrada" ]; do
         pushd .. &> /dev/null
@@ -30,6 +34,7 @@ EOF
     unset HP
     $SHELL
 }
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
 roll() {
     printf "Introduce un número:  "
     read NUM
@@ -111,6 +116,8 @@ puntos de daño. Resta esto de tu variable HP:
 let HP=HP-5
 
 EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "el fantasma del laboratorio"
         let HP=HP-5
         if [ "$HP" -le 0 ]; then
             cat << EOF

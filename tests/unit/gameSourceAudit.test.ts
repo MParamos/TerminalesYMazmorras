@@ -201,3 +201,75 @@ describe("Avisos obligatorios en rojo y comandos exactos", () => {
     expect(read(".capilla/patio/aviario/salon/biblioteca/pergamino")).toContain("ln -s ../../../../.grieta portal");
   });
 });
+
+describe("Sistema obligatorio de HP, respawn y textos aclaratorios en .bless/.curse", () => {
+  const read = (rel: string) => readFileSync(join(GAME_ENTRADA_DIR, rel), "utf8");
+  const hpHelper = join(PROJECT_ROOT, "alpine/rootfs-overlay/usr/local/bin/bashcrawl-hp");
+
+  test("todos los scripts de combate/daño verifican y registran daño con bashcrawl-hp", () => {
+    for (const rel of [
+      "sotano/armeria/camara/estatua",
+      ".capilla/patio/fuente",
+      ".capilla/patio/aviario/pinguino",
+      ".capilla/patio/aviario/salon/monstruo",
+      ".boveda/fortaleza/vivero/laboratorio/fantasma",
+      ".grieta/arena/foso/nyarlathotep",
+    ]) {
+      const text = read(rel);
+      expect(text, `${rel} debe comprobar HP pendiente`).toContain("bashcrawl-hp check");
+      expect(text, `${rel} debe registrar daño pendiente`).toContain("bashcrawl-hp damage");
+    }
+  });
+
+  test("bashcrawl-hp bloquea combates si no se resta HP y libera cuando HP <= esperado", () => {
+    const fakeHome = mkdtempSync(join(tmpdir(), "bashcrawl-hp-test-"));
+    try {
+      // Registrar daño de 5 sobre 15 HP -> esperado <= 10
+      const dmgRes = spawnSync(hpHelper, ["damage", "5", "15", "estatua"], {
+        env: { ...process.env, HOME: fakeHome, HP: "15" },
+        encoding: "utf8",
+      });
+      expect(dmgRes.status).toBe(0);
+
+      // Si el alumno ignora la resta (HP sigue en 15), check debe bloquear (exit 1)
+      const blocked = spawnSync(hpHelper, ["check"], {
+        env: { ...process.env, HOME: fakeHome, HP: "15" },
+        encoding: "utf8",
+      });
+      expect(blocked.status).toBe(1);
+      expect(blocked.stdout).toContain("DAÑO PENDIENTE");
+
+      // Si el alumno intenta hacer trampa subiéndose a 99, sigue bloqueado
+      const cheatBlocked = spawnSync(hpHelper, ["check"], {
+        env: { ...process.env, HOME: fakeHome, HP: "99" },
+        encoding: "utf8",
+      });
+      expect(cheatBlocked.status).toBe(1);
+
+      // Cuando resta HP a 10, check pasa (exit 0)
+      const ok = spawnSync(hpHelper, ["check"], {
+        env: { ...process.env, HOME: fakeHome, HP: "10" },
+        encoding: "utf8",
+      });
+      expect(ok.status).toBe(0);
+    } finally {
+      rmSync(fakeHome, { recursive: true, force: true });
+    }
+  });
+
+  test("altar, vidrio y caja escriben explicación legible en .bless y .curse (no ficheros vacíos)", () => {
+    const altar = read(".capilla/altar");
+    expect(altar).toContain("Bendición del Altar de la Capilla (.bless)");
+    expect(altar).toContain("Maldición del Altar de la Capilla (.curse)");
+    expect(altar).not.toContain("touch .bless");
+    expect(altar).not.toContain("touch .curse");
+
+    const vidrio = read(".boveda/vidrio");
+    expect(vidrio).toContain("Bendición Invernal del Vidrio (.bless)");
+    expect(vidrio).not.toContain("touch .bless");
+
+    const caja = read(".grieta/caja");
+    expect(caja).toContain("Bendición de la Armadura de la Grieta (.bless)");
+    expect(caja).not.toContain("touch .bless");
+  });
+});

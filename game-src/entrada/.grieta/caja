@@ -45,7 +45,13 @@ export I=armadura,\\\$I
 
 eof
 touch .armour
-touch .bless
+cat << 'BLESS_EOF' > .bless
+Bendición de la Armadura de la Grieta (.bless):
+Al obtener la armadura mágica de la caja en .grieta, recibes esta
+bendición que otorga +2 a tu tirada de ataque en el combate final
+contra Nyarlathotep (.grieta/arena/foso/nyarlathotep).
+No borres este archivo.
+BLESS_EOF
 
 EOF
         chmod +x armadura

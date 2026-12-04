@@ -383,7 +383,11 @@ async function main(): Promise<void> {
     await page1.keyboard.type('echo "DIA1:$(whoami)|$(command -v nano)" && cd sotano && ./tesoro && rm bomba.txt && export I=espada HP=18\n', {
       delay: 12,
     });
-    await page1.waitForTimeout(1000);
+    await page1.waitForFunction(
+      () => (document.querySelector(".xterm-rows")?.textContent ?? "").includes("/entrada/sotano$"),
+      undefined,
+      { timeout: 15000 },
+    );
     await page1.keyboard.type('cat > "Aitor Tilla estuvo aquí"\n', { delay: 12 });
     await page1.waitForTimeout(300);
     await page1.keyboard.type("Saludos desde España con pingüino\n", { delay: 12 });
@@ -394,17 +398,16 @@ async function main(): Promise<void> {
     // Verificar panel lateral de hitos: 25 hitos y capilla se marca automáticamente en verde
     const progressItemCount = await page1.locator("#progressPanel .progress-item").count();
     assert(progressItemCount === 25, `Se esperaban 25 hitos en #progressPanel, encontrados: ${progressItemCount}`);
-    await page1.waitForSelector('#progressPanel .progress-item[data-milestone="capilla"].is-done', { timeout: 10000 });
+    await page1.waitForSelector('#progressPanel .progress-item[data-milestone="capilla"].is-done', { timeout: 15000 });
     const capillaMark = (await page1.locator('#progressPanel .progress-item[data-milestone="capilla"] .progress-mark').textContent())?.trim();
     assert(capillaMark === "✔", `Se esperaba tic verde ✔ en capilla, encontrado: ${JSON.stringify(capillaMark)}`);
 
     // Verificar modal del Mapa: sotano marcado como actual y .grieta oculta por no haber entrado
     await page1.click("#mapBtn");
     await page1.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
-    assert(
-      (await page1.locator('#mapModal .map-item[data-room-id="sotano"] > .map-node.map-node--current').count()) === 1,
-      "El mapa debería marcar sotano como habitación actual",
-    );
+    await page1.waitForSelector('#mapModal .map-item[data-room-id="sotano"] > .map-node.map-node--current', {
+      timeout: 5000,
+    });
     assert(
       (await page1.locator('#mapModal .map-item[data-room-id="grieta"]').count()) === 0,
       "El mapa NO debería mostrar .grieta mientras el usuario no haya entrado en ella",

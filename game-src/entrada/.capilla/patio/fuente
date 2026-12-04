@@ -12,7 +12,9 @@
 # los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
 # Estaremos encantados de darte pistas.
 #
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
 damage() {
+    command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 2 "${HP:-0}" "la fuente maldita del patio"
     cat << EOF
 Intentas resistirte, pero no puedes. Sumerges la mano en
 la fuente y sientes cómo te arde la piel. El dolor

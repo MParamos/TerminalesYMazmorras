@@ -1,0 +1,49 @@
+#!/bin/bash
+# Helper centralizado del sistema obligatorio de HP y respawn justo para Terminales y Mazmorras.
+set -u
+
+PENDING_FILE="$HOME/.bashcrawl_hp_pending"
+RESPAWN_FILE="$HOME/.bashcrawl_respawn_needed"
+
+cmd="${1:-}"
+case "$cmd" in
+    check)
+        if [ -f "$PENDING_FILE" ]; then
+            expected=""
+            dmg=""
+            IFS=':' read -r expected dmg < "$PENDING_FILE" 2>/dev/null || true
+            if [[ "$expected" =~ ^-?[0-9]+$ ]]; then
+                cur_hp="${HP:-0}"
+                [[ "$cur_hp" =~ ^-?[0-9]+$ ]] || cur_hp=0
+                if [ "$cur_hp" -gt "$expected" ]; then
+                    printf '\033[1;31m¡ALTO! TIENES DAÑO PENDIENTE POR RESTAR DE TU VARIABLE HP.\033[0m\n'
+                    printf 'Tu HP actual es %s, pero tras el último golpe debe quedar en %s (o menos).\n' "$cur_hp" "$expected"
+                    printf 'Ejecuta primero:  let "HP=HP-%s"   (o  export HP=%s)  y vuelve a intentarlo.\n\n' "${dmg:-5}" "$expected"
+                    exit 1
+                fi
+            fi
+            rm -f "$PENDING_FILE"
+        fi
+        exit 0
+        ;;
+    damage)
+        dmg="${2:-0}"
+        cur_hp="${3:-${HP:-0}}"
+        [[ "$dmg" =~ ^[0-9]+$ ]] || dmg=0
+        [[ "$cur_hp" =~ ^-?[0-9]+$ ]] || cur_hp=0
+        expected=$(( cur_hp - dmg ))
+        printf '%s:%s\n' "$expected" "$dmg" > "$PENDING_FILE"
+        if [ "$expected" -le 0 ]; then
+            printf '%s\n' "${4:-combate}" > "$RESPAWN_FILE"
+        fi
+        exit 0
+        ;;
+    trigger-respawn)
+        printf '%s\n' "${2:-combate}" > "$RESPAWN_FILE"
+        rm -f "$PENDING_FILE"
+        exit 0
+        ;;
+    *)
+        exit 0
+        ;;
+esac

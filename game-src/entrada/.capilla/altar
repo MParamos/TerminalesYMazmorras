@@ -40,7 +40,13 @@ Colocas la reliquia sobre el altar. Sientes una suave
 brisa recorrer la habitación.
 
 EOF
-    touch .bless
+    cat << 'BLESS_EOF' > .bless
+Bendición del Altar de la Capilla (.bless):
+Has devuelto la reliquia al altar. Esta bendición te protege de la
+maldición de la fuente del patio (capilla/patio/fuente), evitando
+que sufras -2 HP al acercarte al agua.
+No necesitas borrar ni modificar este archivo.
+BLESS_EOF
 }
 
 function putInInventory() {
@@ -56,7 +62,13 @@ Puedes comprobar tu inventario con:
 echo \$I
 
 EOF
-    touch .curse
+    cat << 'CURSE_EOF' > .curse
+Maldición del Altar de la Capilla (.curse):
+Te has quedado la reliquia o la has dejado en el suelo. Mientras este
+archivo exista, al acercarte a la fuente del patio (capilla/patio/fuente)
+sufrirás -2 HP de daño (y después la maldición desaparecerá).
+Puedes quitarla devolviendo la reliquia al altar con ./altar.
+CURSE_EOF
 }
 
 function leaveOnGround() {
@@ -65,7 +77,13 @@ Dejas la reliquia donde está. Hay una gran
 tristeza aquí. Te sientes impulsado a seguir adelante.
 
 EOF
-    touch .curse
+    cat << 'CURSE_EOF' > .curse
+Maldición del Altar de la Capilla (.curse):
+Te has quedado la reliquia o la has dejado en el suelo. Mientras este
+archivo exista, al acercarte a la fuente del patio (capilla/patio/fuente)
+sufrirás -2 HP de daño (y después la maldición desaparecerá).
+Puedes quitarla devolviendo la reliquia al altar con ./altar.
+CURSE_EOF
 }
 
 function remindRemoveInventory() {

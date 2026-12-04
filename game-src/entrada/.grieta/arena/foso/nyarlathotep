@@ -12,6 +12,7 @@
 # los pergaminos. Si te quedas atascado, ve a Gitlab y crea un issue.
 # Estaremos encantados de darte pistas.
 #
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
 roll() {
     echo "Introduce un número."
     read NUM
@@ -50,9 +51,13 @@ gameover () {
 Ves el cadáver de un aventurero caído en el suelo de la
 mazmorra. Encuentras los siguientes objetos en el cadáver:
 
-${I}
+$I
 
 EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "Nyarlathotep en el foso"
+        exit 1
+    fi
     curr=$(basename "$PWD")
     while [ "$curr" != "entrada" ]; do
         pushd .. &> /dev/null
@@ -138,6 +143,8 @@ puntos de daño de tu enemigo. Resta esto de tu HP.
 let "HP=HP-10"
 
 EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 10 "$ORIG_HP" "Nyarlathotep en el foso"
         let HP=HP-10
         export HP
         if [ "$HP" -le 0 ]; then

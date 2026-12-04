@@ -21,6 +21,10 @@ mazmorra. Encuentras los siguientes objetos en el cadáver:
 $I
 
 EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "la estatua de la cámara"
+        exit 1
+    fi
     curr=$(basename "$PWD")
     while [ "$curr" != "entrada" ]; do
         pushd .. &> /dev/null
@@ -44,6 +48,7 @@ EOF
     exit 1
 fi
 
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
 # comienza el encuentro con la estatua
 cat << EOF
 Una tosca estatua se alza en la esquina de la habitación.
@@ -63,6 +68,7 @@ Lanza un puñetazo hacia ti, golpeándote y causando 5 puntos de daño.
 
 EOF
 
+    ORIG_HP="${HP:-0}"
     # esto no cambia el HP del usuario,
     # solo lo calcula después del daño
     let "HP=HP-5"
@@ -77,6 +83,7 @@ EOF
         exit 1
     fi
 
+    command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "la estatua de la cámara"
     sed -i 's/monedas/diamantes/g' ./tesoro
     printf "¿Tienes una espada? s/n  "
     read RESP

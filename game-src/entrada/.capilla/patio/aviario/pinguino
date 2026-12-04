@@ -18,9 +18,13 @@ gameover () {
 Ves el cadáver de un aventurero caído en el suelo de la
 mazmorra. Encuentras los siguientes objetos en el cadáver:
 
-${I}
+$I
 
 EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "la horda de pingüinos del aviario"
+        exit 1
+    fi
     curr=$(basename "$PWD")
     while [ "$curr" != "entrada" ]; do
         pushd .. &> /dev/null
@@ -32,6 +36,7 @@ EOF
     $SHELL
 }
 
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
 penguin_bite () {
     cat << EOF
 El pingüino mordisquea tu Bolsa de Contención, esperando encontrar un
@@ -50,6 +55,7 @@ de la habitación. Se unen y se abalanzan sobre ti. Luchas
 lo mejor que puedes.
 
 EOF
+        ORIG_HP="${HP:-0}"
         let HP=HP-5
         export HP
         if [ "$HP" -le 0 ]; then
@@ -61,6 +67,7 @@ EOF
             gameover
             exit 1
         else
+            command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "la horda de pingüinos"
             cat << EOF
 Pero una horda de pingüinos no tolera la opresión, y pronto
 te encuentras sellado en un bloque de hielo. Permaneces allí,
@@ -70,7 +77,8 @@ puedes continuar tu aventura.
 EOF
         fi
 	else
-        let HP=HP--
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 1 "${HP:-0}" "un pellizco de pingüino"
+        let HP=HP-1
         export HP
 	    echo "Mantienes la calma y decides no atacar al pingüino."
 	fi

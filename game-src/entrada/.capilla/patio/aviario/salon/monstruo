@@ -17,9 +17,13 @@ gameover () {
 Ves el cadáver de un aventurero caído en el suelo de la
 mazmorra. Encuentras los siguientes objetos en el cadáver:
 
-${I}
+$I
 
 EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "el monstruo del salón"
+        exit 1
+    fi
     curr=$(basename "$PWD")
     while [ "$curr" != "entrada" ]; do
         pushd .. &> /dev/null
@@ -30,6 +34,7 @@ EOF
     unset HP
     $SHELL
 }
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
 roll() {
     printf "Introduce un número:  "
     read NUM
@@ -104,6 +109,8 @@ Recibes 5 puntos de daño. Réstalos de tu HP.
 let HP=HP-5
 
 EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "el monstruo del salón"
         let HP=HP-5
         export HP
         if [ "$HP" -le 0 ]; then

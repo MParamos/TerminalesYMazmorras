@@ -35,7 +35,14 @@ Ejecuta obligatoriamente el siguiente comando para quitar el cristal:
 export I=\$(sed "s/$ITEM//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
 
 EOF
-            touch .bless
+            cat << 'BLESS_EOF' > .bless
+Bendición Invernal del Vidrio (.bless):
+Has colocado el cristal de hielo entre los fragmentos de vidrio.
+Esta bendición otorga un +2 a tu tirada de ataque contra el fantasma
+del laboratorio (boveda/fortaleza/vivero/laboratorio/fantasma) y es
+necesaria para completar el hito del vidrio (junto con borrar "cristal" de $I).
+No borres este archivo.
+BLESS_EOF
             exit 0
         else
             cat << EOF

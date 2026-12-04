@@ -110,6 +110,7 @@ handle_set_user() {
             : > "$INV_FILE"
             printf '%s\n' "$ENTRADA" > "$PWD_FILE"
             printf '.\n' > "$VISITED_FILE"
+            /bin/rm -f "$HOME_DIR/.bashcrawl_hp_pending" "$HOME_DIR/.bashcrawl_respawn_needed"
             /bin/chown 1000:1000 "$SESSION_ENV" "$INV_FILE" "$PWD_FILE" "$VISITED_FILE" 2>/dev/null || true
         fi
     else
@@ -118,6 +119,7 @@ handle_set_user() {
             : > "$INV_FILE"
             printf '%s\n' "$ENTRADA" > "$PWD_FILE"
             printf '.\n' > "$VISITED_FILE"
+            /bin/rm -f "$HOME_DIR/.bashcrawl_hp_pending" "$HOME_DIR/.bashcrawl_respawn_needed"
             /bin/chown 1000:1000 "$INV_FILE" "$PWD_FILE" "$VISITED_FILE" 2>/dev/null || true
         fi
     fi
