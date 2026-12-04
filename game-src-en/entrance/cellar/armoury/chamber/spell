@@ -1,0 +1,37 @@
+#!/bin/bash
+if ! [ -L portal ]; then
+    cat << EOF
+Ancient runes are inscribed on the western wall.
+
+EOF
+    printf "Do you want to read them? y/n  "
+    read RESP
+    if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        cat << EOF
+The runes explain how to conjure a portal (a symbolic link) from
+this chamber straight to the hall of the chapel.
+
+Run this command RIGHT HERE in this chamber:
+
+ln -fs ../../../chapel/courtyard/aviary/hall portal
+
+(If it fails, you have not revealed "chapel" yet: pick up the
+armoury treasure or potion first so it appears in "entrance".)
+
+Then check with ls -F that you see portal@ and cross with: cd portal
+
+EOF
+    else
+        cat << EOF
+You decide to leave the magical runes undisturbed for now.
+
+EOF
+    fi
+else
+    cat << EOF
+The conjured portal stands wide open. Cross it like any doorway:
+
+cd portal
+
+EOF
+fi

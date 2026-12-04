@@ -1,0 +1,7 @@
+  +-----------------------------+
+  |   PORTRAIT DU MANCHOT TUX   |
+  |       (Chef-d'oeuvre)       |
+  +-----------------------------+
+
+Rappel : ce tableau doit être COPIÉ vers `entree/` avec `cp tableau.txt ..`
+afin que l'original reste accroché dans la galerie.

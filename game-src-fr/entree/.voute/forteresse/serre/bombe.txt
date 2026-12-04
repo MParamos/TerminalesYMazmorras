@@ -1,0 +1,4 @@
+TIC, TAC, TIC, TAC !
+Une bombe de spores explosives palpite dans la serre !
+Supprime-la avec :
+rm bombe.txt

@@ -1,0 +1,9 @@
+#!/bin/bash
+if [ -e tambour ]; then
+    cat << EOF
+Les tambours de guerre grondent et renforcent Nyarlathotep.
+Supprime le tambour pour l'affaiblir :  rm tambour
+EOF
+else
+    echo "Les tambours se sont tus. C'est le moment d'attaquer !"
+fi

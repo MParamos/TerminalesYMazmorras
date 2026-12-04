@@ -1,0 +1,4 @@
+TIC, TAC, TIC, TAC !
+Une bombe magique laissée par d'anciens pillards va exploser dans la cave.
+Désamorce-la immédiatement en supprimant ce fichier :
+rm bombe.txt

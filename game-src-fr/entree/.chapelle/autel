@@ -1,0 +1,98 @@
+#!/bin/bash
+ITEM=relique
+askPutBackOnAltar() { echo "Replacer la relique sur l'autel ? o/n  "; read RESP; [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; }
+askPutInInventory() { echo "Garder la relique pour toi ? o/n  "; read RESP; [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; }
+askPutBackOnGround() { echo "Laisser la relique au sol ? o/n  "; read RESP; [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; }
+putOnAltar() {
+    cat << EOF
+Tu poses la relique sur l'autel. Une douce brise traverse la chapelle.
+
+EOF
+    cat << 'BLESS_EOF' > .bless
+Bénédiction de l'Autel de la Chapelle (.bless) :
+Tu as replacé la relique sur l'autel. Cette bénédiction te protège de
+la malédiction de la fontaine (chapelle/cour/fontaine), évitant -2 HP.
+Tu n'as pas besoin de supprimer ce fichier.
+BLESS_EOF
+}
+putInInventory() {
+    cat << EOF
+Pense à ajouter la relique (relique) à ton inventaire !
+
+Exécute exactement cette commande :
+
+export I=relique,\$I
+
+Vérifie ton inventaire avec :
+
+echo \$I
+
+EOF
+    cat << 'CURSE_EOF' > .curse
+Malédiction de l'Autel de la Chapelle (.curse) :
+Tu as gardé la relique ou l'as laissée au sol. Tant que ce fichier
+existe, approcher la fontaine (chapelle/cour/fontaine) te coûtera -2 HP.
+Tu peux l'enlever en replaçant la relique via ./autel.
+CURSE_EOF
+}
+leaveOnGround() {
+    cat << EOF
+Tu laisses la relique au sol. Une lourde tristesse emplit la pièce.
+
+EOF
+    cat << 'CURSE_EOF' > .curse
+Malédiction de l'Autel de la Chapelle (.curse) :
+Tu as gardé la relique ou l'as laissée au sol. Tant que ce fichier
+existe, approcher la fontaine (chapelle/cour/fontaine) te coûtera -2 HP.
+Tu peux l'enlever en replaçant la relique via ./autel.
+CURSE_EOF
+}
+remindRemoveInventory() {
+    cat << EOF
+N'oublie pas de retirer la relique de ton inventaire :
+
+export I=\$(sed "s/$ITEM//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
+EOF
+}
+
+echo "Dans le coin se dresse un vieil autel d'un dieu oublié."
+if grep --quiet "$ITEM" <<< "$I" ; then
+    if askPutBackOnAltar ; then
+        putOnAltar
+        remindRemoveInventory
+        rm -f .curse
+    elif askPutBackOnGround ; then
+        leaveOnGround
+        remindRemoveInventory
+    else
+        echo -e "Tu gardes la relique dans ton inventaire\n"
+    fi
+elif [ -f .bless ]; then
+    if askPutInInventory ; then
+        putInInventory
+        rm -f .bless
+    elif askPutBackOnGround ; then
+        leaveOnGround
+        rm -f .bless
+    else
+        echo -e "Tu laisses la relique sur l'autel\n"
+    fi
+elif [ -f .curse ]; then
+    if askPutBackOnAltar ; then
+        putOnAltar
+        rm -f .curse
+    elif askPutInInventory ; then
+        putInInventory
+    else
+        leaveOnGround
+    fi
+else
+    echo "Une petite relique religieuse repose sur le sol."
+    if askPutBackOnAltar ; then
+        putOnAltar
+    elif askPutInInventory ; then
+        putInInventory
+    else
+        leaveOnGround
+    fi
+fi

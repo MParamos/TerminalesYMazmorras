@@ -4,6 +4,7 @@ import { buildPosixUsername, escapeRegExp } from "./domain/studentIdentity";
 import type { GameDifficulty, ProgressSnapshot, StudentProfile } from "./domain/types";
 import { buildSaveZip } from "./domain/zipArchiveCodec";
 import { I18nStore } from "./i18n/i18nStore";
+import type { SupportedLang } from "./i18n/placeholderNames";
 import { TerminalController } from "./terminal/terminalController";
 import { mountFooter } from "./ui/footer";
 import { mountProgressPanel } from "./ui/progressPanel";
@@ -46,6 +47,7 @@ function bootstrap(): void {
   let activeStudent: StudentProfile | null = null;
   let activePosixUser = "aventurero";
   let activeDifficulty: GameDifficulty = "easy";
+  let activeGameLang: SupportedLang = i18n.getLang();
   let lastAppliedVmHost = "";
   let sessionStartedAtIso = "";
   let priorTranscript = "";
@@ -92,6 +94,7 @@ function bootstrap(): void {
           snapshot.difficulty ?? activeDifficulty,
           snapshot.currentRoom ?? "",
           snapshot.visitedRooms ?? [""],
+          snapshot.lang ?? activeGameLang,
         );
         maybeShowVictory(snapshot);
       }
@@ -163,10 +166,11 @@ function bootstrap(): void {
     username: string,
     respawn: boolean,
     difficulty: GameDifficulty,
+    lang: SupportedLang,
   ): Promise<string> {
     const beforeOffset = terminal.getTranscriptLength();
     const targetHost = i18n.t("vm_hostname");
-    const appliedUser = await auditClient!.setUser(username, respawn, 25_000, targetHost, difficulty);
+    const appliedUser = await auditClient!.setUser(username, respawn, 25_000, targetHost, difficulty, lang);
     lastAppliedVmHost = targetHost;
     if (respawn) {
       await terminal.waitForCleanOutputAfter(beforeOffset, makeUserPromptRegex(appliedUser), 25_000);
@@ -188,11 +192,13 @@ function bootstrap(): void {
         audit.difficulty ?? activeDifficulty,
         audit.currentRoom ?? "",
         audit.visitedRooms ?? [""],
+        audit.lang ?? activeGameLang,
       );
       const built = await buildSaveZip({
         student: activeStudent,
         posixUsername: activePosixUser,
         difficulty: activeDifficulty,
+        lang: activeGameLang,
         filePrefix: i18n.t("zip_filename_prefix"),
         audit,
         sessionStartedAtIso,
@@ -228,10 +234,12 @@ function bootstrap(): void {
       operationBusy = true;
       victoryShownForSession = false;
       victoryModal.close();
+      activeGameLang = i18n.getLang();
+      topBar.setGameLang(activeGameLang);
       topBar.setControlsEnabled(false);
       topBar.setStatus("status_resetting", "busy");
       progressPanel.reset(activeDifficulty);
-      mapModal.reset(activeDifficulty);
+      mapModal.reset(activeDifficulty, activeGameLang);
       loadingModal.open("reset");
       let resetOk = false;
       try {
@@ -243,7 +251,7 @@ function bootstrap(): void {
         terminal.clearScreen();
         terminal.resetTranscript();
         loadingModal.setMilestone("user");
-        activePosixUser = await applyStudentLinuxUser(activePosixUser, true, activeDifficulty);
+        activePosixUser = await applyStudentLinuxUser(activePosixUser, true, activeDifficulty, activeGameLang);
         await syncVmHostname().catch(() => {});
         priorTranscript = "";
         sessionStartedAtIso = new Date().toISOString();
@@ -305,14 +313,21 @@ function bootstrap(): void {
       if (result.mode === "new") {
         activeStudent = result.student;
         activeDifficulty = result.difficulty;
+        activeGameLang = i18n.getLang();
         sessionStartedAtIso = new Date().toISOString();
         priorTranscript = "";
         progressPanel.reset(activeDifficulty);
-        mapModal.reset(activeDifficulty);
+        mapModal.reset(activeDifficulty, activeGameLang);
         topBar.setStudent(activeStudent, activeDifficulty);
+        topBar.setGameLang(activeGameLang);
         topBar.setStatus("status_preparing_user", "busy");
         loadingModal.setMilestone("user");
-        activePosixUser = await applyStudentLinuxUser(buildPosixUsername(activeStudent), true, activeDifficulty);
+        activePosixUser = await applyStudentLinuxUser(
+          buildPosixUsername(activeStudent),
+          true,
+          activeDifficulty,
+          activeGameLang,
+        );
         await syncVmHostname().catch(() => {});
         terminal.clearScreen();
         terminal.resetTranscript();
@@ -322,16 +337,18 @@ function bootstrap(): void {
         const { state, restoredTarGzBytes } = result.saved;
         activeStudent = state.student;
         activeDifficulty = state.difficulty === "easy" ? "easy" : "hard";
+        activeGameLang = state.lang === "en" || state.lang === "fr" ? state.lang : "es";
         sessionStartedAtIso = state.sessionStartedAtIso;
         priorTranscript = state.priorTranscript;
         progressPanel.reset(activeDifficulty);
-        mapModal.reset(activeDifficulty);
+        mapModal.reset(activeDifficulty, activeGameLang);
         topBar.setStudent(activeStudent, activeDifficulty);
+        topBar.setGameLang(activeGameLang);
         topBar.setStatus("status_configuring_restore", "busy");
         loadingModal.setMilestone("user");
 
         const targetPosixUser = state.posixUsername || buildPosixUsername(activeStudent);
-        activePosixUser = await applyStudentLinuxUser(targetPosixUser, false, activeDifficulty);
+        activePosixUser = await applyStudentLinuxUser(targetPosixUser, false, activeDifficulty, activeGameLang);
 
         const beforeRestoreOffset = terminal.getTranscriptLength();
         loadingModal.setMilestone("transferring", { subProgressPct: 0, vars: { pct: 0 } });
@@ -368,6 +385,7 @@ function bootstrap(): void {
             snapshot.difficulty ?? activeDifficulty,
             snapshot.currentRoom ?? "",
             snapshot.visitedRooms ?? [""],
+            snapshot.lang ?? activeGameLang,
           );
           if (isChecklistComplete(buildChecklist(snapshot))) {
             victoryShownForSession = true;

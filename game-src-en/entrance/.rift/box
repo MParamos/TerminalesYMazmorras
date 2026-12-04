@@ -1,0 +1,39 @@
+#!/bin/bash
+cat << EOF
+A metal box rests on the ground with a glowing dark screen.
+EOF
+printf "Read what is written on it? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+.--------------------------------,
+|      Welcome to POSIX          |
+|  Enter your username:          |
+'--------------------------------'
+EOF
+    read RESP
+    if [ "$RESP" = "$USER" ]; then
+        cat << EOF > armour
+#!/bin/bash
+cat << eof
+Welcome, ${USER}, to your POSIX system.
+You have found magical **armour**! Add it to your inventory:
+
+export I=armour,\\\$I
+
+eof
+touch .armour
+cat << 'BLESS_EOF' > .bless
+Rift Armour Blessing (.bless):
+By obtaining the magical armour from the box in .rift, you receive
+a +2 bonus to your attack roll in the final battle against
+Nyarlathotep (.rift/arena/pit/nyarlathotep).
+Do not delete this file.
+BLESS_EOF
+EOF
+        chmod +x armour
+        echo "You feel magic crackling in the air. Run ./armour and add it to $I!"
+    fi
+else
+    echo "You leave the mysterious box untouched."
+fi

@@ -1,0 +1,5 @@
+BIP ! BIP ! ATTENTION !
+Ceci est un piège d'entraînement inoffensif.
+Pour le désamorcer (Jalon 1), supprime-le depuis `entree/` avec :
+
+    rm piege.txt

@@ -1,3 +1,5 @@
+import type { SupportedLang } from "../i18n/placeholderNames";
+
 export interface StudentProfile {
   readonly firstName: string;
   readonly lastName: string;
@@ -67,6 +69,7 @@ export interface RawAuditSignature {
 
 export interface RawAuditReport {
   readonly difficulty?: GameDifficulty;
+  readonly lang?: SupportedLang;
   readonly currentRoom?: string;
   readonly visitedRooms?: readonly string[];
   readonly loot: {
@@ -89,6 +92,7 @@ export interface RawAuditReport {
 /** Subconjunto ligero del informe usado para el panel de hitos (comando STATUS, sin tar ni historial). */
 export interface ProgressSnapshot {
   readonly difficulty?: GameDifficulty;
+  readonly lang?: SupportedLang;
   readonly currentRoom?: string;
   readonly visitedRooms?: readonly string[];
   readonly loot: RawAuditReport["loot"];
@@ -101,6 +105,7 @@ export interface ProgressSnapshot {
 
 export interface AuditReport {
   readonly difficulty?: GameDifficulty;
+  readonly lang?: SupportedLang;
   readonly currentRoom?: string;
   readonly visitedRooms?: readonly string[];
   readonly loot: RawAuditReport["loot"];
@@ -127,6 +132,7 @@ export interface SavedGameStateJson {
   readonly formatVersion: 1;
   readonly app: "Terminales y Mazmorras";
   readonly difficulty?: GameDifficulty;
+  readonly lang?: SupportedLang;
   readonly student: StudentProfile;
   readonly posixUsername?: string;
   readonly sessionStartedAtIso: string;

@@ -1,0 +1,84 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > cadavre
+Tu vois le cadavre d'un aventurier tombé sur le sol du donjon.
+Tu trouves les objets suivants sur le cadavre :
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "le fantôme du laboratoire"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entree" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+roll() {
+    printf "Entre un nombre :  "
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=$(echo $MONSTER | cut -b 1-2)
+    NUM=$(echo $NUM | cut -b 1-2)
+    echo "Le fantôme a tiré " $MONSTER
+    echo "Tu as tiré " $NUM
+    if [ -e ../../../.bless ]; then
+        let "NUM=NUM+2"
+        echo "Bonus +2 d'une mystérieuse protectrice hivernale !"
+    fi
+}
+resolve() {
+    if [[ $MONSTER -eq $NUM ]]; then
+        echo "Esquive mutuelle ! Relance..."
+        roll
+    fi
+    if [[ $MONSTER -lt $NUM ]]; then
+        echo "Coup au but ! Tu as banni le fantôme du mage !"
+        cat << EOF > tresor
+#!/bin/bash
+echo "Tu as trouvé une émeraude ! export I=emeraude,\\$I"
+EOF
+        chmod +x tresor
+        cat << EOF > platine
+#!/bin/bash
+echo "Tu as trouvé des pièces de platine ! export I=platine,\\$I"
+EOF
+        chmod +x platine
+    else
+        cat << EOF
+Ton épée fend le vide. Tu subis 5 dégâts. Soustrais-les de HP :
+
+let HP=HP-5
+
+EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "le fantôme du laboratoire"
+        let HP=HP-5
+        if [ "$HP" -le 0 ]; then
+            echo "Le fantôme aspire ta force vitale !"
+            gameover
+            exit 1
+        fi
+    fi
+}
+echo "Une présence glaciale t'attaque dans le laboratoire !"
+printf "Veux-tu attaquer ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    roll
+    resolve
+else
+    echo "Tu fuis la présence spectrale."
+fi

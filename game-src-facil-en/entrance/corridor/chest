@@ -1,0 +1,29 @@
+#!/bin/bash
+
+cat << 'EOF'
+You find a wooden chest with a rusty lock.
+
+EOF
+
+printf "Do you want to open the chest? (y/n) "
+read -r RESP
+
+if [ "$RESP" = "y" ] || [ "$RESP" = "Y" ] || [ "$RESP" = "s" ] || [ "$RESP" = "S" ]; then
+    cat << 'EOF' > chest_treasure.txt
+You successfully opened the corridor chest.
+Inside you found a pouch of gleaming coins.
+EOF
+    cat << 'EOF'
+
+Click! The chest opens smoothly and `chest_treasure.txt` appears.
+Milestone completed! You can return to `entrance/` with `cd ..`.
+
+EOF
+else
+    cat << 'EOF'
+
+You decide to leave the chest closed for now. Run `./chest` again
+whenever you want to open it.
+
+EOF
+fi

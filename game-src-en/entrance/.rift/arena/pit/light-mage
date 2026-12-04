@@ -1,0 +1,10 @@
+#!/bin/bash
+if [ -e dark-mage ]; then
+    echo "The ancient mage Arnnisen the Grey takes form and fights by your side!"
+else
+    cat << EOF
+You sense a presence...
+(Hint: this light mage needs a dark reflection. Copy it with:
+cp light-mage dark-mage   and run ./light-mage again.)
+EOF
+fi

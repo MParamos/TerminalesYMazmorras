@@ -1,0 +1,4 @@
+TIC, TAC, TIC, TAC !
+Une bombe arcanique cachée près de la fontaine va exploser !
+Supprime-la tout de suite avec :
+rm bombe.txt

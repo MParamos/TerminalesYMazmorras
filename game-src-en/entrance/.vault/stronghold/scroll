@@ -1,0 +1,8 @@
+# A golden goblet rests inside a runic triangle on the floor.
+# One glowing orb (`orb1`) sits at a corner; `orb2` and `orb3` are missing.
+# Copy `orb1` twice using `cp` (`cp orb1 orb2` and `cp orb1 orb3`),
+# then run `./goblet` to claim it.
+#
+# You also found `loot_3.txt`. Move it to `entrance` using `mv`:
+#
+# mv loot_3.txt ../..

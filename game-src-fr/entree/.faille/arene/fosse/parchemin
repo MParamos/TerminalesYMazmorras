@@ -1,0 +1,11 @@
+# Tu es entré dans la fosse de Nyarlathotep, le chaos rampant.
+#
+# Laisse ta signature dans cette fosse avec `cat >` :
+#
+# cat > "Prenom Nom etait ici"
+#
+# Pour vaincre Nyarlathotep, suis cet ordre dans la fosse :
+#
+# 1) rm tambour                   (fais taire les tambours de guerre)
+# 2) cp mage-lumiere mage-noir    (libère le mage Arnnisen, ton allié)
+# 3) ./nyarlathotep               (le combat final)

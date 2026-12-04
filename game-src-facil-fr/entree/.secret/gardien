@@ -1,0 +1,34 @@
+#!/bin/bash
+
+cat << 'EOF'
+Le Gardien du Terminal te salue avec une révérence.
+
+"Tu as traversé le donjon grâce aux commandes essentielles de Linux :
+navigation, lecture, création et suppression de dossiers et fichiers,
+copies, déplacements et exécution de programmes."
+
+EOF
+
+printf "Veux-tu recevoir le sceau final du Gardien ? (o/n) "
+read -r RESP
+
+if [ "$RESP" = "o" ] || [ "$RESP" = "O" ] || [ "$RESP" = "y" ] || [ "$RESP" = "Y" ] || [ "$RESP" = "s" ] || [ "$RESP" = "S" ]; then
+    cat << 'EOF' > victoire.txt
+Sceau du Gardien obtenu — Mode Facile terminé.
+EOF
+    cat << 'EOF'
+
+====================================================================
+  FÉLICITATIONS ! TU AS OBTENU LE SCEAU DU GARDIEN (victoire.txt)
+====================================================================
+Vérifie dans le panneau latéral que tes 10 jalons sont au vert,
+puis clique sur "Sauvegarder (.zip)" pour télécharger ton rapport.
+
+EOF
+else
+    cat << 'EOF'
+
+Le Gardien attendra patiemment. Exécute `./gardien` quand tu seras prêt.
+
+EOF
+fi

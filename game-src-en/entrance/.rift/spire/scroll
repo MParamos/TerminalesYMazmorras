@@ -1,0 +1,4 @@
+The spiral staircase climbs out of sight into starlit darkness.
+On one of the steps you find loot (`loot_4.txt`).
+Move it to `entrance` using `mv`:
+mv loot_4.txt ../..

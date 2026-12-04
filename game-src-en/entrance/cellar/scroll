@@ -1,0 +1,21 @@
+# The illusions are strong here.
+# It is hard to tell what is a doorway and what is an object.
+#
+# The magic spell you use to look around can be improved.
+# From now on, cast it like this:
+#
+# ls -F
+#
+# Directories (rooms in these catacombs) end with a / symbol.
+# Encounters (programs) end with a * symbol.
+#
+# You can avoid typing `ls -F` every time by creating an alias:
+#
+# alias ls='ls -F'
+#
+# WATCH OUT! On the cellar floor lies an explosive artifact
+# called `bomb.txt` (you will find more in other rooms).
+# You can inspect it with `cat bomb.txt`, and disarm it by deleting
+# it with `rm`:
+#
+# rm bomb.txt

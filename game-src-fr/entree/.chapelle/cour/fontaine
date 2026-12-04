@@ -1,0 +1,27 @@
+#!/bin/bash
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+damage() {
+    command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 2 "${HP:-0}" "la fontaine maudite de la cour"
+    cat << EOF
+Tu plonges la main dans la fontaine et l'eau te brûle !
+Tu subis -2 HP. Soustrais 2 points de ta variable HP :
+
+let "HP=HP-2"
+
+EOF
+}
+CURSE=$(find .. -maxdepth 2 -type f -name ".curse" 2>/dev/null)
+printf "Veux-tu t'approcher de la fontaine ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    if [ -z "$CURSE" ]; then
+        echo "Tu trouves la force de t'écarter. Tu entends un soupir venant de l'autel."
+    else
+        damage
+    fi
+else
+    if [ -n "$CURSE" ]; then
+        damage
+    fi
+fi
+[ -f ../.curse ] && rm -f ../.curse

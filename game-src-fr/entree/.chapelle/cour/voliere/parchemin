@@ -1,0 +1,5 @@
+Tu entres dans une salle gelée par une magie ancienne.
+Des petits oiseaux noirs et blancs marchent sur le givre.
+Tu trouves un nouveau butin (`butin_2.txt`). Déplace-le vers `entree` avec `mv` :
+mv butin_2.txt ../../..
+(Astuce : appuie sur TAB après `cd s` pour compléter `salon/`).

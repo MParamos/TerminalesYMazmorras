@@ -1,0 +1,23 @@
+#!/bin/bash
+if [[ -e orb1 && -e orb2 && -e orb3 ]]; then
+    cat << EOF
+You have restored the material form of the goblet! Add 'goblet' to
+your inventory:
+
+export I=goblet,\$I
+
+EOF
+    exit 0
+else
+    echo "Your hand passes straight through the illusory goblet."
+    printf "Need a hint? y/n  "
+    read RESP
+    if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        cat << EOF
+Use cp to duplicate orb1 into orb2 and orb3:
+cp orb1 orb2
+cp orb1 orb3
+Then run ./goblet again.
+EOF
+    fi
+fi

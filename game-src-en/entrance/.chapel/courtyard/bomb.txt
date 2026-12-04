@@ -1,0 +1,4 @@
+TICK, TOCK, TICK, TOCK!
+An arcane bomb hidden beside the courtyard fountain is about to explode!
+Delete it right now with:
+rm bomb.txt

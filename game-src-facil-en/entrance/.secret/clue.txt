@@ -1,0 +1,9 @@
+Well done! You used `cat` to read this clue.
+
+The guardian's secret word is:
+
+    DRAGON
+
+Now create a file named `password.txt` with that word inside.
+For example:
+    echo DRAGON > password.txt

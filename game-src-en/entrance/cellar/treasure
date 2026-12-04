@@ -1,0 +1,30 @@
+#!/bin/bash
+if ! grep --only-matching amulet <<< "$I" &> /dev/null; then
+    cat << EOF
+You found an emerald **amulet**!
+
+To collect treasures, store them in your inventory variable:
+
+export I=amulet,\$I
+
+You can always check your inventory with:
+
+echo \$I
+
+EOF
+    REVEAL=0
+    [ -d ../.chapel ] && REVEAL=1
+    mv ../.chapel ../chapel 2>/dev/null
+    mv ../.vault ../vault 2>/dev/null
+    mv ../.note ../note 2>/dev/null
+    if [ "$REVEAL" = 1 ]; then
+        cat << EOF
+
+Something has changed back at the entrance! Hidden folders are now
+visible: "chapel", "vault" and a scroll named "note".
+Return to "entrance", check with ls -F and read the note with cat note.
+EOF
+    fi
+else
+    echo "This treasure has already been collected."
+fi

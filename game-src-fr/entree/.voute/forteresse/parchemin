@@ -1,0 +1,8 @@
+# Un calice d'or repose au centre d'un triangle runique.
+# Un orbe (`orbe1`) brille dans un coin ; il manque `orbe2` et `orbe3`.
+# Copie `orbe1` deux fois avec `cp` (`cp orbe1 orbe2` et `cp orbe1 orbe3`),
+# puis lance `./calice`.
+#
+# Tu as aussi trouvé `butin_3.txt`. Déplace-le vers `entree` avec `mv` :
+#
+# mv butin_3.txt ../..

@@ -57,4 +57,22 @@ describe("dungeonMap: mapa de habitaciones con descubrimiento progresivo", () =>
     expect(secretNode?.isCurrent).toBe(true);
     expect(secretNode?.wasHidden).toBe(true);
   });
+
+  test("localiza nombres de carpetas en inglés (en) y francés (fr) y normaliza rutas localizadas", () => {
+    expect(normalizeRoomPath("cellar/armoury/chamber")).toBe("sotano/armeria/camara");
+    expect(normalizeRoomPath(".faille/fleche/mezzanine/.ascenseur/.satellite")).toBe(
+      "grieta/aguja/entresuelo/ascensor/satelite",
+    );
+
+    const enTree = buildVisibleMapTree("hard", "cellar", ["", "cellar"], "en");
+    expect(enTree.name).toBe("entrance");
+    expect(enTree.children[0]?.name).toBe("cellar");
+    expect(enTree.children[0]?.isCurrent).toBe(true);
+    expect(collectIds(enTree)).not.toContain("grieta");
+
+    const frEasy = buildVisibleMapTree("easy", "couloir", ["", "couloir"], "fr");
+    expect(frEasy.name).toBe("entree");
+    expect(frEasy.children[0]?.name).toBe("couloir");
+    expect(frEasy.children[0]?.isCurrent).toBe(true);
+  });
 });

@@ -1,0 +1,30 @@
+#!/bin/bash
+if ! grep --only-matching amulette <<< "$I" &> /dev/null; then
+    cat << EOF
+Tu as trouvé une **amulette** d'émeraude !
+
+Ajoute ce trésor à ta variable d'inventaire :
+
+export I=amulette,\$I
+
+Vérifie ton inventaire avec :
+
+echo \$I
+
+EOF
+    REVEAL=0
+    [ -d ../.chapelle ] && REVEAL=1
+    mv ../.chapelle ../chapelle 2>/dev/null
+    mv ../.voute ../voute 2>/dev/null
+    mv ../.note ../note 2>/dev/null
+    if [ "$REVEAL" = 1 ]; then
+        cat << EOF
+
+Quelque chose a changé à l'entrée ! Les dossiers cachés sont maintenant
+visibles : "chapelle", "voute" et un parchemin nommé "note".
+Reviens dans "entree", regarde avec ls -F et lis la note avec cat note.
+EOF
+    fi
+else
+    echo "Ce trésor a déjà été ramassé."
+fi

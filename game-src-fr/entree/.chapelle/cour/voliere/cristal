@@ -1,0 +1,17 @@
+#!/bin/bash
+ITEM=cristal
+if ! grep --quiet "$ITEM" <<< "$I" ; then
+    cat << EOF
+Un **cristal** de glace blanc, forgé par la Reine de l'Hiver, brille au sol.
+Ajoute-le à ton inventaire :
+
+export I=$ITEM,\$I
+
+Vérifie ton inventaire avec :
+
+echo \$I
+
+EOF
+else
+    echo "Le cristal a déjà été ramassé."
+fi

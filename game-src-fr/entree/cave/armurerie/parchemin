@@ -1,0 +1,12 @@
+# Tu peux interagir avec les objets terminant par * en les exécutant :
+#
+# ./tresor
+#
+# Reviens à la salle précédente avec :
+#
+# cd ..
+#
+# Tu as aussi trouvé un butin (`butin_1.txt`) dans cette armurerie.
+# Déplace-le vers `entree` avec `mv` :
+#
+# mv butin_1.txt ../..

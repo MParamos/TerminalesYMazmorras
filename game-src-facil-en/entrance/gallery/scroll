@@ -1,0 +1,22 @@
+====================================================================
+  RELIC GALLERY (EASY MODE)
+====================================================================
+
+In this gallery you will practice the difference between COPY (`cp`)
+and MOVE (`mv`). Remember that `..` means "the parent folder"
+(in this case, `entrance/`).
+
+1) COPY KEEPING THE ORIGINAL (`cp`):
+   `painting.txt` hangs on the wall. Since we do not want to leave
+   the gallery bare, make a COPY in `entrance/` with:
+
+       cp painting.txt ..
+
+2) MOVE WITHOUT KEEPING THE ORIGINAL (`mv`):
+   `key.txt` sits on the table. Take it to `entrance/` by moving it:
+
+       mv key.txt ..
+
+When finished, return to `entrance/` (`cd ..`), use `ls -a` to spot
+the hidden folder `.secret`, rename it to `secret` with
+`mv .secret secret` and enter it.

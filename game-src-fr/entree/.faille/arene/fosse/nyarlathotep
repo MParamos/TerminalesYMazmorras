@@ -1,0 +1,88 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > cadavre
+Tu vois le cadavre d'un aventurier tombé sur le sol du donjon.
+Tu trouves les objets suivants sur le cadavre :
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "Nyarlathotep dans la fosse"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entree" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+roll() {
+    echo "Entre un nombre."
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=$(echo $MONSTER | cut -b 1-2)
+    NUM=$(echo $NUM | cut -b 1-2)
+    let "MONSTER=MONSTER+3"
+    if [ ! -e tambour ]; then
+        let "MONSTER=MONSTER-2"
+        echo "Sans les tambours de guerre, Nyarlathotep faiblit !"
+    fi
+    if [[ -e mage-noir && -e mage-lumiere ]]; then
+        let "NUM=NUM+2"
+        echo "Bonus +2 de ton allié Arnnisen !"
+    fi
+    if [[ -e ../../.bless ]]; then
+        let "NUM=NUM+2"
+        echo "Bonus +2 de l'armure de la faille !"
+    fi
+    echo "Nyarlathotep a tiré " $MONSTER
+    echo "Tu as tiré " $NUM
+}
+resolve() {
+    if [[ $MONSTER -eq $NUM ]]; then
+        echo "Parade mutuelle ! Relance..."
+        roll
+    fi
+    if [[ $MONSTER -lt $NUM ]]; then
+        echo "VICTOIRE ! Tu as vaincu Nyarlathotep !"
+        cat << EOF > fin
+Tu as atteint la fin de la fosse ! Tu maîtrises désormais les bases
+de Bash POSIX. Continue de pratiquer !
+EOF
+    else
+        cat << EOF
+Ton épée tranche le vide ! Tu subis 10 dégâts. Soustrais-les de HP :
+
+let "HP=HP-10"
+
+EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 10 "$ORIG_HP" "Nyarlathotep dans la fosse"
+        let HP=HP-10
+        export HP
+        if [ "$HP" -le 0 ]; then
+            echo "Nyarlathotep t'a terrassé !"
+            gameover
+            exit 1
+        fi
+    fi
+}
+echo "Nyarlathotep, le Chaos Rampant, se dresse devant toi !"
+printf "Oses-tu attaquer ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    roll
+    resolve
+else
+    echo "Tu recules devant l'abîme."
+fi

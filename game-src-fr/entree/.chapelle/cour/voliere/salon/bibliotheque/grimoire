@@ -1,0 +1,17 @@
+#!/bin/bash
+printf '\033[1;31m======================================================================\n'
+printf 'AVIS IMPORTANT : SUIVRE LES COMMANDES DE CE GRIMOIRE N\x27EST PAS\n'
+printf 'NÉCESSAIRE POUR VALIDER LES JALONS DU JEU. CE N\x27EST QU\x27UN GLOSSAIRE\n'
+printf 'D\x27AIDE ; SES EXEMPLES NE FONT PAS PARTIE DU JEU.\n'
+printf '======================================================================\033[0m\n\n'
+echo "Un grand grimoire repose ouvert sur la table."
+printf "Veux-tu lire une astuce Linux ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+Astuce : Tu peux afficher l'arborescence complète avec :
+tree -F ..
+Ou gérer une pile de dossiers avec pushd / popd / dirs.
+
+EOF
+fi

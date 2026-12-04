@@ -1,0 +1,9 @@
+# Carved into the wall in crimson letters:
+#
+#      T U R N   B A C K
+#
+# Tip: press UP and DOWN arrow keys to browse your command history.
+#
+# Examine the room with `ls -F`, interact with `./altar` and explore
+# `courtyard`. Delete any `bomb.txt` with `rm`, and move any `loot_X.txt`
+# back to `entrance` with `mv`.

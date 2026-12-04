@@ -1,0 +1,10 @@
+#!/bin/bash
+echo "You see a glowing red button with an UP arrow."
+printf "Press the button? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    echo "The doors slide open, revealing a small chamber (door)."
+    echo "UP" > .lift/.direction
+    ln -sf .lift door &> /dev/null &&         sleep 10 &&         echo "The doors slide shut." &&         unlink door &
+    echo
+fi

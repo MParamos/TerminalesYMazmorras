@@ -1,0 +1,36 @@
+#!/bin/bash
+echo "Une boîte métallique repose au sol avec un écran noir lumineux."
+printf "Lire ce qui y est écrit ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+.--------------------------------,
+|      Bienvenue dans POSIX      |
+|  Entre ton utilisateur :       |
+'--------------------------------'
+EOF
+    read RESP
+    if [ "$RESP" = "$USER" ]; then
+        cat << EOF > armure
+#!/bin/bash
+cat << eof
+Bienvenue, ${USER}, dans ton système POSIX.
+Tu as trouvé une **armure** magique ! Ajoute-la à ton inventaire :
+
+export I=armure,\\\$I
+
+eof
+touch .armour
+cat << 'BLESS_EOF' > .bless
+Bénédiction de l'Armure de la Faille (.bless) :
+En obtenant l'armure magique de la boîte dans .faille, tu reçois un
+bonus +2 à ton jet d'attaque contre Nyarlathotep (.faille/arene/fosse/nyarlathotep).
+Ne supprime pas ce fichier.
+BLESS_EOF
+EOF
+        chmod +x armure
+        echo "Tu sens la magie crépiter. Lance ./armure et ajoute-la à $I !"
+    fi
+else
+    echo "Tu laisses la boîte mystérieuse tranquille."
+fi

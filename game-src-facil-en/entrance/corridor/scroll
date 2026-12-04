@@ -1,0 +1,21 @@
+====================================================================
+  DUNGEON CORRIDOR (EASY MODE)
+====================================================================
+
+Here you have two simple challenges:
+
+1) DELETE AN EMPTY FOLDER (`rmdir`):
+   You will see an empty folder named `empty_room` blocking the
+   corridor. Remove it with `rmdir` (remove directory):
+
+       rmdir empty_room
+
+2) RUN A PROGRAM (`./`):
+   At the end of the hall is a closed chest (`chest`). In Linux,
+   to run a program in your current folder you must put `./`
+   in front of its name:
+
+       ./chest
+
+When you finish both challenges, go back with `cd ..` and enter
+the `gallery` folder.

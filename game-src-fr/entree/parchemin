@@ -1,0 +1,9 @@
+Il fait complètement noir dans ces catacombes.
+Tu possèdes un sort magique qui liste tous les éléments d'une salle.
+Pour voir dans le noir, tape :     ls
+Pour te déplacer, tape :           cd <dossier>
+Essaie de regarder autour de cette salle, puis entre dans la suivante.
+EXEMPLE :
+$ ls
+$ cd cave
+Pense à lancer `ls` quand tu entres dans la salle suivante !

@@ -1,0 +1,5 @@
+BEEP! BEEP! WATCH OUT!
+This is a harmless training trap.
+To disarm it (Milestone 1), delete it from `entrance/` with:
+
+    rm trap.txt

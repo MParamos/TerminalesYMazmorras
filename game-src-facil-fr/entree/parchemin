@@ -1,0 +1,38 @@
+====================================================================
+  BIENVENUE DANS TERMINAUX ET DONJONS — MODE FACILE (10 JALONS)
+====================================================================
+
+Bonjour, aventurier ! Dans ce mode tu as 10 défis simples pour
+maîtriser les commandes essentielles de Linux dans une aventure guidée.
+
+Tu peux suivre tes 10 jalons dans le panneau latéral (ils passent
+au vert automatiquement dès que tu les réussis).
+
+Commandes de base pour te déplacer et lire :
+  pwd              -> Affiche le dossier où tu te trouves.
+  ls               -> Liste les fichiers et dossiers visibles ici.
+  ls -a            -> Affiche aussi les fichiers et dossiers cachés
+                      (ceux qui commencent par un point, comme `.quelquechose`).
+  cd nom           -> Entre dans le dossier `nom`.
+  cd ..            -> Revient au dossier parent.
+  cat parchemin    -> Lit un fichier texte à l'écran.
+
+PREMIERS PAS ICI DANS `entree/` :
+
+1) Un fichier dangereux nommé `piege.txt` se trouve ici.
+   Supprime-le avec la commande `rm` (remove) :
+       rm piege.txt
+
+2) Il te faut une base sûre. Crée un dossier nommé `refuge`
+   ici même avec `mkdir` (make directory) :
+       mkdir refuge
+
+3) Ensuite, explore les deux salles visibles qui partent d'ici :
+   - Entre dans `couloir` (`cd couloir`) et lis son `parchemin`.
+   - Entre dans `galerie` (`cd galerie`) et lis son `parchemin`.
+
+4) Une fois les deux terminées, reviens dans `entree/` et fais `ls -a` :
+   tu découvriras un dossier caché commençant par un point.
+   Révèle-le en retirant le point avec `mv` :
+       mv .secret secret
+   Puis entre dans `secret` (`cd secret`) et lis son `parchemin`.

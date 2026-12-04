@@ -1,0 +1,4 @@
+TIC, TAC, TIC, TAC !
+Une bombe du chaos palpite dans l'arène de Nyarlathotep !
+Détruis-la avec :
+rm bombe.txt

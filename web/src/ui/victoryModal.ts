@@ -30,7 +30,8 @@ function renderConfettiHtml(): string {
 
 /**
  * Modal heroico de felicitación al completar el 100 % de los hitos de cualquier modo.
- * Incluye emblema animado, confeti CSS y fanfarria sintetizada 100 % en local.
+ * Permanece fijo en pantalla hasta recargar para facilitar la revisión rápida en clase.
+ * Incluye ilustración medieval (caballero alzando una espada), confeti CSS y fanfarria única.
  */
 export function mountVictoryModal(
   root: HTMLElement,
@@ -50,20 +51,53 @@ export function mountVictoryModal(
       </div>
       <div class="victory-hero">
         <div class="victory-halo" aria-hidden="true"></div>
-        <svg class="victory-trophy" viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">
+        <svg class="victory-knight" viewBox="0 0 96 96" width="92" height="92" aria-hidden="true">
           <defs>
-            <linearGradient id="trophyGold" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id="bladeSteel" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="55%" stop-color="#cbd5e1" />
+              <stop offset="100%" stop-color="#64748b" />
+            </linearGradient>
+            <linearGradient id="knightGold" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#fef08a" />
               <stop offset="50%" stop-color="#f59e0b" />
               <stop offset="100%" stop-color="#b45309" />
             </linearGradient>
+            <linearGradient id="armorSteel" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e2e8f0" />
+              <stop offset="60%" stop-color="#94a3b8" />
+              <stop offset="100%" stop-color="#475569" />
+            </linearGradient>
           </defs>
-          <path d="M18 10h28v14c0 9-6 16-14 17-8-1-14-8-14-17V10z" fill="url(#trophyGold)" stroke="#fde68a" stroke-width="2" />
-          <path d="M18 14h-7c0 9 3 14 9 15" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" />
-          <path d="M46 14h7c0 9-3 14-9 15" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" />
-          <rect x="28" y="40" width="8" height="9" fill="#d97706" />
-          <rect x="20" y="49" width="24" height="6" rx="2" fill="url(#trophyGold)" stroke="#fde68a" stroke-width="1.5" />
-          <path d="M32 16l2.2 4.6 5.1.7-3.7 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.7-3.5 5.1-.7z" fill="#fffbeb" />
+          <!-- Destello en la punta de la espada -->
+          <path d="M72 6l1.8 4.4 4.4 1.8-4.4 1.8L72 18.4 70.2 14l-4.4-1.8 4.4-1.8z" fill="#fef08a" />
+          <!-- Espada alzada -->
+          <polygon points="72,11 75,39 69,39" fill="url(#bladeSteel)" stroke="#f8fafc" stroke-width="0.9" />
+          <rect x="64" y="38" width="16" height="3.6" rx="1.6" fill="url(#knightGold)" />
+          <rect x="70.2" y="41.5" width="3.6" height="8" rx="1" fill="#78350f" />
+          <circle cx="72" cy="50.5" r="2.6" fill="url(#knightGold)" />
+          <!-- Capa esmeralda ondeando -->
+          <path d="M36 47 C22 52, 16 66, 18 82 L40 78 Z" fill="#059669" stroke="#34d399" stroke-width="1.2" />
+          <!-- Brazo derecho alzando la espada -->
+          <path d="M56 51 L71 45" stroke="url(#armorSteel)" stroke-width="7.5" stroke-linecap="round" />
+          <circle cx="72" cy="45" r="4" fill="#cbd5e1" stroke="#475569" stroke-width="1.2" />
+          <!-- Torso / coraza -->
+          <path d="M36 46 L58 46 L61 72 L33 72 Z" rx="4" fill="url(#armorSteel)" stroke="#e2e8f0" stroke-width="1.2" />
+          <path d="M47 48 L47 71" stroke="#334155" stroke-width="1.4" />
+          <rect x="34" y="64" width="26" height="4.5" rx="1.5" fill="#78350f" />
+          <rect x="44" y="63.5" width="6" height="5.5" rx="1" fill="url(#knightGold)" />
+          <!-- Piernas -->
+          <rect x="36" y="72" width="9" height="16" rx="3" fill="#64748b" stroke="#cbd5e1" stroke-width="1" />
+          <rect x="49" y="72" width="9" height="16" rx="3" fill="#64748b" stroke="#cbd5e1" stroke-width="1" />
+          <!-- Penacho del yelmo -->
+          <path d="M47 21 C41 13, 30 15, 28 24 C34 22, 40 23, 44 26 Z" fill="#10b981" stroke="#6ee7b7" stroke-width="1" />
+          <!-- Yelmo medieval -->
+          <path d="M37 31 C37 23, 57 23, 57 31 L56 44 L38 44 Z" fill="url(#armorSteel)" stroke="#f8fafc" stroke-width="1.3" />
+          <rect x="40" y="33" width="14" height="3.2" rx="1.2" fill="#0f172a" />
+          <path d="M47 25 L47 43" stroke="#cbd5e1" stroke-width="1.3" />
+          <!-- Escudo medieval en brazo izquierdo -->
+          <path d="M26 52 L42 52 L42 66 C42 73, 34 78, 34 78 C34 78, 26 73, 26 66 Z" fill="#1e3a8a" stroke="url(#knightGold)" stroke-width="2.2" />
+          <path d="M34 55 L34 74 M28 63 L40 63" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" />
         </svg>
       </div>
       <div class="victory-content">
@@ -73,8 +107,6 @@ export function mountVictoryModal(
         <p class="victory-submessage" id="victorySubmessage" data-i18n="victory_save_hint">${i18n.t("victory_save_hint")}</p>
       </div>
       <div class="modal-actions victory-actions">
-        <button type="button" class="btn btn-secondary" id="victoryReplayBtn" data-i18n="victory_btn_replay">${i18n.t("victory_btn_replay")}</button>
-        <button type="button" class="btn btn-secondary" id="victoryCloseBtn" data-close-victory data-i18n="victory_btn_close">${i18n.t("victory_btn_close")}</button>
         <button type="button" class="btn btn-primary" id="victorySaveBtn" data-i18n="btn_save_zip">${i18n.t("btn_save_zip")}</button>
       </div>
     </div>
@@ -85,7 +117,6 @@ export function mountVictoryModal(
   const badgeEl = overlay.querySelector<HTMLSpanElement>("#victoryDifficultyBadge")!;
   const titleEl = overlay.querySelector<HTMLHeadingElement>("#victoryModalTitle")!;
   const messageEl = overlay.querySelector<HTMLParagraphElement>("#victoryMessage")!;
-  const replayBtn = overlay.querySelector<HTMLButtonElement>("#victoryReplayBtn")!;
   const saveBtn = overlay.querySelector<HTMLButtonElement>("#victorySaveBtn")!;
 
   let lastDetails: VictoryDetails | null = null;
@@ -117,24 +148,8 @@ export function mountVictoryModal(
     playVictoryFanfare();
   };
 
-  overlay.querySelectorAll("[data-close-victory]").forEach((btn) => {
-    btn.addEventListener("click", close);
-  });
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) close();
-  });
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !overlay.classList.contains("is-hidden")) {
-      close();
-    }
-  });
-
-  replayBtn.addEventListener("click", () => {
-    playVictoryFanfare();
-  });
-
+  // El modal permanece fijo hasta recargar la página; Guardar descarga el .zip sin cerrarlo
   saveBtn.addEventListener("click", () => {
-    close();
     void onSaveZip();
   });
 

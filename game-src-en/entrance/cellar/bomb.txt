@@ -1,0 +1,4 @@
+TICK, TOCK, TICK, TOCK!
+A magical bomb left by ancient raiders is about to explode in the cellar.
+Disarm it immediately by deleting this file:
+rm bomb.txt

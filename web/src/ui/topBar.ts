@@ -1,6 +1,7 @@
 import { APP_CONFIG, resolveRelativeAsset } from "../config";
 import type { GameDifficulty, StudentProfile } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
+import type { SupportedLang } from "../i18n/placeholderNames";
 import type { TranslationKey } from "../i18n/translations";
 
 export type TopBarStatusState = "loading" | "ready" | "busy" | "error";
@@ -16,11 +17,12 @@ export interface TopBarController {
   setStudent(student: StudentProfile | null, difficulty?: GameDifficulty): void;
   setStatus(key: TranslationKey, state: TopBarStatusState, vars?: Record<string, string | number>): void;
   setControlsEnabled(enabled: boolean): void;
+  setGameLang(lang: SupportedLang | null): void;
 }
 
 /**
- * Cabecera inspirada en www.miguelparamos.com con barra discreta de controles
- * y un único botón principal `Guardar partida (.zip)`.
+ * Cabecera inspirada en www.miguelparamos.com con barra discreta de controles,
+ * un único botón principal `Guardar partida (.zip)` y aviso fijo si se cambia el idioma a mitad de partida.
  */
 export function mountTopBar(
   headerEl: HTMLElement,
@@ -32,7 +34,7 @@ export function mountTopBar(
   headerEl.innerHTML = `
     <div class="header-inner">
       <div class="brand-row">
-        <a href="${APP_CONFIG.authorUrl}" target="_blank" rel="noopener noreferrer" class="brand-logo-link" title="miguelparamos.com">
+        <a href="./" class="brand-logo-link" title="${APP_CONFIG.title}">
           <img src="${headerLogoUrl}" alt="Logo MPáramos - ${APP_CONFIG.title}" class="brand-logo" />
         </a>
         <div class="brand-titles">
@@ -58,6 +60,7 @@ export function mountTopBar(
         </div>
       </div>
     </div>
+    <div id="langMismatchBanner" class="lang-mismatch-banner is-hidden" role="alert"></div>
   `;
 
   const studentBadge = headerEl.querySelector<HTMLSpanElement>("#studentBadge")!;
@@ -67,11 +70,30 @@ export function mountTopBar(
   const helpBtn = headerEl.querySelector<HTMLButtonElement>("#helpBtn")!;
   const resetBtn = headerEl.querySelector<HTMLButtonElement>("#resetBtn")!;
   const saveZipBtn = headerEl.querySelector<HTMLButtonElement>("#saveZipBtn")!;
+  const langMismatchBanner = headerEl.querySelector<HTMLDivElement>("#langMismatchBanner")!;
 
   let currentDifficulty: GameDifficulty | null = null;
+  let currentGameLang: SupportedLang | null = null;
   let currentStatusKey: TranslationKey = "status_waiting_start";
   let currentStatusState: TopBarStatusState = "loading";
   let currentStatusVars: Record<string, string | number> | undefined;
+
+  const langNameKey = (lang: SupportedLang): TranslationKey =>
+    lang === "en" ? "lang_name_en" : lang === "fr" ? "lang_name_fr" : "lang_name_es";
+
+  const renderLangMismatch = () => {
+    const uiLang = i18n.getLang();
+    if (!currentGameLang || currentGameLang === uiLang) {
+      langMismatchBanner.textContent = "";
+      langMismatchBanner.classList.add("is-hidden");
+      return;
+    }
+    langMismatchBanner.textContent = i18n.t("lang_mismatch_warning", {
+      gameLang: i18n.t(langNameKey(currentGameLang)),
+      uiLang: i18n.t(langNameKey(uiLang)),
+    });
+    langMismatchBanner.classList.remove("is-hidden");
+  };
 
   const renderDifficulty = () => {
     if (!currentDifficulty) {
@@ -92,6 +114,7 @@ export function mountTopBar(
   i18n.subscribe(() => {
     renderDifficulty();
     renderStatus();
+    renderLangMismatch();
   });
 
   mapBtn.addEventListener("click", callbacks.onOpenMap);
@@ -128,6 +151,10 @@ export function mountTopBar(
       mapBtn.disabled = !enabled;
       resetBtn.disabled = !enabled;
       saveZipBtn.disabled = !enabled;
+    },
+    setGameLang(lang) {
+      currentGameLang = lang;
+      renderLangMismatch();
     },
   };
 }

@@ -1,0 +1,4 @@
+Inscription of the Chamber of Spirits:
+"Whoever masters relative paths and POSIX terminal commands
+shall escape the catacombs alive and defeat the crawling chaos."
+(Copy this file to entrance with: cp wall_message.txt ../../..)

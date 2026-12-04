@@ -1,0 +1,2 @@
+Loot #2: A frosted chest of boreal sapphires found in the frozen aviary.
+Move it to entrance by running: mv loot_2.txt ../../..

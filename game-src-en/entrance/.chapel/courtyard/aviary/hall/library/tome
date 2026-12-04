@@ -1,0 +1,20 @@
+#!/bin/bash
+printf '\033[1;31m======================================================================\n'
+printf 'IMPORTANT NOTICE: FOLLOWING THE COMMANDS IN THIS TOME IS NOT REQUIRED\n'
+printf 'TO COMPLETE ANY GAME MILESTONE. IT IS ONLY A REFERENCE GLOSSARY;\n'
+printf 'ITS EXAMPLES ARE NOT PART OF THE GAME.\n'
+printf '======================================================================\033[0m\n\n'
+cat << EOF
+You see a large tome open on the wooden table.
+
+EOF
+printf "Do you want to read a Linux tip from it? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+Tip: You can view the entire folder tree of the dungeon with:
+tree -F ..
+Or navigate a directory stack with pushd / popd / dirs.
+
+EOF
+fi

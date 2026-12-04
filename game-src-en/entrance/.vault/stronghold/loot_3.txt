@@ -1,0 +1,2 @@
+Loot #3: A royal casket of golden jewels from the ancient stronghold.
+Move it to entrance by running: mv loot_3.txt ../..

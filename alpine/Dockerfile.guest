@@ -17,14 +17,28 @@ RUN addgroup -g 1000 aventurero \
     && adduser -D -u 1000 -G aventurero -s /bin/bash -h /home/aventurero aventurero \
     && passwd -d aventurero
 
-RUN mkdir -p "/home/aventurero/terminales y mazmorras" /usr/local/share/bashcrawl/hard /usr/local/share/bashcrawl/easy /out
+RUN mkdir -p "/home/aventurero/terminales y mazmorras" \
+    /usr/local/share/bashcrawl/es/hard /usr/local/share/bashcrawl/es/easy \
+    /usr/local/share/bashcrawl/en/hard /usr/local/share/bashcrawl/en/easy \
+    /usr/local/share/bashcrawl/fr/hard /usr/local/share/bashcrawl/fr/easy \
+    /out
 
-COPY ["game-src/entrada", "/usr/local/share/bashcrawl/hard/entrada"]
-COPY ["game-src-facil/entrada", "/usr/local/share/bashcrawl/easy/entrada"]
-RUN mkdir -p /usr/local/share/bashcrawl/easy/entrada/pasillo/sala_vacia \
-    && rm -f /usr/local/share/bashcrawl/easy/entrada/pasillo/sala_vacia/.gitkeep \
-    && chmod 0755 /usr/local/share/bashcrawl/easy/entrada/pasillo/cofre /usr/local/share/bashcrawl/easy/entrada/.secreto/guardian \
-    && cp -a /usr/local/share/bashcrawl/hard/entrada "/home/aventurero/terminales y mazmorras/entrada"
+COPY ["game-src/entrada", "/usr/local/share/bashcrawl/es/hard/entrada"]
+COPY ["game-src-facil/entrada", "/usr/local/share/bashcrawl/es/easy/entrada"]
+COPY ["game-src-en/entrance", "/usr/local/share/bashcrawl/en/hard/entrance"]
+COPY ["game-src-facil-en/entrance", "/usr/local/share/bashcrawl/en/easy/entrance"]
+COPY ["game-src-fr/entree", "/usr/local/share/bashcrawl/fr/hard/entree"]
+COPY ["game-src-facil-fr/entree", "/usr/local/share/bashcrawl/fr/easy/entree"]
+RUN mkdir -p /usr/local/share/bashcrawl/es/easy/entrada/pasillo/sala_vacia \
+             /usr/local/share/bashcrawl/en/easy/entrance/corridor/empty_room \
+             /usr/local/share/bashcrawl/fr/easy/entree/couloir/salle_vide \
+    && rm -f /usr/local/share/bashcrawl/es/easy/entrada/pasillo/sala_vacia/.gitkeep \
+             /usr/local/share/bashcrawl/en/easy/entrance/corridor/empty_room/.gitkeep \
+             /usr/local/share/bashcrawl/fr/easy/entree/couloir/salle_vide/.gitkeep \
+    && chmod 0755 /usr/local/share/bashcrawl/es/easy/entrada/pasillo/cofre /usr/local/share/bashcrawl/es/easy/entrada/.secreto/guardian \
+                  /usr/local/share/bashcrawl/en/easy/entrance/corridor/chest /usr/local/share/bashcrawl/en/easy/entrance/.secret/guardian \
+                  /usr/local/share/bashcrawl/fr/easy/entree/couloir/coffre /usr/local/share/bashcrawl/fr/easy/entree/.secret/gardien \
+    && cp -a /usr/local/share/bashcrawl/es/hard/entrada "/home/aventurero/terminales y mazmorras/entrada"
 COPY alpine/rootfs-overlay/ /
 
 RUN chmod 0755 /init /usr/local/bin/bashcrawl-login /usr/local/bin/bashcrawl-hp /usr/local/sbin/bashcrawl-audit-daemon \

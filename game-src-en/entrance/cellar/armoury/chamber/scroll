@@ -1,0 +1,11 @@
+# It looks like you have reached the end of this corridor.
+# Turn around and try another path using `cd ..`.
+# You can always check your current folder with `pwd`.
+#
+# Carved into the wall of this chamber is `wall_message.txt`.
+# Since it is carved in stone, do not move it—COPY it to `entrance`
+# using `cp`:
+#
+# cp wall_message.txt ../../..
+#
+# (You are 3 levels below `entrance`, so `../../..` points to `entrance`).

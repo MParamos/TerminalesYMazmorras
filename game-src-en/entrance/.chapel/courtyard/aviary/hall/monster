@@ -1,0 +1,113 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > corpse
+You see the corpse of a fallen adventurer on the dungeon floor.
+You find the following items on the corpse:
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "the hall monster"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entrance" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+roll() {
+    printf "Enter a number:  "
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=$(echo $MONSTER | cut -b 1-2)
+    NUM=$(echo $NUM | cut -b 1-2)
+    echo "The monster rolled " $MONSTER
+    echo "You rolled " $NUM
+    resolve
+}
+resolve() {
+    if ! grep --quiet --only-matching sword <<< "$I"; then
+        echo "You have no sword! Your attack is weaker."
+        let NUM=NUM-10
+    fi
+    if [[ $MONSTER -eq $NUM ]]; then
+        echo "You both parry! Roll again..."
+        roll
+        return
+    fi
+    if [[ $MONSTER -lt $NUM ]]; then
+        cat << EOF
+A direct hit! You have slain the beast!
+
+EOF
+        cat << EOF > treasure
+#!/bin/bash
+if ! grep --quiet --only-matching crown <<< \$I; then
+    cat << eof
+You found a **crown**! Add it to your inventory:
+
+export I=crown,\\\$I
+
+eof
+else
+    echo "This treasure has already been collected."
+fi
+EOF
+        chmod +x treasure
+        mv monster carcass
+        cat << EOF
+Remember the secret note at entrance (cat note): from THIS hall
+(entrance/chapel/courtyard/aviary/hall) you can open the portal to the
+hidden .rift folder by running:
+
+ln -s ../../../../.rift portal
+cd portal
+
+EOF
+    else
+        cat << EOF
+Your attack bounces off the monster's tough hide!
+You take 5 damage. Subtract it from your HP:
+
+let HP=HP-5
+
+EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "the hall monster"
+        let HP=HP-5
+        export HP
+        if [ "$HP" -le 0 ]; then
+            echo "You have been defeated by the monster."
+            gameover
+            exit 1
+        fi
+    fi
+}
+
+if [ "$0" = "./carcass" ]; then
+    echo "You find the carcass of a slain monster."
+    exit 0
+fi
+cat << EOF
+A terrifying, scaly monster lunges from the shadows!
+If you have a sword you can attack. Otherwise you should flee.
+
+EOF
+printf "Do you want to attack? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    roll
+else
+    echo "You wisely retreat from the monster."
+fi

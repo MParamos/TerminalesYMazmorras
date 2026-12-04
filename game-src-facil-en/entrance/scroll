@@ -1,0 +1,38 @@
+====================================================================
+  WELCOME TO TERMINALS & DUNGEONS — EASY MODE (10 MILESTONES)
+====================================================================
+
+Hello, adventurer! In this mode you have 10 simple challenges
+to master the essential Linux commands in a friendly adventure.
+
+You can follow your 10 milestones in the side panel (they turn
+green automatically as you complete them).
+
+Basic commands to move and read:
+  pwd              -> Shows which folder you are currently in.
+  ls               -> Lists visible files and folders here.
+  ls -a            -> Also shows hidden files and folders
+                      (names starting with a dot, like `.something`).
+  cd name          -> Enters the folder `name`.
+  cd ..            -> Goes back to the parent folder.
+  cat scroll       -> Reads a text file on screen.
+
+FIRST STEPS HERE IN `entrance/`:
+
+1) There is a dangerous file called `trap.txt`.
+   Delete it using the `rm` (remove) command:
+       rm trap.txt
+
+2) You need a safe base. Create a folder called `shelter`
+   right here using `mkdir` (make directory):
+       mkdir shelter
+
+3) Next, explore the two visible rooms leading from here:
+   - Enter `corridor` (`cd corridor`) and read its `scroll`.
+   - Enter `gallery` (`cd gallery`) and read its `scroll`.
+
+4) When you finish both, return to `entrance/` and run `ls -a`:
+   you will spot a hidden folder starting with a dot.
+   Reveal it by renaming it without the dot using `mv`:
+       mv .secret secret
+   Then enter `secret` (`cd secret`) and read its `scroll`.

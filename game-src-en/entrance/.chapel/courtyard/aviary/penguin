@@ -1,0 +1,99 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > corpse
+You see the corpse of a fallen adventurer on the dungeon floor.
+You find the following items on the corpse:
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "the aviary penguin horde"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entrance" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+penguin_bite () {
+    cat << EOF
+The penguin nibbles at your pouch looking for food and nips your hand
+for 1 damage (let "HP=HP-1"). You can avoid this if you attack it.
+
+EOF
+    printf "Do you want to attack the penguin? y/n  "
+    read RESP
+    if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        cat << EOF
+You strike the penguin, immediately drawing the wrath of the entire flock!
+
+EOF
+        ORIG_HP="${HP:-0}"
+        let HP=HP-5
+        export HP
+        if [ "$HP" -le 0 ]; then
+            cat << EOF
+The penguin horde reduces your health to zero!
+
+EOF
+            gameover
+            exit 1
+        else
+            command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "the penguin horde"
+            cat << EOF
+The penguins freeze you in a block of ice for 128 years. When you thaw,
+remember to subtract 5 HP: let "HP=HP-5"
+
+EOF
+        fi
+    else
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 1 "${HP:-0}" "a penguin nip"
+        let HP=HP-1
+        export HP
+        echo "You stay calm and decide not to attack the penguin."
+    fi
+}
+
+cat << EOF
+One of the penguins notices you and tilts its head invitingly.
+
+EOF
+printf "Do you step closer? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    printf "Do you happen to have a fish? y/n  "
+    read RESP
+    if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        if grep --quiet --only-matching fish <<< "$I"; then
+            touch .penguin_fed
+            cat << EOF
+
+You toss the fish to the penguin, which catches it in mid-air and swallows it whole!
+
+EOF
+            printf '\033[1;31mWARNING! THE PENGUIN MILESTONE WILL NOT COMPLETE UNTIL YOU\n'
+            printf 'REMOVE "fish" FROM YOUR INVENTORY ($I).\033[0m\n\n'
+            cat << EOF
+You must run this command to remove the fish:
+
+export I=\$(sed "s/fish//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
+
+EOF
+        else
+            echo "You do not have a fish!"
+            penguin_bite
+        fi
+    else
+        penguin_bite
+    fi
+else
+    echo "You step back carefully and the penguin waddles away."
+fi

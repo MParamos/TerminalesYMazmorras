@@ -1,0 +1,105 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > cadavre
+Tu vois le cadavre d'un aventurier tombé sur le sol du donjon.
+Tu trouves les objets suivants sur le cadavre :
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "le monstre du salon"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entree" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+roll() {
+    printf "Entre un nombre :  "
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=$(echo $MONSTER | cut -b 1-2)
+    NUM=$(echo $NUM | cut -b 1-2)
+    echo "Le monstre a tiré " $MONSTER
+    echo "Tu as tiré " $NUM
+    resolve
+}
+resolve() {
+    if ! grep --quiet --only-matching epee <<< "$I"; then
+        echo "Tu n'as pas d'épée (epee) ! Ton attaque est plus faible."
+        let NUM=NUM-10
+    fi
+    if [[ $MONSTER -eq $NUM ]]; then
+        echo "Vous parez tous les deux ! Relance..."
+        roll
+        return
+    fi
+    if [[ $MONSTER -lt $NUM ]]; then
+        echo "Coup au but ! Tu as abattu la bête !"
+        cat << EOF > tresor
+#!/bin/bash
+if ! grep --quiet --only-matching couronne <<< \$I; then
+    cat << eof
+Tu as trouvé une **couronne** ! Ajoute-la à ton inventaire :
+
+export I=couronne,\\\$I
+
+eof
+else
+    echo "Ce trésor a déjà été ramassé."
+fi
+EOF
+        chmod +x tresor
+        mv monstre depouilles
+        cat << EOF
+Rappelle-toi la note secrète de l'entrée (cat note) : depuis CE salon
+(entree/chapelle/cour/voliere/salon) tu peux ouvrir le portail vers le
+dossier caché .faille avec :
+
+ln -s ../../../../.faille portal
+cd portal
+
+EOF
+    else
+        cat << EOF
+Ton attaque rebondit ! Tu subis 5 dégâts. Soustrais-les de HP :
+
+let HP=HP-5
+
+EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "le monstre du salon"
+        let HP=HP-5
+        export HP
+        if [ "$HP" -le 0 ]; then
+            echo "Le monstre t'a terrassé."
+            gameover
+            exit 1
+        fi
+    fi
+}
+
+if [ "$0" = "./depouilles" ]; then
+    echo "Tu vois les dépouilles d'un monstre vaincu."
+    exit 0
+fi
+echo "Un monstre terrifiant surgit de l'ombre !"
+printf "Veux-tu attaquer ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    roll
+else
+    echo "Tu te retires prudemment."
+fi

@@ -1,0 +1,21 @@
+====================================================================
+  COULOIR DU DONJON (MODE FACILE)
+====================================================================
+
+Voici deux défis très simples :
+
+1) SUPPRIMER UN DOSSIER VIDE (`rmdir`) :
+   Tu verras un dossier vide nommé `salle_vide` qui encombre le
+   couloir. Supprime-le avec `rmdir` (remove directory) :
+
+       rmdir salle_vide
+
+2) EXÉCUTER UN PROGRAMME (`./`) :
+   Au fond se trouve un coffre fermé (`coffre`). Sous Linux, pour
+   lancer un programme dans ton dossier actuel il faut mettre `./`
+   devant son nom :
+
+       ./coffre
+
+Une fois les deux terminés, reviens en arrière avec `cd ..` et
+entre dans le dossier `galerie`.

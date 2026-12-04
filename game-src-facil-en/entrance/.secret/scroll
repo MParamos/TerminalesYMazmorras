@@ -1,0 +1,23 @@
+====================================================================
+  GUARDIAN'S SECRET CHAMBER (EASY MODE)
+====================================================================
+
+Great job! You found the hidden chamber. Here are the final three
+challenges to complete all 10 milestones:
+
+1) READ A CLUE (`cat`) AND CREATE A TEXT FILE:
+   Read `clue.txt` using:
+       cat clue.txt
+   Inside you will find a secret word. Create a file named
+   `password.txt` containing that word:
+       echo WORD > password.txt
+   or use the editor `nano password.txt` (save: Ctrl+O, Enter; exit: Ctrl+X).
+
+2) LEAVE YOUR SIGNATURE IN A TEXT FILE (`signature.txt`):
+   Create a file named `signature.txt` with your name inside
+   (for example: `echo "I am Justin Case" > signature.txt`, or using
+   `cat > signature.txt` + Enter + Ctrl+D, or `nano signature.txt`).
+
+3) SPEAK TO THE FINAL GUARDIAN (`./guardian`):
+   When you are ready to finish the adventure, run:
+       ./guardian

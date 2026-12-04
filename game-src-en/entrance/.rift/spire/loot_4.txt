@@ -1,0 +1,2 @@
+Loot #4: A starlight meteorite shard found in the rift spire.
+Move it to entrance by running: mv loot_4.txt ../..

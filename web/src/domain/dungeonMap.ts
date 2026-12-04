@@ -1,3 +1,4 @@
+import type { SupportedLang } from "../i18n/placeholderNames";
 import type { GameDifficulty } from "./types";
 
 export interface DungeonRoomDef {
@@ -16,6 +17,133 @@ export interface VisibleMapNode {
   readonly wasHidden: boolean;
   readonly children: readonly VisibleMapNode[];
 }
+
+const SEGMENT_TO_CANONICAL: Readonly<Record<string, string>> = {
+  // Modo fácil EN/FR -> canónico
+  corridor: "pasillo",
+  couloir: "pasillo",
+  empty_room: "sala_vacia",
+  salle_vide: "sala_vacia",
+  gallery: "galeria",
+  galerie: "galeria",
+  secret: "secreto",
+  // Modo difícil EN/FR -> canónico
+  cellar: "sotano",
+  cave: "sotano",
+  armoury: "armeria",
+  armurerie: "armeria",
+  chamber: "camara",
+  chambre: "camara",
+  chapel: "capilla",
+  chapelle: "capilla",
+  courtyard: "patio",
+  cour: "patio",
+  aviary: "aviario",
+  voliere: "aviario",
+  hall: "salon",
+  library: "biblioteca",
+  bibliotheque: "biblioteca",
+  vault: "boveda",
+  voute: "boveda",
+  stronghold: "fortaleza",
+  forteresse: "fortaleza",
+  nursery: "vivero",
+  serre: "vivero",
+  lab: "laboratorio",
+  laboratoire: "laboratorio",
+  rift: "grieta",
+  faille: "grieta",
+  arene: "arena",
+  pit: "foso",
+  fosse: "foso",
+  spire: "aguja",
+  fleche: "aguja",
+  mezzanine: "entresuelo",
+  lift: "ascensor",
+  ascenseur: "ascensor",
+  satellite: "satelite",
+};
+
+const LOCALIZED_NAMES: Readonly<Record<SupportedLang, Readonly<Record<string, string>>>> = {
+  es: {
+    "": "entrada",
+    pasillo: "pasillo",
+    "pasillo/sala_vacia": "sala_vacia",
+    galeria: "galeria",
+    secreto: ".secreto / secreto",
+    sotano: "sotano",
+    "sotano/armeria": "armeria",
+    "sotano/armeria/camara": "camara",
+    capilla: "capilla",
+    "capilla/patio": "patio",
+    "capilla/patio/aviario": "aviario",
+    "capilla/patio/aviario/salon": "salon",
+    "capilla/patio/aviario/salon/biblioteca": "biblioteca",
+    boveda: "boveda",
+    "boveda/fortaleza": "fortaleza",
+    "boveda/fortaleza/vivero": "vivero",
+    "boveda/fortaleza/vivero/laboratorio": "laboratorio",
+    grieta: ".grieta",
+    "grieta/arena": "arena",
+    "grieta/arena/foso": "foso",
+    "grieta/aguja": "aguja",
+    "grieta/aguja/entresuelo": "entresuelo",
+    "grieta/aguja/entresuelo/ascensor": ".ascensor",
+    "grieta/aguja/entresuelo/ascensor/satelite": ".satelite",
+  },
+  en: {
+    "": "entrance",
+    pasillo: "corridor",
+    "pasillo/sala_vacia": "empty_room",
+    galeria: "gallery",
+    secreto: ".secret / secret",
+    sotano: "cellar",
+    "sotano/armeria": "armoury",
+    "sotano/armeria/camara": "chamber",
+    capilla: "chapel",
+    "capilla/patio": "courtyard",
+    "capilla/patio/aviario": "aviary",
+    "capilla/patio/aviario/salon": "hall",
+    "capilla/patio/aviario/salon/biblioteca": "library",
+    boveda: "vault",
+    "boveda/fortaleza": "stronghold",
+    "boveda/fortaleza/vivero": "nursery",
+    "boveda/fortaleza/vivero/laboratorio": "lab",
+    grieta: ".rift",
+    "grieta/arena": "arena",
+    "grieta/arena/foso": "pit",
+    "grieta/aguja": "spire",
+    "grieta/aguja/entresuelo": "mezzanine",
+    "grieta/aguja/entresuelo/ascensor": ".lift",
+    "grieta/aguja/entresuelo/ascensor/satelite": ".satellite",
+  },
+  fr: {
+    "": "entree",
+    pasillo: "couloir",
+    "pasillo/sala_vacia": "salle_vide",
+    galeria: "galerie",
+    secreto: ".secret / secret",
+    sotano: "cave",
+    "sotano/armeria": "armurerie",
+    "sotano/armeria/camara": "chambre",
+    capilla: "chapelle",
+    "capilla/patio": "cour",
+    "capilla/patio/aviario": "voliere",
+    "capilla/patio/aviario/salon": "salon",
+    "capilla/patio/aviario/salon/biblioteca": "bibliotheque",
+    boveda: "voute",
+    "boveda/fortaleza": "forteresse",
+    "boveda/fortaleza/vivero": "serre",
+    "boveda/fortaleza/vivero/laboratorio": "laboratoire",
+    grieta: ".faille",
+    "grieta/arena": "arene",
+    "grieta/arena/foso": "fosse",
+    "grieta/aguja": "fleche",
+    "grieta/aguja/entresuelo": "mezzanine",
+    "grieta/aguja/entresuelo/ascensor": ".ascenseur",
+    "grieta/aguja/entresuelo/ascensor/satelite": ".satellite",
+  },
+};
 
 const EASY_MAP_ROOT: DungeonRoomDef = {
   id: "",
@@ -187,8 +315,8 @@ const HARD_MAP_ROOT: DungeonRoomDef = {
 };
 
 /**
- * Normaliza una ruta relativa a `entrada/` quitando barras sobrantes y puntos líderes
- * (`.capilla/patio` -> `capilla/patio`, `.grieta/arena` -> `grieta/arena`, `.` -> `""`).
+ * Normaliza una ruta relativa a `entrada/` (en ES, EN o FR) a su ID canónico,
+ * quitando barras sobrantes y puntos líderes.
  */
 export function normalizeRoomPath(rawPath: string): string {
   const trimmed = rawPath.trim().replace(/^\/+|\/+$/g, "");
@@ -196,7 +324,10 @@ export function normalizeRoomPath(rawPath: string): string {
   return trimmed
     .split("/")
     .filter((seg) => seg.length > 0 && seg !== ".")
-    .map((seg) => (seg.startsWith(".") ? seg.slice(1) : seg))
+    .map((seg) => {
+      const bare = seg.startsWith(".") ? seg.slice(1) : seg;
+      return SEGMENT_TO_CANONICAL[bare] ?? bare;
+    })
     .join("/");
 }
 
@@ -212,7 +343,7 @@ function collectAncestors(normalizedId: string, target: Set<string>): void {
 }
 
 /**
- * Construye el árbol visible del mapa de la mazmorra.
+ * Construye el árbol visible del mapa de la mazmorra localizado al idioma del juego.
  * Las habitaciones ocultas (`hidden: true`) NO se muestran hasta que el alumno
  * haya entrado en ellas (o en alguna subhabitación suya).
  */
@@ -220,8 +351,10 @@ export function buildVisibleMapTree(
   difficulty: GameDifficulty,
   currentRoomRaw: string = "",
   visitedRoomsRaw: readonly string[] = [""],
+  lang: SupportedLang = "es",
 ): VisibleMapNode {
   const rootDef = difficulty === "easy" ? EASY_MAP_ROOT : HARD_MAP_ROOT;
+  const namesDict = LOCALIZED_NAMES[lang] ?? LOCALIZED_NAMES.es;
   const currentId = normalizeRoomPath(currentRoomRaw);
   const visitedSet = new Set<string>([""]);
   const discoveredBranches = new Set<string>([""]);
@@ -238,15 +371,16 @@ export function buildVisibleMapTree(
     if (def.hidden && !discoveredBranches.has(def.id)) {
       return null;
     }
-    const segName = def.name.includes(" / ") ? def.name.split(" / ")[1]! : def.name;
-    const pathFromEntrada = def.id === "" ? "entrada" : parentPath ? `${parentPath}/${segName}` : segName;
+    const localizedName = namesDict[def.id] ?? def.name;
+    const segName = localizedName.includes(" / ") ? localizedName.split(" / ")[1]! : localizedName;
+    const pathFromEntrada = def.id === "" ? localizedName : parentPath ? `${parentPath}/${segName}` : segName;
     const children = def.children
       .map((child) => buildNode(child, def.id === "" ? "" : pathFromEntrada))
       .filter((child): child is VisibleMapNode => child !== null);
 
     return {
       id: def.id,
-      name: def.name,
+      name: localizedName,
       pathFromEntrada,
       isCurrent: def.id === currentId,
       isVisited: visitedSet.has(def.id),

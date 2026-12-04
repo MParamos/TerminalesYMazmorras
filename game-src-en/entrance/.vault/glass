@@ -1,0 +1,37 @@
+#!/bin/bash
+ITEM=crystal
+if ! [ -f .bless ] ; then
+    printf "Do you have an ice crystal? y/n  "
+    read RESP
+    if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        if grep --quiet --only-matching "$ITEM" <<< "$I" ; then
+            cat << EOF
+You place the ice crystal among the glass shards. Your sword grows
+frosty with the power of a thousand blizzards!
+
+EOF
+            printf '\033[1;31mWARNING! THE GLASS MILESTONE WILL NOT COMPLETE UNTIL YOU\n'
+            printf 'REMOVE "crystal" FROM YOUR INVENTORY ($I).\033[0m\n\n'
+            cat << EOF
+You must run this command to remove the crystal:
+
+export I=\$(sed "s/$ITEM//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
+
+EOF
+            cat << 'BLESS_EOF' > .bless
+Winter Glass Blessing (.bless):
+You placed the ice crystal among the glass shards. This blessing grants
++2 to your attack roll against the laboratory ghost
+(vault/stronghold/nursery/lab/ghost) and is required for the glass
+milestone (together with removing "crystal" from $I).
+Do not delete this file.
+BLESS_EOF
+            exit 0
+        else
+            echo "You check your inventory, but you have no crystal."
+        fi
+    fi
+    echo "The glass shards seem to be searching for something you lack."
+else
+    echo "You have already placed the ice crystal among the glass shards."
+fi

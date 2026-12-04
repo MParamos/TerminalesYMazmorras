@@ -1,0 +1,90 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > corpse
+You see the corpse of a fallen adventurer on the dungeon floor.
+You find the following items on the corpse:
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "Nyarlathotep in the pit"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entrance" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+roll() {
+    echo "Enter a number."
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=$(echo $MONSTER | cut -b 1-2)
+    NUM=$(echo $NUM | cut -b 1-2)
+    let "MONSTER=MONSTER+3"
+    if [ ! -e drum ]; then
+        let "MONSTER=MONSTER-2"
+        echo "With the war drums silenced, Nyarlathotep weakens!"
+    fi
+    if [[ -e dark-mage && -e light-mage ]]; then
+        let "NUM=NUM+2"
+        echo "+2 bonus from your ally Arnnisen!"
+    fi
+    if [[ -e ../../.bless ]]; then
+        let "NUM=NUM+2"
+        echo "+2 bonus from the rift armour!"
+    fi
+    echo "Nyarlathotep rolled " $MONSTER
+    echo "You rolled " $NUM
+}
+resolve() {
+    if [[ $MONSTER -eq $NUM ]]; then
+        echo "You parry each other! Roll again..."
+        roll
+    fi
+    if [[ $MONSTER -lt $NUM ]]; then
+        echo "VICTORY! You have vanquished Nyarlathotep!"
+        cat << EOF > end
+You have reached the end of the pit! You now know enough POSIX Bash
+for real-world tasks. Keep practicing!
+EOF
+    else
+        cat << EOF
+Your sword misses! You take 10 damage. Subtract it from HP:
+
+let "HP=HP-10"
+
+EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 10 "$ORIG_HP" "Nyarlathotep in the pit"
+        let HP=HP-10
+        export HP
+        if [ "$HP" -le 0 ]; then
+            echo "Nyarlathotep strikes you down!"
+            gameover
+            exit 1
+        fi
+    fi
+}
+cat << EOF
+Nyarlathotep, the Crawling Chaos, rises before you!
+EOF
+printf "Do you dare attack? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    roll
+    resolve
+else
+    echo "You step back from the abyss."
+fi

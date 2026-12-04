@@ -1,0 +1,84 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > cadavre
+Tu vois le cadavre d'un aventurier tombé sur le sol du donjon.
+Tu trouves les objets suivants sur le cadavre :
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "la horde de pingouins de la volière"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entree" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+penguin_bite () {
+    cat << EOF
+Le pingouin te mordille la main et t'inflige 1 dégât (let "HP=HP-1").
+EOF
+    printf "Veux-tu attaquer le pingouin ? o/n  "
+    read RESP
+    if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        echo "Tu attaques le pingouin, attirant la colère de toute la colonie !"
+        ORIG_HP="${HP:-0}"
+        let HP=HP-5
+        export HP
+        if [ "$HP" -le 0 ]; then
+            echo "La horde de pingouins réduit tes HP à zéro !"
+            gameover
+            exit 1
+        else
+            command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "la horde de pingouins"
+            echo 'Les pingouins te glacent pour 128 ans ! Soustrais 5 HP : let "HP=HP-5"'
+        fi
+    else
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 1 "${HP:-0}" "un coup de bec de pingouin"
+        let HP=HP-1
+        export HP
+        echo "Tu restes calme et décides de ne pas attaquer le pingouin."
+    fi
+}
+
+echo "L'un des pingouins penche la tête en t'invitant à approcher."
+printf "T'approches-tu ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    printf "As-tu un poisson par hasard ? o/n  "
+    read RESP
+    if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        if grep --quiet --only-matching poisson <<< "$I"; then
+            touch .pingouin_nourri
+            cat << EOF
+
+Tu lances le poisson au pingouin, qui l'attrape au vol et l'avale d'un coup !
+
+EOF
+            printf '\033[1;31mATTENTION ! LE JALON DU PINGOUIN NE SERA VALIDÉ QU\x27UNE FOIS\n'
+            printf '"poisson" SUPPRIMÉ DE TON INVENTAIRE ($I).\033[0m\n\n'
+            cat << EOF
+Exécute obligatoirement cette commande pour retirer le poisson :
+
+export I=\$(sed "s/poisson//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
+
+EOF
+        else
+            echo "Tu n'as aucun poisson !"
+            penguin_bite
+        fi
+    else
+        penguin_bite
+    fi
+else
+    echo "Tu recules doucement et le pingouin s'éloigne."
+fi

@@ -480,6 +480,12 @@ async function main(): Promise<void> {
     ] as const) {
       await page1.click(`#appFooter .flag-btn[data-lang="${lang}"]`);
       await page1.waitForFunction((target) => document.documentElement.lang === target, lang, { timeout: 3000 });
+      const bannerVisible = (await page1.locator("#langMismatchBanner:not(.is-hidden)").count()) === 1;
+      if (lang === "es") {
+        assert(!bannerVisible, "El banner rojo de idioma debería desaparecer al volver a es");
+      } else {
+        assert(bannerVisible, `El banner rojo de idioma debería aparecer al cambiar a ${lang} en mitad de partida`);
+      }
       const localizedBottom = (await page1.locator("#appFooter .footer-bottom").textContent()) ?? "";
       assert(
         localizedBottom.includes(expectedCookies),
@@ -714,7 +720,7 @@ async function main(): Promise<void> {
       { timeout: 20000 },
     );
 
-    // Verificar modal heroico de felicitación al completar todos los retos
+    // Verificar modal heroico de felicitación al completar todos los retos (caballero medieval, fijo hasta recargar)
     await page3.waitForSelector("#victoryModal:not(.is-hidden)", { timeout: 5000 });
     const victoryTitle = (await page3.locator("#victoryModalTitle").textContent()) ?? "";
     const victoryMsg = (await page3.locator("#victoryMessage").textContent()) ?? "";
@@ -723,12 +729,24 @@ async function main(): Promise<void> {
       victoryMsg.includes("Terminales y Mazmorras") && victoryMsg.includes("Modo fácil"),
       `El mensaje de victoria debe incluir juego y modo: ${victoryMsg}`,
     );
+    assert(
+      (await page3.locator("#victoryModal .victory-knight").count()) === 1,
+      "Falta la ilustración del caballero medieval (.victory-knight) en #victoryModal",
+    );
+    assert(
+      (await page3.locator("#victoryReplayBtn").count()) === 0 && (await page3.locator("#victoryCloseBtn").count()) === 0,
+      "El modal de victoria no debe tener botón de repetir fanfarria ni de cierre",
+    );
 
     const [downloadEasy] = await Promise.all([
       page3.waitForEvent("download", { timeout: 20000 }),
       page3.click("#victorySaveBtn"),
     ]);
-    await page3.waitForSelector("#victoryModal", { state: "hidden", timeout: 3000 });
+    // El modal debe permanecer visible tras guardar para corrección rápida en clase
+    assert(
+      (await page3.locator("#victoryModal:not(.is-hidden)").count()) === 1,
+      "El modal de victoria debe permanecer fijo tras pulsar Guardar partida (.zip)",
+    );
     assert(
       downloadEasy.suggestedFilename() === "Terminales_Y_Mazmorras_Helen_Chufe.zip",
       `Nombre de descarga Modo Fácil inesperado: ${downloadEasy.suggestedFilename()}`,

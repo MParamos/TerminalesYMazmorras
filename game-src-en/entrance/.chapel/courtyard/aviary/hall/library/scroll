@@ -1,0 +1,16 @@
+# You stand in a small library lined with dusty bookshelves.
+# CONGRATULATIONS! You reached the deepest room of this branch.
+#
+# Leave proof of your visit using `cat >` to create a file with
+# your first and last name:
+#
+# cat > "First Last was here"
+#
+# (Replace "First Last" with your real name, press ENTER, type a
+# short message, press ENTER again and press Ctrl+D to save).
+#
+# Rift hint (see `entrance/note`):
+# Go back to the hall (`cd ..`) and open the portal to `.rift` with:
+#
+# ln -s ../../../../.rift portal
+# cd portal

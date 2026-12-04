@@ -1,0 +1,13 @@
+# Tu es dans une petite bibliothèque au fond de cette branche.
+# FÉLICITATIONS ! Laisse ta signature avec `cat >` :
+#
+# cat > "Prenom Nom etait ici"
+#
+# (Remplace "Prenom Nom" par ton vrai nom, appuie sur ENTRÉE,
+# écris une ligne, appuie sur ENTRÉE puis Ctrl+D).
+#
+# Indice sur la faille (voir `entree/note`) :
+# Reviens au salon précédent (`cd ..`) et crée le portail vers `.faille` :
+#
+# ln -s ../../../../.faille portal
+# cd portal

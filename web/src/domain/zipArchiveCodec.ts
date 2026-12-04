@@ -1,4 +1,5 @@
 import { gunzipSync, gzipSync, unzipSync, zipSync, type Zippable } from "fflate";
+import type { SupportedLang } from "../i18n/placeholderNames";
 import { buildPosixTar, parsePosixTar, type TarEntry } from "./posixTar";
 import {
   buildDeliveryBaseName,
@@ -18,10 +19,24 @@ import type {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8");
 
-const GAME_DIR_NAME = "terminales y mazmorras";
-const ENTRADA_TAR_PREFIX = `${GAME_DIR_NAME}/entrada`;
-const LEGACY_ENTRADA_TAR_PREFIX = "bashcrawl/entrada";
+const ENTRADA_TAR_PREFIXES = [
+  "terminales y mazmorras/entrada",
+  "terminals and dungeons/entrance",
+  "terminaux et donjons/entree",
+  "bashcrawl/entrada",
+] as const;
 const ZIP_ENTRADA_PREFIX = "partida/entrada";
+
+function gameDirForLang(lang?: SupportedLang): { gameDir: string; entradaPrefix: string } {
+  switch (lang) {
+    case "en":
+      return { gameDir: "terminals and dungeons", entradaPrefix: "terminals and dungeons/entrance" };
+    case "fr":
+      return { gameDir: "terminaux et donjons", entradaPrefix: "terminaux et donjons/entree" };
+    default:
+      return { gameDir: "terminales y mazmorras", entradaPrefix: "terminales y mazmorras/entrada" };
+  }
+}
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -43,6 +58,7 @@ async function computeSaveIntegrityHash(params: {
   student: StudentProfile;
   posixUsername?: string;
   difficulty?: GameDifficulty;
+  lang?: SupportedLang;
   sessionStartedAtIso: string;
   savedAtIso: string;
   priorTranscript: string;
@@ -65,6 +81,9 @@ async function computeSaveIntegrityHash(params: {
   if (params.difficulty !== undefined) {
     metadata.difficulty = params.difficulty;
   }
+  if (params.lang !== undefined) {
+    metadata.lang = params.lang;
+  }
 
   const parts: Uint8Array[] = [
     encoder.encode(JSON.stringify(metadata)),
@@ -84,7 +103,7 @@ async function computeSaveIntegrityHash(params: {
 }
 
 function extractEntradaRelPath(tarEntryName: string): { isRoot: boolean; relPath: string | null } {
-  for (const prefix of [ENTRADA_TAR_PREFIX, LEGACY_ENTRADA_TAR_PREFIX]) {
+  for (const prefix of ENTRADA_TAR_PREFIXES) {
     if (tarEntryName === prefix) {
       return { isRoot: true, relPath: "" };
     }
@@ -99,6 +118,7 @@ export interface BuildSaveZipParams {
   readonly student: StudentProfile;
   readonly posixUsername?: string;
   readonly difficulty?: GameDifficulty;
+  readonly lang?: SupportedLang;
   readonly filePrefix?: string;
   readonly audit: AuditReport;
   readonly sessionStartedAtIso: string;
@@ -126,6 +146,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
   const filename = `${baseName}.zip`;
   const posixUsername = params.posixUsername || buildPosixUsername(params.student);
   const difficulty: GameDifficulty = params.difficulty ?? params.audit.difficulty ?? "hard";
+  const lang: SupportedLang | undefined = params.lang ?? params.audit.lang;
 
   const mergedTranscript = mergeTranscripts(params.priorTranscript, params.currentRawTranscript);
   const reportText = formatDeliveryReport({
@@ -192,6 +213,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
     student: params.student,
     posixUsername,
     difficulty,
+    lang,
     sessionStartedAtIso: params.sessionStartedAtIso,
     savedAtIso: params.savedAtIso,
     priorTranscript: mergedTranscript,
@@ -205,6 +227,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
     formatVersion: 1,
     app: "Terminales y Mazmorras",
     difficulty,
+    ...(lang ? { lang } : {}),
     student: params.student,
     posixUsername,
     sessionStartedAtIso: params.sessionStartedAtIso,
@@ -260,11 +283,12 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
 
   const historyBytes = extracted["partida/bash_history"] ?? new Uint8Array(0);
   const sessionEnvBytes = extracted["partida/sesion.env"] ?? new Uint8Array(0);
+  const { gameDir, entradaPrefix } = gameDirForLang(parsedState.lang);
 
   const fileContentsByRelPath = new Map<string, Uint8Array>();
   const tarEntries: TarEntry[] = [
-    { name: GAME_DIR_NAME, type: "dir", mode: 0o755, content: new Uint8Array(0) },
-    { name: ENTRADA_TAR_PREFIX, type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: gameDir, type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: entradaPrefix, type: "dir", mode: 0o755, content: new Uint8Array(0) },
   ];
 
   for (const item of parsedState.posixManifest) {
@@ -273,7 +297,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
     }
     if (item.path === "") continue;
 
-    const tarName = `${ENTRADA_TAR_PREFIX}/${item.path}`;
+    const tarName = `${entradaPrefix}/${item.path}`;
     if (item.type === "dir") {
       tarEntries.push({
         name: tarName,
@@ -309,6 +333,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
     student: parsedState.student,
     posixUsername: parsedState.posixUsername,
     difficulty: parsedState.difficulty,
+    lang: parsedState.lang,
     sessionStartedAtIso: parsedState.sessionStartedAtIso,
     savedAtIso: parsedState.savedAtIso,
     priorTranscript: parsedState.priorTranscript,

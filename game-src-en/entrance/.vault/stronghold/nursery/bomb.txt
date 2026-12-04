@@ -1,0 +1,4 @@
+TICK, TOCK, TICK, TOCK!
+A spore bomb pulses among the dead plants in the nursery!
+Disarm it by deleting it:
+rm bomb.txt

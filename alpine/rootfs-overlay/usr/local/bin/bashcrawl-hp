@@ -4,6 +4,10 @@ set -u
 
 PENDING_FILE="$HOME/.bashcrawl_hp_pending"
 RESPAWN_FILE="$HOME/.bashcrawl_respawn_needed"
+LANG_CODE="es"
+if [ -r /run/bashcrawl_lang ]; then
+    IFS= read -r LANG_CODE < /run/bashcrawl_lang || LANG_CODE="es"
+fi
 
 cmd="${1:-}"
 case "$cmd" in
@@ -16,9 +20,23 @@ case "$cmd" in
                 cur_hp="${HP:-0}"
                 [[ "$cur_hp" =~ ^-?[0-9]+$ ]] || cur_hp=0
                 if [ "$cur_hp" -gt "$expected" ]; then
-                    printf '\033[1;31m¡ALTO! TIENES DAÑO PENDIENTE POR RESTAR DE TU VARIABLE HP.\033[0m\n'
-                    printf 'Tu HP actual es %s, pero tras el último golpe debe quedar en %s (o menos).\n' "$cur_hp" "$expected"
-                    printf 'Ejecuta primero:  let "HP=HP-%s"   (o  export HP=%s)  y vuelve a intentarlo.\n\n' "${dmg:-5}" "$expected"
+                    case "$LANG_CODE" in
+                        en)
+                            printf '\033[1;31mSTOP! YOU HAVE PENDING DAMAGE TO SUBTRACT FROM YOUR HP VARIABLE.\033[0m\n'
+                            printf 'Your current HP is %s, but after the last hit it must be %s (or less).\n' "$cur_hp" "$expected"
+                            printf 'Run first:  let "HP=HP-%s"   (or  export HP=%s)  and try again.\n\n' "${dmg:-5}" "$expected"
+                            ;;
+                        fr)
+                            printf '\033[1;31mHALTE ! TU AS DES DÉGÂTS EN ATTENTE À SOUSTRAIRE DE TA VARIABLE HP.\033[0m\n'
+                            printf 'Ton HP actuel est %s, mais après le dernier coup il doit être à %s (ou moins).\n' "$cur_hp" "$expected"
+                            printf 'Exécute d'\''abord :  let "HP=HP-%s"   (ou  export HP=%s)  puis réessaie.\n\n' "${dmg:-5}" "$expected"
+                            ;;
+                        *)
+                            printf '\033[1;31m¡ALTO! TIENES DAÑO PENDIENTE POR RESTAR DE TU VARIABLE HP.\033[0m\n'
+                            printf 'Tu HP actual es %s, pero tras el último golpe debe quedar en %s (o menos).\n' "$cur_hp" "$expected"
+                            printf 'Ejecuta primero:  let "HP=HP-%s"   (o  export HP=%s)  y vuelve a intentarlo.\n\n' "${dmg:-5}" "$expected"
+                            ;;
+                    esac
                     exit 1
                 fi
             fi

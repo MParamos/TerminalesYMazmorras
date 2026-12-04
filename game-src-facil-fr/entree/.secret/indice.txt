@@ -1,0 +1,9 @@
+Très bien ! Tu as utilisé `cat` pour lire cet indice.
+
+Le mot secret du gardien est :
+
+    DRAGON
+
+Crée maintenant un fichier nommé `mot_de_passe.txt` contenant ce mot.
+Par exemple :
+    echo DRAGON > mot_de_passe.txt

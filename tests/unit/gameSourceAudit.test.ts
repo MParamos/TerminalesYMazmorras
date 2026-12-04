@@ -273,3 +273,51 @@ describe("Sistema obligatorio de HP, respawn y textos aclaratorios en .bless/.cu
     expect(caja).not.toContain("touch .bless");
   });
 });
+
+describe("Localización completa de mazmorras EN y FR (Fácil y Difícil)", () => {
+  test("game-src-en y game-src-fr pasan bash -n y tienen puzle satélite con sha256sum válido", () => {
+    for (const [relRoot, satRel] of [
+      ["game-src-en/entrance", ".rift/spire/mezzanine/.lift/.satellite"],
+      ["game-src-fr/entree", ".faille/fleche/mezzanine/.ascenseur/.satellite"],
+    ] as const) {
+      const rootDir = join(PROJECT_ROOT, relRoot);
+      const files = collectFiles(rootDir);
+      const execs = files.filter((f) => (statSync(f).mode & 0o111) !== 0);
+      expect(execs.length).toBeGreaterThanOrEqual(18);
+      for (const f of execs) {
+        const res = spawnSync("bash", ["-n", f]);
+        expect(res.status, `bash -n falló en ${f}`).toBe(0);
+      }
+
+      const workDir = mkdtempSync(join(tmpdir(), "sat-i18n-"));
+      try {
+        cpSync(join(rootDir, satRel), workDir, { recursive: true });
+        const res = spawnSync(
+          "bash",
+          ["-c", "cat delta beta alpha gamma | base64 -d > robot && chmod +x robot && sha256sum -c sha256sums && bash -n robot"],
+          { cwd: workDir, encoding: "utf8", env: { ...process.env, LC_ALL: "C" } },
+        );
+        expect(res.status, res.stderr).toBe(0);
+        expect(res.stdout).toContain("robot: OK");
+      } finally {
+        rmSync(workDir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  test("game-src-facil-en y game-src-facil-fr tienen sus 2 ejecutables válidos y sin alias ni sleep", () => {
+    for (const relRoot of ["game-src-facil-en/entrance", "game-src-facil-fr/entree"] as const) {
+      const files = collectFiles(join(PROJECT_ROOT, relRoot));
+      const execs = files.filter((f) => (statSync(f).mode & 0o111) !== 0);
+      expect(execs.length).toBe(2);
+      for (const f of execs) {
+        expect(spawnSync("bash", ["-n", f]).status).toBe(0);
+      }
+      for (const f of files) {
+        const content = readFileSync(f, "utf8");
+        expect(/\bsleep\b/.test(content)).toBe(false);
+        expect(/\balias\b/.test(content)).toBe(false);
+      }
+    }
+  });
+});

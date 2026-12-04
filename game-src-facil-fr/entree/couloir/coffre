@@ -1,0 +1,29 @@
+#!/bin/bash
+
+cat << 'EOF'
+Tu trouves un coffre en bois muni d'une serrure rouillée.
+
+EOF
+
+printf "Veux-tu ouvrir le coffre ? (o/n) "
+read -r RESP
+
+if [ "$RESP" = "o" ] || [ "$RESP" = "O" ] || [ "$RESP" = "y" ] || [ "$RESP" = "Y" ] || [ "$RESP" = "s" ] || [ "$RESP" = "S" ]; then
+    cat << 'EOF' > tresor_coffre.txt
+Tu as ouvert le coffre du couloir avec succès.
+À l'intérieur se trouvait une bourse de pièces brillantes.
+EOF
+    cat << 'EOF'
+
+Clic ! Le coffre s'ouvre doucement et `tresor_coffre.txt` apparaît.
+Jalon réussi ! Tu peux revenir dans `entree/` avec `cd ..`.
+
+EOF
+else
+    cat << 'EOF'
+
+Tu décides de laisser le coffre fermé pour l'instant. Relance
+`./coffre` quand tu voudras l'ouvrir.
+
+EOF
+fi

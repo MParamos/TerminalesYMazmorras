@@ -1,0 +1,23 @@
+====================================================================
+  GALERIE DES RELIQUES (MODE FACILE)
+====================================================================
+
+Dans cette galerie tu vas pratiquer la différence entre COPIER (`cp`)
+et DÉPLACER (`mv`). Rappelle-toi que `..` désigne le dossier parent
+(ici, `entree/`).
+
+1) COPIER EN GARDANT L'ORIGINAL (`cp`) :
+   `tableau.txt` est accroché au mur. Pour ne pas laisser la galerie
+   vide, fais-en une COPIE dans `entree/` avec :
+
+       cp tableau.txt ..
+
+2) DÉPLACER SANS GARDER L'ORIGINAL (`mv`) :
+   `cle.txt` est posée sur la table. Emporte-la dans `entree/` en
+   la déplaçant avec :
+
+       mv cle.txt ..
+
+Quand tu as fini, reviens dans `entree/` (`cd ..`), utilise `ls -a`
+pour voir le dossier caché `.secret`, renomme-le en `secret` avec
+`mv .secret secret` et entre dedans.

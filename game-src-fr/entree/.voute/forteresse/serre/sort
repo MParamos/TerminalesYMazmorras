@@ -1,0 +1,16 @@
+#!/bin/bash
+if [[ -e potion ]]; then
+    cat << EOF
+Tu as invoqué une potion de soin ! Ajoute 5 HP à ton score :
+
+let "HP=HP+5"
+
+EOF
+else
+    cat << EOF
+Une page de druide révèle comment invoquer une potion :
+Cherche une potion depuis entree avec find :
+find ../../.. -name "potion"
+Puis copie-la ici (cp ../../../cave/armurerie/potion .) et relance ./sort.
+EOF
+fi

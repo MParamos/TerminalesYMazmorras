@@ -1,0 +1,45 @@
+#!/bin/bash
+cat << EOF
+Tu as trouvé une fiole de potion au liquide vert tourbillonnant.
+Veux-tu la boire ? o/n
+
+EOF
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+Une saveur végétale rustique te réchauffe et te fortifie.
+
+Crée une variable pour tes points de vie (HP). Tu as 15 HP :
+
+export HP=15
+
+EOF
+else
+    cat << EOF
+Tu es prudent : cette potion est peut-être du poison.
+
+Crée une variable pour tes points de vie (HP). Tu as 10 HP :
+
+export HP=10
+
+EOF
+fi
+cat << EOF
+Tu peux vérifier ta santé à tout moment avec :
+
+echo \$HP
+
+EOF
+    REVEAL=0
+    [ -d ../../.chapelle ] && REVEAL=1
+    mv ../../.chapelle ../../chapelle 2>/dev/null
+    mv ../../.voute ../../voute 2>/dev/null
+    mv ../../.note ../../note 2>/dev/null
+    if [ "$REVEAL" = 1 ]; then
+        cat << EOF
+
+Quelque chose a changé à l'entrée ! Les dossiers cachés sont maintenant
+visibles : "chapelle", "voute" et un parchemin nommé "note".
+Reviens dans "entree", regarde avec ls -F et lis la note avec cat note.
+EOF
+    fi

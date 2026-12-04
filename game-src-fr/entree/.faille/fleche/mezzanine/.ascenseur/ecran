@@ -1,0 +1,19 @@
+#!/bin/bash
+DIR=$(cat .direction 2>/dev/null || echo "UP")
+if [ "$DIR" = "UP" ]; then
+    DEST="Étage 666 (Satellite)"
+    TARGET=".satellite"
+    NEXT_DIR="DOWN"
+else
+    DEST="Étage 001 (Mezzanine)"
+    TARGET=".."
+    NEXT_DIR="UP"
+fi
+echo "Destination : $DEST"
+for floor in 100 250 420 550 666; do
+    printf "\r  [ Ascenseur en mouvement -> %s ]  " "$floor"
+    sleep 0.04
+done
+printf "\nArrivé à %s ! La porte s'ouvre 20 secondes (cd porte).\n" "$DEST"
+echo "$NEXT_DIR" > .direction
+ln -sf "$TARGET" porte &> /dev/null &&     sleep 20 &&     echo "Les portes de l'ascenseur se referment." &&     unlink porte &

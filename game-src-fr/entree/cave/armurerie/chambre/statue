@@ -1,0 +1,83 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > cadavre
+Tu vois le cadavre d'un aventurier tombé sur le sol du donjon.
+Tu trouves les objets suivants sur le cadavre :
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "la statue de la chambre"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entree" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+if [ "$0" = "./morceaux" ]; then
+    echo "Tu fouilles les débris de la statue brisée. Rien d'utile."
+    exit 1
+fi
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+cat << EOF
+Une statue de pierre se dresse dans le coin de la chambre.
+
+EOF
+printf "T'en approches-tu ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+La statue s'anime et t'assène un coup de poing causant 5 points de dégâts !
+
+EOF
+    ORIG_HP="${HP:-0}"
+    let "HP=HP-5"
+    if [ "$HP" -le 0 ]; then
+        echo "Tu as été abattu par la statue."
+        gameover
+        exit 1
+    fi
+    command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "la statue de la chambre"
+    sed -i 's/pieces/diamants/g' ./tresor
+    printf "As-tu une épée (epee) ? o/n  "
+    read RESP
+    if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        if grep --quiet --only-matching 'epee' <<< "$I"; then
+            cat << EOF
+Tu frappes la statue qui éclate en morceaux !
+Soustrais 5 points de ta variable HP :
+
+let "HP=HP-5"
+
+EOF
+            mv statue morceaux
+        else
+            cat << EOF
+Tu n'as pas d'épée ! Fuis !
+Soustrais 5 points de ta variable HP :
+
+let "HP=HP-5"
+
+EOF
+            rm -f tresor sort
+        fi
+    else
+        cat << EOF
+Fuis ! Soustrais 5 points de ta variable HP :
+
+let "HP=HP-5"
+
+EOF
+    fi
+else
+    echo "Tu évites prudemment la statue."
+fi

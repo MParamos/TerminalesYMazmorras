@@ -1,12 +1,18 @@
 import { buildVisibleMapTree, type VisibleMapNode } from "../domain/dungeonMap";
 import type { GameDifficulty } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
+import type { SupportedLang } from "../i18n/placeholderNames";
 
 export interface MapModalController {
   open: () => void;
   close: () => void;
-  update: (difficulty: GameDifficulty, currentRoom: string, visitedRooms: readonly string[]) => void;
-  reset: (difficulty: GameDifficulty) => void;
+  update: (
+    difficulty: GameDifficulty,
+    currentRoom: string,
+    visitedRooms: readonly string[],
+    lang?: SupportedLang,
+  ) => void;
+  reset: (difficulty: GameDifficulty, lang?: SupportedLang) => void;
 }
 
 function escapeHtml(text: string): string {
@@ -74,6 +80,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   const collapseAllBtn = overlay.querySelector<HTMLButtonElement>("#mapCollapseAllBtn")!;
 
   let currentDifficulty: GameDifficulty = "easy";
+  let currentLang: SupportedLang = i18n.getLang();
   let currentRoom = "";
   let visitedRooms: readonly string[] = [""];
   const collapsedIds = new Set<string>();
@@ -91,10 +98,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
     const subCount = hasChildren
       ? `<span class="map-subcount" aria-hidden="true">${countDescendants(node)}</span>`
       : "";
-    const routeHint =
-      node.id === ""
-        ? `<code>entrada/</code>`
-        : `<code>${escapeHtml(node.pathFromEntrada)}/</code>`;
+    const routeHint = `<code>${escapeHtml(node.pathFromEntrada)}/</code>`;
 
     return `
       ${chevron}
@@ -140,7 +144,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   };
 
   const renderTree = () => {
-    const tree = buildVisibleMapTree(currentDifficulty, currentRoom, visitedRooms);
+    const tree = buildVisibleMapTree(currentDifficulty, currentRoom, visitedRooms, currentLang);
     treeContainer.innerHTML = `<ul class="map-branch map-branch--root">${renderNode(tree)}</ul>`;
     treeContainer.querySelectorAll<HTMLDetailsElement>("details.map-accordion").forEach((det) => {
       det.addEventListener("toggle", () => {
@@ -203,16 +207,18 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   return {
     open,
     close,
-    update(difficulty, room, visited) {
+    update(difficulty, room, visited, lang) {
       currentDifficulty = difficulty;
+      if (lang) currentLang = lang;
       currentRoom = room;
       visitedRooms = visited;
       if (!overlay.classList.contains("is-hidden")) {
         renderTree();
       }
     },
-    reset(difficulty) {
+    reset(difficulty, lang) {
       currentDifficulty = difficulty;
+      if (lang) currentLang = lang;
       currentRoom = "";
       visitedRooms = [""];
       collapsedIds.clear();

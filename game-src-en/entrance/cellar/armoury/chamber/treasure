@@ -1,0 +1,18 @@
+#!/bin/bash
+echo
+if ! grep --quiet --only-matching coins <<< "$I"; then
+    cat << EOF
+You found a stash of old **coins**!
+
+Add them to your inventory:
+
+export I=coins,\$I
+
+Check your inventory with:
+
+echo \$I
+
+EOF
+else
+    echo "This treasure has already been collected."
+fi

@@ -1,0 +1,2 @@
+Butin #1 : Un lourd coffre rempli de lingots d'argent et d'armes anciennes.
+Déplace-le vers entree avec : mv butin_1.txt ../..

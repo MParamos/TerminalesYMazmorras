@@ -1,0 +1,22 @@
+#!/bin/bash
+ITEMS=("haillons" "poisson")
+if ! grep --quiet "${ITEMS[0]}" <<< "$I" ; then
+    echo "Un tas de vieux **haillons** traîne sur les pierres."
+    printf "Veux-tu ramasser les haillons ? o/n  "
+    read RESP
+    if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        cat << EOF
+En soulevant les haillons, tu découvres un **poisson** salé !
+Ajoute les deux objets à ton inventaire :
+
+export I=$(IFS=, ; echo "${ITEMS[*]}"),\$I
+
+Vérifie ton inventaire avec :
+
+echo \$I
+
+EOF
+    fi
+else
+    echo "Les haillons ont déjà été ramassés."
+fi

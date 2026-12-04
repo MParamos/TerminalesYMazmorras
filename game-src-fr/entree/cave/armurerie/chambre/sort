@@ -1,0 +1,34 @@
+#!/bin/bash
+if ! [ -L portal ]; then
+    cat << EOF
+Des runes anciennes sont gravées sur le mur ouest.
+
+EOF
+    printf "Veux-tu les lire ? o/n  "
+    read RESP
+    if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        cat << EOF
+Les runes expliquent comment invoquer un portail (lien symbolique)
+depuis cette chambre vers le salon de la chapelle.
+
+Exécute cette commande ICI, dans cette chambre :
+
+ln -fs ../../../chapelle/cour/voliere/salon portal
+
+(Si cela échoue, tu n'as pas encore révélé "chapelle" : ramasse d'abord
+le trésor ou la potion de l'armurerie.)
+
+Vérifie ensuite avec ls -F que tu vois portal@ puis traverse avec : cd portal
+
+EOF
+    else
+        echo "Tu préfères laisser les inscriptions magiques tranquilles."
+    fi
+else
+    cat << EOF
+Le portail invoqué reste grand ouvert. Traverse-le avec :
+
+cd portal
+
+EOF
+fi

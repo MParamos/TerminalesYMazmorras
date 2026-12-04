@@ -1,0 +1,45 @@
+#!/bin/bash
+cat << EOF
+You found a potion flask filled with swirling green liquid.
+Do you want to drink it? y/n
+
+EOF
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+The rustic herbal flavour warms and strengthens you.
+
+Create a variable for your health points (HP). You have 15 HP:
+
+export HP=15
+
+EOF
+else
+    cat << EOF
+You were not born yesterday. That potion is probably poison.
+
+Create a variable for your health points (HP). You have 10 HP:
+
+export HP=10
+
+EOF
+fi
+cat << EOF
+You can check your health at any time with:
+
+echo \$HP
+
+EOF
+    REVEAL=0
+    [ -d ../../.chapel ] && REVEAL=1
+    mv ../../.chapel ../../chapel 2>/dev/null
+    mv ../../.vault ../../vault 2>/dev/null
+    mv ../../.note ../../note 2>/dev/null
+    if [ "$REVEAL" = 1 ]; then
+        cat << EOF
+
+Something has changed back at the entrance! Hidden folders are now
+visible: "chapel", "vault" and a scroll named "note".
+Return to "entrance", check with ls -F and read the note with cat note.
+EOF
+    fi

@@ -1,0 +1,10 @@
+#!/bin/bash
+if [ -e mage-noir ]; then
+    echo "L'ancien mage Arnnisen le Gris prend forme et combat à tes côtés !"
+else
+    cat << EOF
+Tu sens une présence...
+(Indice : ce mage de lumière a besoin de son reflet obscur. Copie-le avec :
+cp mage-lumiere mage-noir   puis relance ./mage-lumiere.)
+EOF
+fi

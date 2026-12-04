@@ -1,0 +1,17 @@
+# Les illusions sont puissantes ici.
+# Il est difficile de distinguer une porte d'un objet.
+# Améliore ton sort d'observation ainsi :
+#
+# ls -F
+#
+# Les dossiers (salles) se terminent par /.
+# Les rencontres (programmes) se terminent par *.
+#
+# Tu peux créer un alias pour éviter de taper `ls -F` chaque fois :
+#
+# alias ls='ls -F'
+#
+# ATTENTION ! Sur le sol de la cave se trouve une bombe (`bombe.txt`).
+# Désamorce-la en la supprimant avec `rm` :
+#
+# rm bombe.txt

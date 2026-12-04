@@ -1,0 +1,2 @@
+Loot #1: A heavy chest filled with silver ingots and ancient weapons from the armoury.
+Move it to entrance by running: mv loot_1.txt ../..

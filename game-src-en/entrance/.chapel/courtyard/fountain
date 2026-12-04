@@ -1,0 +1,35 @@
+#!/bin/bash
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+damage() {
+    command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 2 "${HP:-0}" "the cursed courtyard fountain"
+    cat << EOF
+You cannot resist dipping your hand into the fountain—the water burns!
+You suffer -2 HP. Subtract 2 from your HP variable:
+
+let "HP=HP-2"
+
+EOF
+}
+CURSE=$(find .. -maxdepth 2 -type f -name ".curse" 2>/dev/null)
+printf "Do you approach the fountain? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+The waters shimmer beneath your gaze, pulling you closer.
+
+EOF
+    if [ -z "$CURSE" ]; then
+        cat << EOF
+Suddenly you find the strength to pull away. You hear a soft sigh
+coming from the chapel altar.
+
+EOF
+    else
+        damage
+    fi
+else
+    if [ -n "$CURSE" ]; then
+        damage
+    fi
+fi
+[ -f ../.curse ] && rm -f ../.curse

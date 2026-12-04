@@ -1,0 +1,17 @@
+# You can interact with objects in a room (ending with a *)
+# by running them as a command (a shell script).
+#
+# For example, to pick up the treasure:
+#
+# ./treasure
+#
+# Return to the previous room with two dots:
+#
+# cd ..
+#
+# You also found loot (`loot_1.txt`) in this armoury.
+# Move it to the `entrance` folder using `mv`:
+#
+# mv loot_1.txt ../..
+#
+# (Remember: `..` goes up to `cellar`, and `../..` goes up to `entrance`).

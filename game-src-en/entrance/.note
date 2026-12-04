@@ -1,0 +1,18 @@
+# Descend, bold traveller, into the dungeons of POSIX
+# touched by the shadow of Scartaris,
+# and you shall learn the magical incantations
+# of the GNU.
+#
+# I have done this, in the hall of the chapel where the monster lurks
+# (entrance/chapel/courtyard/aviary/hall):
+#
+# ln -s ../../../../.rift portal
+#
+# That portal leads to the rift, a hidden folder inside `entrance`.
+# Repeat the spell yourself from the hall and then cross with:
+#
+# cd portal
+#
+# (To see hidden folders without crossing, use `ls -a` in `entrance`.)
+#
+# [signed] Arnnisen the Grey

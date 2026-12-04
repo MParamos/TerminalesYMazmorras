@@ -1,0 +1,18 @@
+#!/bin/bash
+echo
+if ! grep --quiet --only-matching pieces <<< "$I"; then
+    cat << EOF
+Tu as trouvé un tas de vieilles **pièces** (pieces) !
+
+Ajoute-les à ton inventaire :
+
+export I=pieces,\$I
+
+Vérifie ton inventaire avec :
+
+echo \$I
+
+EOF
+else
+    echo "Ce trésor a déjà été ramassé."
+fi

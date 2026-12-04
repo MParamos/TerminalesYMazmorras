@@ -1,0 +1,6 @@
+You enter a room frozen by ancient magic.
+Small black-and-white birds waddle across the frost.
+Among the snow you find another loot cache (`loot_2.txt`).
+Move it to `entrance` using `mv`:
+mv loot_2.txt ../../..
+(Tip: press TAB after typing `cd h` to autocomplete `hall/`).

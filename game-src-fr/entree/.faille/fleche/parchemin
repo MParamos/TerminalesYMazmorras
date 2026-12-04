@@ -1,0 +1,4 @@
+L'escalier en spirale monte vers une obscurité étoilée.
+Sur une marche tu trouves un butin (`butin_4.txt`).
+Déplace-le vers `entree` avec `mv` :
+mv butin_4.txt ../..

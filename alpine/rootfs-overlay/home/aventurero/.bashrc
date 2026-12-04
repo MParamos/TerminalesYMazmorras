@@ -9,8 +9,29 @@ export HISTFILESIZE=2000
 export HISTTIMEFORMAT="%Y-%m-%d %H:%M:%S "
 shopt -s histappend
 
-__BASHCRAWL_ENTRADA="$HOME/terminales y mazmorras/entrada"
+__BASHCRAWL_LANG="es"
 __BASHCRAWL_HOST="simulador"
+
+__bashcrawl_refresh_lang_paths() {
+    local current_lang="es"
+    if [ -r /run/bashcrawl_lang ]; then
+        IFS= read -r current_lang < /run/bashcrawl_lang || current_lang="es"
+    fi
+    case "$current_lang" in
+        en)
+            __BASHCRAWL_LANG="en"
+            __BASHCRAWL_ENTRADA="$HOME/terminals and dungeons/entrance"
+            ;;
+        fr)
+            __BASHCRAWL_LANG="fr"
+            __BASHCRAWL_ENTRADA="$HOME/terminaux et donjons/entree"
+            ;;
+        *)
+            __BASHCRAWL_LANG="es"
+            __BASHCRAWL_ENTRADA="$HOME/terminales y mazmorras/entrada"
+            ;;
+    esac
+}
 
 __bashcrawl_refresh_host() {
     local current_host=""
@@ -40,17 +61,47 @@ __bashcrawl_do_respawn() {
     fi
     export HP=10
     cd "$__BASHCRAWL_ENTRADA" 2>/dev/null || true
-    printf '\n\033[1;31m======================================================================\n'
-    printf 'HAS CAÍDO SIN VIDA (HP <= 0) EN: %s\n' "$reason"
-    printf '======================================================================\033[0m\n'
-    printf '\033[1;33mHas sido rescatado y devuelto a entrada/ con 10 HP (export HP=10).\n'
-    printf 'Tus hitos y archivos de la mazmorra siguen intactos.\n'
-    if [ -n "$lost_item" ]; then
-        printf 'Penalización: en la retirada has perdido "%s" de tu inventario ($I).\n' "$lost_item"
-        printf 'Si lo necesitas, vuelve a recogerlo con export.\033[0m\n\n'
-    else
-        printf 'No llevabas objetos en tu inventario ($I) que perder.\033[0m\n\n'
-    fi
+    case "$__BASHCRAWL_LANG" in
+        en)
+            printf '\n\033[1;31m======================================================================\n'
+            printf 'YOU FELL WITH NO HEALTH LEFT (HP <= 0) IN: %s\n' "$reason"
+            printf '======================================================================\033[0m\n'
+            printf '\033[1;33mYou were rescued and returned to entrance/ with 10 HP (export HP=10).\n'
+            printf 'Your milestones and dungeon files remain intact.\n'
+            if [ -n "$lost_item" ]; then
+                printf 'Penalty: during your retreat you dropped "%s" from your inventory ($I).\n' "$lost_item"
+                printf 'If you need it, collect it again with export.\033[0m\n\n'
+            else
+                printf 'You had no items in your inventory ($I) to lose.\033[0m\n\n'
+            fi
+            ;;
+        fr)
+            printf '\n\033[1;31m======================================================================\n'
+            printf 'TU ES TOMBÉ SANS VIE (HP <= 0) DANS : %s\n' "$reason"
+            printf '======================================================================\033[0m\n'
+            printf '\033[1;33mTu as été secouru et ramené à entree/ avec 10 HP (export HP=10).\n'
+            printf 'Tes jalons et fichiers du donjon restent intacts.\n'
+            if [ -n "$lost_item" ]; then
+                printf 'Pénalité : dans ta retraite tu as perdu "%s" de ton inventaire ($I).\n' "$lost_item"
+                printf 'Si tu en as besoin, reprends-le avec export.\033[0m\n\n'
+            else
+                printf 'Tu n'\''avais aucun objet dans ton inventaire ($I) à perdre.\033[0m\n\n'
+            fi
+            ;;
+        *)
+            printf '\n\033[1;31m======================================================================\n'
+            printf 'HAS CAÍDO SIN VIDA (HP <= 0) EN: %s\n' "$reason"
+            printf '======================================================================\033[0m\n'
+            printf '\033[1;33mHas sido rescatado y devuelto a entrada/ con 10 HP (export HP=10).\n'
+            printf 'Tus hitos y archivos de la mazmorra siguen intactos.\n'
+            if [ -n "$lost_item" ]; then
+                printf 'Penalización: en la retirada has perdido "%s" de tu inventario ($I).\n' "$lost_item"
+                printf 'Si lo necesitas, vuelve a recogerlo con export.\033[0m\n\n'
+            else
+                printf 'No llevabas objetos en tu inventario ($I) que perder.\033[0m\n\n'
+            fi
+            ;;
+    esac
 }
 
 __bashcrawl_handle_hp_state() {
@@ -70,22 +121,27 @@ __bashcrawl_handle_hp_state() {
             if [ "$cur_hp" -le "$expected" ]; then
                 rm -f "$HOME/.bashcrawl_hp_pending"
                 if [ "$cur_hp" -le 0 ]; then
-                    __bashcrawl_do_respawn "agotar tus puntos de vida"
+                    __bashcrawl_do_respawn "HP <= 0"
                     return
                 fi
             else
-                printf '\033[1;33m[HP pendiente]\033[0m Resta el daño recibido (\033[1mlet "HP=HP-%s"\033[0m -> HP <= %s) antes del próximo combate.\n' "${dmg:-5}" "$expected"
+                case "$__BASHCRAWL_LANG" in
+                    en) printf '\033[1;33m[Pending HP]\033[0m Subtract damage (\033[1mlet "HP=HP-%s"\033[0m -> HP <= %s) before the next fight.\n' "${dmg:-5}" "$expected" ;;
+                    fr) printf '\033[1;33m[HP en attente]\033[0m Soustrais les dégâts (\033[1mlet "HP=HP-%s"\033[0m -> HP <= %s) avant le prochain combat.\n' "${dmg:-5}" "$expected" ;;
+                    *) printf '\033[1;33m[HP pendiente]\033[0m Resta el daño recibido (\033[1mlet "HP=HP-%s"\033[0m -> HP <= %s) antes del próximo combate.\n' "${dmg:-5}" "$expected" ;;
+                esac
             fi
         else
             rm -f "$HOME/.bashcrawl_hp_pending"
         fi
     elif [ -n "${HP:-}" ] && [[ "$HP" =~ ^-?[0-9]+$ ]] && [ "$HP" -le 0 ]; then
-        __bashcrawl_do_respawn "bajar tu HP a 0"
+        __bashcrawl_do_respawn "HP <= 0"
     fi
 }
 
 __bashcrawl_sync_state() {
     history -a
+    __bashcrawl_refresh_lang_paths
     __bashcrawl_refresh_host
     __bashcrawl_handle_hp_state
     local phys_pwd
@@ -107,6 +163,7 @@ __bashcrawl_sync_state() {
     fi
 }
 
+__bashcrawl_refresh_lang_paths
 __bashcrawl_refresh_host
 PROMPT_COMMAND='__bashcrawl_sync_state'
 PS1='\[\e[1;32m\]\u@${__BASHCRAWL_HOST}\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
@@ -118,14 +175,17 @@ if [ -f "$HOME/.bashcrawl_resume.env" ]; then
     TARGET_PWD="${SAVED_PWD:-}"
     if [ -n "$TARGET_PWD" ] && [ ! -d "$TARGET_PWD" ]; then
         case "$TARGET_PWD" in
-            */"terminales y mazmorras"/entrada)
+            */"terminales y mazmorras"/entrada|*/"terminals and dungeons"/entrance|*/"terminaux et donjons"/entree|*/bashcrawl/entrada)
                 TARGET_PWD="$__BASHCRAWL_ENTRADA"
                 ;;
             */"terminales y mazmorras"/entrada/*)
                 TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminales y mazmorras/entrada/}"
                 ;;
-            */bashcrawl/entrada)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA"
+            */"terminals and dungeons"/entrance/*)
+                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminals and dungeons/entrance/}"
+                ;;
+            */"terminaux et donjons"/entree/*)
+                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminaux et donjons/entree/}"
                 ;;
             */bashcrawl/entrada/*)
                 TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/bashcrawl/entrada/}"

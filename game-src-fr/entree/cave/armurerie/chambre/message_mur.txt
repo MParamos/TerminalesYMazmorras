@@ -1,0 +1,4 @@
+Inscription de la Chambre des Esprits :
+"Celui qui maîtrise les chemins relatifs et les commandes POSIX
+sortira vivant des catacombes et vaincra le chaos rampant."
+(Copie ce fichier vers entree avec : cp message_mur.txt ../../..)

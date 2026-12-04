@@ -1,0 +1,104 @@
+#!/bin/bash
+ITEM=relic
+askPutBackOnAltar() { echo "Place the relic back on the altar? y/n  "; read RESP; [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; }
+askPutInInventory() { echo "Keep the relic for yourself? y/n  "; read RESP; [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; }
+askPutBackOnGround() { echo "Leave the relic on the ground? y/n  "; read RESP; [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; }
+putOnAltar() {
+    cat << EOF
+You place the relic upon the altar. A gentle breeze sweeps through the chapel.
+
+EOF
+    cat << 'BLESS_EOF' > .bless
+Chapel Altar Blessing (.bless):
+You returned the relic to the altar. This blessing protects you from
+the curse of the courtyard fountain (chapel/courtyard/fountain), preventing
+-2 HP damage when approaching the water.
+You do not need to delete or edit this file.
+BLESS_EOF
+}
+putInInventory() {
+    cat << EOF
+Remember to add the relic (relic) to your inventory!
+
+Run this exact command:
+
+export I=relic,\$I
+
+Check your inventory with:
+
+echo \$I
+
+EOF
+    cat << 'CURSE_EOF' > .curse
+Chapel Altar Curse (.curse):
+You kept the relic or left it on the floor. While this file exists,
+approaching the courtyard fountain (chapel/courtyard/fountain) will
+deal -2 HP damage (after which the curse fades).
+You can remove it by returning the relic at ./altar.
+CURSE_EOF
+}
+leaveOnGround() {
+    cat << EOF
+You leave the relic where it lies. A heavy sorrow fills the room.
+
+EOF
+    cat << 'CURSE_EOF' > .curse
+Chapel Altar Curse (.curse):
+You kept the relic or left it on the floor. While this file exists,
+approaching the courtyard fountain (chapel/courtyard/fountain) will
+deal -2 HP damage (after which the curse fades).
+You can remove it by returning the relic at ./altar.
+CURSE_EOF
+}
+remindRemoveInventory() {
+    cat << EOF
+Do not forget to remove the relic from your inventory:
+
+export I=\$(sed "s/$ITEM//; s/,,/,/; s/^,//; s/,$//" <<< "\$I")
+EOF
+}
+
+echo "In the corner stands a decaying altar to a forgotten deity."
+if grep --quiet "$ITEM" <<< "$I" ; then
+    if askPutBackOnAltar ; then
+        putOnAltar
+        remindRemoveInventory
+        rm -f .curse
+    elif askPutBackOnGround ; then
+        leaveOnGround
+        remindRemoveInventory
+    else
+        echo -e "You keep the relic in your inventory\n"
+    fi
+elif [ -f .bless ]; then
+    if askPutInInventory ; then
+        putInInventory
+        rm -f .bless
+    elif askPutBackOnGround ; then
+        leaveOnGround
+        rm -f .bless
+    else
+        echo -e "You leave the relic on the altar\n"
+    fi
+elif [ -f .curse ]; then
+    if askPutBackOnAltar ; then
+        putOnAltar
+        rm -f .curse
+    elif askPutInInventory ; then
+        putInInventory
+    else
+        leaveOnGround
+    fi
+else
+    cat << EOF
+A small religious relic rests on the floor.
+
+EOF
+    if askPutBackOnAltar ; then
+        putOnAltar
+    elif askPutInInventory ; then
+        putInInventory
+    else
+        leaveOnGround
+    fi
+fi

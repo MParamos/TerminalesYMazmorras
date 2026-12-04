@@ -1,0 +1,23 @@
+====================================================================
+  SALLE SECRÈTE DU GARDIEN (MODE FACILE)
+====================================================================
+
+Bravo ! Tu as trouvé la salle cachée. Voici les trois derniers
+défis pour valider les 10 jalons :
+
+1) LIRE UN INDICE (`cat`) ET CRÉER UN FICHIER TEXTE :
+   Lis le fichier `indice.txt` avec :
+       cat indice.txt
+   Tu y trouveras un mot secret. Crée un fichier nommé
+   `mot_de_passe.txt` contenant ce mot :
+       echo MOT > mot_de_passe.txt
+   ou avec l'éditeur `nano mot_de_passe.txt` (enregistrer : Ctrl+O, Entrée ; quitter : Ctrl+X).
+
+2) LAISSER TA SIGNATURE DANS UN FICHIER TEXTE (`signature.txt`) :
+   Crée un fichier nommé `signature.txt` en écrivant ton nom dedans
+   (par exemple : `echo "Je suis Alain Proviste" > signature.txt`, ou
+   avec `cat > signature.txt` + Entrée + Ctrl+D, ou `nano signature.txt`).
+
+3) PARLER AU GARDIEN FINAL (`./gardien`) :
+   Quand tu es prêt à conclure l'aventure, exécute :
+       ./gardien

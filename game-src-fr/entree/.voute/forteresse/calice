@@ -1,0 +1,22 @@
+#!/bin/bash
+if [[ -e orbe1 && -e orbe2 && -e orbe3 ]]; then
+    cat << EOF
+Tu as matérialisé le calice ! Ajoute 'calice' à ton inventaire :
+
+export I=calice,\$I
+
+EOF
+    exit 0
+else
+    echo "Ta main traverse le calice illusoire."
+    printf "Besoin d'un indice ? o/n  "
+    read RESP
+    if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        cat << EOF
+Utilise cp pour dupliquer orbe1 en orbe2 et orbe3 :
+cp orbe1 orbe2
+cp orbe1 orbe3
+Puis relance ./calice.
+EOF
+    fi
+fi

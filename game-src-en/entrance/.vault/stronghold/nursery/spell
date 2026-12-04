@@ -1,0 +1,18 @@
+#!/bin/bash
+if [[ -e potion ]]; then
+    cat << EOF
+You conjured a healing potion from afar! You drink it and feel renewed.
+Add 5 HP to your score:
+
+let "HP=HP+5"
+
+EOF
+else
+    cat << EOF
+A druid's spell page reveals how to summon a healing potion:
+Find a potion starting from entrance using find:
+find ../../.. -name "potion"
+Then copy it into this folder (cp ../../../cellar/armoury/potion .)
+and run ./spell again.
+EOF
+fi

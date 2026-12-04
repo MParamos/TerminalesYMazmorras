@@ -1,0 +1,7 @@
+  +-----------------------------+
+  |   PORTRAIT OF TUX PENGUIN   |
+  |        (Masterpiece)        |
+  +-----------------------------+
+
+Remember: this painting must be COPIED to `entrance/` with `cp painting.txt ..`
+so the original stays hanging in the gallery.

@@ -1,0 +1,18 @@
+# Descends, audacieux voyageur, dans les donjons de POSIX
+# que touche l'ombre de Scartaris,
+# et tu apprendras les incantations magiques
+# du Gnou.
+#
+# J'ai fait ceci dans le salon de la chapelle où rôde le monstre
+# (entree/chapelle/cour/voliere/salon) :
+#
+# ln -s ../../../../.faille portal
+#
+# Ce portail mène à la faille, un dossier caché dans `entree`.
+# Répète le sort toi-même depuis le salon puis traverse avec :
+#
+# cd portal
+#
+# (Pour voir les dossiers cachés sans traverser, utilise `ls -a` dans `entree`.)
+#
+# [signé] Arnnisen le Gris

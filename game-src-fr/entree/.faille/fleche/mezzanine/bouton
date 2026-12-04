@@ -1,0 +1,10 @@
+#!/bin/bash
+echo "Tu vois un bouton rouge brillant avec une flèche vers le HAUT."
+printf "Appuyer sur le bouton ? o/n  "
+read RESP
+if [ "$RESP" = "o" -o "$RESP" = "O" -o "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    echo "Les portes coulissent, révélant une petite cabine (porte)."
+    echo "UP" > .ascenseur/.direction
+    ln -sf .ascenseur porte &> /dev/null &&         sleep 10 &&         echo "Les portes se referment." &&         unlink porte &
+    echo
+fi

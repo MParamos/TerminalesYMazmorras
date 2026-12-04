@@ -1,0 +1,20 @@
+====================================================================
+  CARNET D'INGÉNIEUR — ASSEMBLAGE DU ROBOT DU SATELLITE
+====================================================================
+
+Le robot a été découpé en 4 morceaux en base64 : alpha, beta, gamma, delta.
+L'ordre d'assemblage est :  delta  ->  beta  ->  alpha  ->  gamma
+
+Suis ces 4 étapes exactes ici dans `.satellite` :
+
+1) Assemble les 4 morceaux dans l'ordre et décode le base64 dans `robot` :
+       cat delta beta alpha gamma | base64 -d > robot
+
+2) Vérifie l'intégrité avec `sha256sums` :
+       sha256sum -c sha256sums
+
+3) Rends `robot` exécutable :
+       chmod +x robot
+
+4) Lance le robot (avoir `epee` dans `$I` aide au combat) :
+       ./robot

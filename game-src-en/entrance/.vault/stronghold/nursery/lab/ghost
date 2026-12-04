@@ -1,0 +1,88 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > corpse
+You see the corpse of a fallen adventurer on the dungeon floor.
+You find the following items on the corpse:
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "the laboratory ghost"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entrance" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+roll() {
+    printf "Enter a number:  "
+    read NUM
+    ALPHA=$RANDOM
+    OMEGA=$RANDOM
+    let "NUM=$ALPHA % $OMEGA"
+    MONSTER=$RANDOM
+    MONSTER=$(echo $MONSTER | cut -b 1-2)
+    NUM=$(echo $NUM | cut -b 1-2)
+    echo "The ghost rolled " $MONSTER
+    echo "You rolled " $NUM
+    if [ -e ../../../.bless ]; then
+        let "NUM=NUM+2"
+        echo "+2 bonus from a mysterious winter patron!"
+    fi
+}
+resolve() {
+    if [[ $MONSTER -eq $NUM ]]; then
+        echo "You dodge but miss! Roll again..."
+        roll
+    fi
+    if [[ $MONSTER -lt $NUM ]]; then
+        echo "A direct hit! You banished the evil mage's ghost!"
+        cat << EOF > treasure
+#!/bin/bash
+echo "You found an emerald! export I=emerald,\\$I"
+EOF
+        chmod +x treasure
+        cat << EOF > platinum
+#!/bin/bash
+echo "You found platinum coins! export I=platinum,\\$I"
+EOF
+        chmod +x platinum
+    else
+        cat << EOF
+Your sword slices empty air. You take 5 damage. Subtract it from HP:
+
+let HP=HP-5
+
+EOF
+        ORIG_HP="${HP:-0}"
+        command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "the laboratory ghost"
+        let HP=HP-5
+        if [ "$HP" -le 0 ]; then
+            echo "The ghost drains your life force!"
+            gameover
+            exit 1
+        fi
+    fi
+}
+cat << EOF
+A freezing gust strikes you—a ghostly entity attacks!
+If you have a sword you can attack. Otherwise flee.
+
+EOF
+printf "Do you want to attack? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    roll
+    resolve
+else
+    echo "You retreat from the spectral presence."
+fi

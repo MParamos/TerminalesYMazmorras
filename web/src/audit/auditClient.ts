@@ -1,5 +1,6 @@
 import { parseBashHistoryCommands } from "../domain/reportFormatter";
 import type { AuditReport, GameDifficulty, ProgressSnapshot, RawAuditReport } from "../domain/types";
+import type { SupportedLang } from "../i18n/placeholderNames";
 
 export interface SerialChannel {
   sendBytes(bytes: Uint8Array): void;
@@ -51,11 +52,16 @@ function normalizeDifficulty(value: unknown): GameDifficulty {
   return value === "easy" ? "easy" : "hard";
 }
 
+function normalizeLang(value: unknown): SupportedLang {
+  return value === "en" || value === "fr" ? value : "es";
+}
+
 export function parseAuditPayload(rawJsonText: string): AuditReport {
   const raw = JSON.parse(rawJsonText) as RawAuditReport;
   const rawHistoryText = decodeBase64Utf8(raw.historyBase64 || "");
   return {
     difficulty: normalizeDifficulty(raw.difficulty),
+    lang: normalizeLang(raw.lang),
     currentRoom: typeof raw.currentRoom === "string" ? raw.currentRoom : "",
     visitedRooms: Array.isArray(raw.visitedRooms) ? raw.visitedRooms : [""],
     loot: raw.loot,
@@ -79,6 +85,7 @@ export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
   const raw = JSON.parse(rawJsonText) as RawAuditReport;
   return {
     difficulty: normalizeDifficulty(raw.difficulty),
+    lang: normalizeLang(raw.lang),
     currentRoom: typeof raw.currentRoom === "string" ? raw.currentRoom : "",
     visitedRooms: Array.isArray(raw.visitedRooms) ? raw.visitedRooms : [""],
     loot: raw.loot,
@@ -162,11 +169,14 @@ export class AuditClient {
     timeoutMs = 25000,
     hostname?: string,
     difficulty?: GameDifficulty,
+    lang?: SupportedLang,
   ): Promise<string> {
     return this.enqueue(async () => {
       const mode = respawn ? "respawn" : "norespawn";
       let suffix = "";
-      if (difficulty) {
+      if (lang) {
+        suffix = ` ${hostname || "-"} ${difficulty || "hard"} ${lang}`;
+      } else if (difficulty) {
         suffix = ` ${hostname || "-"} ${difficulty}`;
       } else if (hostname) {
         suffix = ` ${hostname}`;

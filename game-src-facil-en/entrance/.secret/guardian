@@ -1,0 +1,34 @@
+#!/bin/bash
+
+cat << 'EOF'
+The Terminal Guardian greets you with a bow.
+
+"You have crossed the dungeon using the essential Linux commands:
+navigation, reading, creating and removing folders and files,
+copying, moving, and running programs."
+
+EOF
+
+printf "Do you wish to receive the Guardian's final seal? (y/n) "
+read -r RESP
+
+if [ "$RESP" = "y" ] || [ "$RESP" = "Y" ] || [ "$RESP" = "s" ] || [ "$RESP" = "S" ]; then
+    cat << 'EOF' > victory.txt
+Guardian's Seal obtained — Easy Mode completed.
+EOF
+    cat << 'EOF'
+
+====================================================================
+  CONGRATULATIONS! YOU OBTAINED THE GUARDIAN'S SEAL (victory.txt)
+====================================================================
+Check that all 10 milestones are green in the side panel and click
+"Save game (.zip)" to download your final report.
+
+EOF
+else
+    cat << 'EOF'
+
+The Guardian will wait patiently. Run `./guardian` whenever you are ready.
+
+EOF
+fi

@@ -1,0 +1,25 @@
+#!/bin/bash
+ITEMS=("rags" "fish")
+if ! grep --quiet "${ITEMS[0]}" <<< "$I" ; then
+    cat << EOF
+A heap of old **rags** lies on the stones.
+
+EOF
+    printf "Do you want to pick up the rags? y/n  "
+    read RESP
+    if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        cat << EOF
+Lifting the rags, you uncover a salted **fish**!
+Add both items to your inventory:
+
+export I=$(IFS=, ; echo "${ITEMS[*]}"),\$I
+
+Check your inventory with:
+
+echo \$I
+
+EOF
+    fi
+else
+    echo "The rags have already been collected."
+fi

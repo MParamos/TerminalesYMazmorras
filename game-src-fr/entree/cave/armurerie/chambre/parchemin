@@ -1,0 +1,7 @@
+# Tu sembles avoir atteint le bout de ce couloir (`cd ..` pour reculer, `pwd` pour voir où tu es).
+#
+# Une inscription est gravée sur le mur dans `message_mur.txt`.
+# Comme elle est gravée dans la pierre, ne la déplace pas : COPIE-la
+# vers `entree` avec `cp` :
+#
+# cp message_mur.txt ../../..

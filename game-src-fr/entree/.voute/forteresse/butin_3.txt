@@ -1,0 +1,2 @@
+Butin #3 : Un coffret royal rempli de joyaux d'or.
+Déplace-le vers entree avec : mv butin_3.txt ../..

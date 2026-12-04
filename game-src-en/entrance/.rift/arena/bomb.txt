@@ -1,0 +1,4 @@
+TICK, TOCK, TICK, TOCK!
+A chaos bomb pulses in the centre of Nyarlathotep's arena!
+Destroy it with:
+rm bomb.txt

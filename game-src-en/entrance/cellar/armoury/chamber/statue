@@ -1,0 +1,94 @@
+#!/bin/bash
+gameover () {
+    cat << EOF > corpse
+You see the corpse of a fallen adventurer on the dungeon floor.
+You find the following items on the corpse:
+
+$I
+
+EOF
+    if command -v bashcrawl-hp >/dev/null 2>&1; then
+        bashcrawl-hp trigger-respawn "the chamber statue"
+        exit 1
+    fi
+    curr=$(basename "$PWD")
+    while [ "$curr" != "entrance" ]; do
+        pushd .. &> /dev/null
+        dirs -c
+        curr=$(basename "$PWD")
+    done
+    unset I
+    unset HP
+    $SHELL
+}
+
+if [ "$0" = "./pieces" ]; then
+    cat << EOF
+You sift through the rubble of a shattered statue. Nothing useful remains.
+
+EOF
+    exit 1
+fi
+
+command -v bashcrawl-hp >/dev/null 2>&1 && { bashcrawl-hp check || exit 1; }
+cat << EOF
+A rough stone statue looms in the corner of the chamber.
+
+EOF
+printf "Do you approach it? y/n  "
+read RESP
+if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+    cat << EOF
+The statue springs to life, thundering:
+WHO DARES ENTER THE CHAMBER OF SPIRITS?
+It swings a stone fist, dealing 5 points of damage!
+
+EOF
+    ORIG_HP="${HP:-0}"
+    let "HP=HP-5"
+    if [ "$HP" -le 0 ]; then
+        cat << EOF
+You have been struck down by the statue.
+
+EOF
+        gameover
+        exit 1
+    fi
+    command -v bashcrawl-hp >/dev/null 2>&1 && bashcrawl-hp damage 5 "$ORIG_HP" "the chamber statue"
+    sed -i 's/coins/diamonds/g' ./treasure
+    printf "Do you have a sword? y/n  "
+    read RESP
+    if [ "$RESP" = "y" -o "$RESP" = "Y" -o "$RESP" = "s" -o "$RESP" = "S" ]; then
+        if grep --quiet --only-matching 'sword' <<< "$I"; then
+            cat << EOF
+You strike the statue and shatter it into pieces!
+However, you took 5 damage. Subtract it from your HP variable:
+
+let "HP=HP-5"
+
+EOF
+            mv statue pieces
+        else
+            cat << EOF
+You do not have a sword! Run!
+Subtract 5 from your HP variable:
+
+let "HP=HP-5"
+
+EOF
+            rm -f treasure spell
+        fi
+    else
+        cat << EOF
+Run! Subtract 5 from your HP variable:
+
+let "HP=HP-5"
+
+EOF
+    fi
+else
+    cat << EOF
+You wisely keep your distance from the stone statue.
+
+EOF
+fi

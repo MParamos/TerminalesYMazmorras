@@ -1,0 +1,20 @@
+====================================================================
+  ENGINEER'S NOTEBOOK — SATELLITE ROBOT ASSEMBLY
+====================================================================
+
+The robot was split into 4 base64-encoded parts: alpha, beta, gamma, delta.
+The assembly order is:  delta  ->  beta  ->  alpha  ->  gamma
+
+Follow these 4 exact steps here inside `.satellite`:
+
+1) Join the 4 parts in order and decode from base64 into `robot`:
+       cat delta beta alpha gamma | base64 -d > robot
+
+2) Verify the checksum matches `sha256sums`:
+       sha256sum -c sha256sums
+
+3) Make `robot` executable:
+       chmod +x robot
+
+4) Run the robot (having `sword` in `$I` helps in combat):
+       ./robot

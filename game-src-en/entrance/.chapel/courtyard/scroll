@@ -1,0 +1,5 @@
+A grand fountain stands at the centre of this courtyard.
+Its waters gleam brightly under your magical sight.
+WATCH OUT! Beside the fountain lies another bomb (`bomb.txt`).
+Disarm and delete it before moving on:
+rm bomb.txt

@@ -974,14 +974,14 @@ a.footer-link:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 96px;
+  height: 108px;
   margin-top: 0.35rem;
 }
 
 .victory-halo {
   position: absolute;
-  width: 112px;
-  height: 112px;
+  width: 118px;
+  height: 118px;
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
@@ -1009,20 +1009,20 @@ a.footer-link:hover {
   }
 }
 
-.victory-trophy {
+.victory-knight {
   position: relative;
   z-index: 1;
-  filter: drop-shadow(0 6px 18px rgba(245, 158, 11, 0.55));
-  animation: victoryTrophyPulse 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 6px 18px rgba(245, 158, 11, 0.5));
+  animation: victoryKnightPulse 2.4s ease-in-out infinite;
 }
 
-@keyframes victoryTrophyPulse {
+@keyframes victoryKnightPulse {
   0%,
   100% {
     transform: translateY(0) scale(1);
   }
   50% {
-    transform: translateY(-4px) scale(1.05);
+    transform: translateY(-4px) scale(1.04);
   }
 }
 
@@ -1089,9 +1089,25 @@ a.footer-link:hover {
   .modal-card--victory,
   .victory-confetti,
   .victory-halo,
-  .victory-trophy {
+  .victory-knight {
     animation: none;
   }
+}
+
+.lang-mismatch-banner {
+  background: rgba(153, 27, 27, 0.94);
+  border-bottom: 2px solid #ef4444;
+  color: #fef2f2;
+  padding: 0.6rem 1.25rem;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(185, 28, 28, 0.45);
+}
+
+.lang-mismatch-banner strong {
+  color: #fecaca;
 }
 
 .loading-modal-overlay {

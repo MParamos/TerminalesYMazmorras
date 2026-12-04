@@ -1,0 +1,2 @@
+Butin #4 : Un fragment de météorite stellaire trouvé dans la flèche.
+Déplace-le vers entree avec : mv butin_4.txt ../..

@@ -1,0 +1,17 @@
+#!/bin/bash
+ITEM=crystal
+if ! grep --quiet "$ITEM" <<< "$I" ; then
+    cat << EOF
+A white ice **crystal**, forged by the Winter Queen, lies on the frosted floor.
+Add it to your inventory:
+
+export I=$ITEM,\$I
+
+Check your inventory with:
+
+echo \$I
+
+EOF
+else
+    echo "The crystal has already been collected."
+fi

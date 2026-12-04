@@ -1,0 +1,11 @@
+# You have entered the pit of Nyarlathotep, the crawling chaos.
+#
+# Leave your signature in this deep pit using `cat >`:
+#
+# cat > "First Last was here"
+#
+# To defeat Nyarlathotep, follow this order inside the pit:
+#
+# 1) rm drum                      (silence the war drums)
+# 2) cp light-mage dark-mage      (free the mage Arnnisen, your ally)
+# 3) ./nyarlathotep               (the final battle)

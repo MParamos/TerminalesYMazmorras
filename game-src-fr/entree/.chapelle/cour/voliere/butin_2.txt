@@ -1,0 +1,2 @@
+Butin #2 : Un coffre givré rempli de saphirs boréaux.
+Déplace-le vers entree avec : mv butin_2.txt ../../..

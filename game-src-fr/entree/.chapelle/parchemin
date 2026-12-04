@@ -1,0 +1,8 @@
+# Gravé en lettres rouges sur le mur :
+#
+#      F A I S   D E M I - T O U R
+#
+# Astuce : utilise les flèches HAUT et BAS pour parcourir ton historique.
+# Examine la salle avec `ls -F`, interagis avec `./autel` et explore `cour`.
+# Supprime chaque `bombe.txt` avec `rm`, et déplace chaque `butin_X.txt`
+# vers `entree` avec `mv`.

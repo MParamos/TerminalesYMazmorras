@@ -1,0 +1,7 @@
+# You enter an asymmetrical chamber with shards of glass scattered
+# across the floor.
+# On the wall is a painting of two goblets: one shines brightly,
+# the other glows in the dark.
+#
+# Remember to practice `cp`, `mv` (move `loot_X.txt` to `entrance`),
+# `rm` (disarm `bomb.txt`) and `cat >` in the deepest room.

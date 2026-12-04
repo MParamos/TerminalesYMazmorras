@@ -1,0 +1,4 @@
+Une grande fontaine se dresse au centre de cette cour.
+ATTENTION ! À côté de la fontaine se trouve une bombe (`bombe.txt`).
+Désamorce-la avant de continuer :
+rm bombe.txt

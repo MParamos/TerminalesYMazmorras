@@ -1,0 +1,9 @@
+#!/bin/bash
+if [ -e drum ]; then
+    cat << EOF
+War drums thunder in the distance, empowering Nyarlathotep.
+Silence the drum by deleting it:  rm drum
+EOF
+else
+    echo "The war drums have fallen silent. Now is your chance to strike!"
+fi
