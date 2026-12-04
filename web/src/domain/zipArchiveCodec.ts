@@ -21,6 +21,7 @@ const decoder = new TextDecoder("utf-8");
 
 const ENTRADA_TAR_PREFIXES = [
   "terminales y mazmorras/entrada",
+  "dragons and terminals/entrance",
   "terminals and dungeons/entrance",
   "terminaux et donjons/entree",
   "bashcrawl/entrada",
@@ -30,7 +31,7 @@ const ZIP_ENTRADA_PREFIX = "partida/entrada";
 function gameDirForLang(lang?: SupportedLang): { gameDir: string; entradaPrefix: string } {
   switch (lang) {
     case "en":
-      return { gameDir: "terminals and dungeons", entradaPrefix: "terminals and dungeons/entrance" };
+      return { gameDir: "dragons and terminals", entradaPrefix: "dragons and terminals/entrance" };
     case "fr":
       return { gameDir: "terminaux et donjons", entradaPrefix: "terminaux et donjons/entree" };
     default:

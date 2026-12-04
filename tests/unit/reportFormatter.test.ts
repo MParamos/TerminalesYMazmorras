@@ -11,8 +11,8 @@ describe("reportFormatter", () => {
   test("normaliza nombres con tildes y eñes y aplica prefijos traducidos seguros", () => {
     const student = { firstName: "Zacaría", lastName: "Flores Peña", group: "4º ESO" };
     expect(buildDeliveryBaseName(student)).toBe("Terminales_Y_Mazmorras_Zacaria_Flores_Pena");
-    expect(buildDeliveryBaseName(student, "Terminals_And_Dungeons")).toBe(
-      "Terminals_And_Dungeons_Zacaria_Flores_Pena",
+    expect(buildDeliveryBaseName(student, "Dragons_And_Terminals")).toBe(
+      "Dragons_And_Terminals_Zacaria_Flores_Pena",
     );
     expect(buildDeliveryBaseName(student, "Terminaux_Et_Donjons")).toBe(
       "Terminaux_Et_Donjons_Zacaria_Flores_Pena",
