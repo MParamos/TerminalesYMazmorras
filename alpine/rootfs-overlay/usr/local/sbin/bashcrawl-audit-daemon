@@ -254,15 +254,6 @@ has_sig_in_dir() {
     return 1
 }
 
-json_escape_str() {
-    local s="$1"
-    s="${s//\\/\\\\}"
-    s="${s//\"/\\\"}"
-    s="${s//$'\n'/}"
-    s="${s//$'\r'/}"
-    printf '%s' "$s"
-}
-
 build_progress_json() {
     local detail_mode="${1:-full}"
     local loot1_in="false" loot1_orig="false" loot2_in="false" loot2_orig="false" loot3_in="false" loot3_orig="false" loot4_in="false" loot4_orig="false"
@@ -288,25 +279,25 @@ build_progress_json() {
     elif [[ "$cur_pwd_raw" == "$ENTRADA/"* ]]; then
         cur_room_rel="${cur_pwd_raw#"$ENTRADA"/}"
     fi
-    local cur_room_esc
-    cur_room_esc=$(json_escape_str "$cur_room_rel")
+    local cur_room_b64
+    cur_room_b64=$(b64_str "$cur_room_rel")
 
-    local visited_json="["
+    local visited_b64_json="["
     local first_vis=1
     if [ -r "$VISITED_FILE" ]; then
         local vline=""
         while IFS= read -r vline || [ -n "$vline" ]; do
             [ -z "$vline" ] && continue
             [ "$vline" = "." ] && vline=""
-            [ "$first_vis" -eq 1 ] || visited_json+=","
-            visited_json+="\"$(json_escape_str "$vline")\""
+            [ "$first_vis" -eq 1 ] || visited_b64_json+=","
+            visited_b64_json+="\"$(b64_str "$vline")\""
             first_vis=0
         done < "$VISITED_FILE"
     fi
     if [ "$first_vis" -eq 1 ]; then
-        visited_json+='""'
+        visited_b64_json+='""'
     fi
-    visited_json+="]"
+    visited_b64_json+="]"
 
     if [ "$ACTIVE_DIFFICULTY" = "easy" ]; then
         local ez_trampa="trampa.txt" ez_refugio="refugio" ez_pasillo="pasillo" ez_sala_vacia="sala_vacia"
@@ -487,8 +478,8 @@ build_progress_json() {
         fi
     fi
 
-    printf -v PROGRESS_JSON '"difficulty":"%s","lang":"%s","currentRoom":"%s","visitedRooms":%s,"loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"portalCamara":%s,"portalGrieta":%s,"firmaBiblioteca":%s,"firmaLaboratorio":%s,"firmaFoso":%s,"haraposRecogidos":%s,"pinguinoAlimentado":%s,"vidrioBendecido":%s,"robotEnsamblado":%s,"robotDerrotado":%s,"robotMataAlumno":%s},"easyMilestones":{"trampaEliminada":%s,"refugioCreado":%s,"salaVaciaEliminada":%s,"cofreAbierto":%s,"cuadroCopiado":%s,"llaveMovida":%s,"secretoVisible":%s,"claveCreada":%s,"firmaCreada":%s,"guardianCompletado":%s}' \
-        "$ACTIVE_DIFFICULTY" "$ACTIVE_LANG" "$cur_room_esc" "$visited_json" \
+    printf -v PROGRESS_JSON '"difficulty":"%s","lang":"%s","currentRoomBase64":"%s","visitedRoomsBase64":%s,"loot":{"loot_1":{"inEntrada":%s,"inOrigin":%s},"loot_2":{"inEntrada":%s,"inOrigin":%s},"loot_3":{"inEntrada":%s,"inOrigin":%s},"loot_4":{"inEntrada":%s,"inOrigin":%s}},"mural":{"inEntrada":%s,"inOrigin":%s},"bombsRemainingBase64":%s,"signatures":%s,"milestones":{"capillaVisible":%s,"bovedaVisible":%s,"notaVisible":%s,"estatuaDestruida":%s,"monstruoDerrotado":%s,"orbe2Creado":%s,"orbe3Creado":%s,"pocionCopiada":%s,"tamborEliminado":%s,"magoOscuro":%s,"fosoFin":%s,"armaduraCreada":%s,"portalCamara":%s,"portalGrieta":%s,"firmaBiblioteca":%s,"firmaLaboratorio":%s,"firmaFoso":%s,"haraposRecogidos":%s,"pinguinoAlimentado":%s,"vidrioBendecido":%s,"robotEnsamblado":%s,"robotDerrotado":%s,"robotMataAlumno":%s},"easyMilestones":{"trampaEliminada":%s,"refugioCreado":%s,"salaVaciaEliminada":%s,"cofreAbierto":%s,"cuadroCopiado":%s,"llaveMovida":%s,"secretoVisible":%s,"claveCreada":%s,"firmaCreada":%s,"guardianCompletado":%s}' \
+        "$ACTIVE_DIFFICULTY" "$ACTIVE_LANG" "$cur_room_b64" "$visited_b64_json" \
         "$loot1_in" "$loot1_orig" "$loot2_in" "$loot2_orig" "$loot3_in" "$loot3_orig" "$loot4_in" "$loot4_orig" \
         "$mural_in" "$mural_orig" \
         "$bombs_json" "$sigs_json" \

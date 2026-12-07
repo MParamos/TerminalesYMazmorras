@@ -107,6 +107,32 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
       expect(historyText.split("\n").filter((l) => l && !l.startsWith("#"))).toEqual(["pwd"]);
       expect(audit.checkpointTarGzBase64.length).toBeGreaterThan(1000);
 
+      // Crear un directorio con tabulador y carácter de control para verificar que STATUS no rompe JSON
+      const ctrlCmd = "mkdir $'dir\\t\\x1bctrl' && cd $'dir\\t\\x1bctrl' && echo CTRL_DIR_OK\n";
+      const ctrlBytes = new TextEncoder().encode(ctrlCmd);
+      for (let i = 0; i < ctrlBytes.byteLength; i += 8) {
+        emulator.serial_send_bytes(0, ctrlBytes.subarray(i, i + 8));
+        await new Promise((r) => setTimeout(r, 8));
+      }
+      await waitUntil(
+        () => /CTRL_DIR_OK[\s\S]*\$ $/.test(tty0Text),
+        "mkdir/cd con caracteres de control y prompt",
+        8000,
+      );
+
+      tty1Text = "";
+      emulator.serial_send_bytes(1, new TextEncoder().encode("STATUS\n"));
+      await waitUntil(() => /<<<BASHCRAWL_STATUS_END>>>\n/.test(tty1Text), "STATUS con caracteres de control", 10000);
+      const stStart = tty1Text.indexOf("<<<BASHCRAWL_STATUS_START>>>\n");
+      const stEnd = tty1Text.indexOf("<<<BASHCRAWL_STATUS_END>>>");
+      const statusObj = JSON.parse(
+        tty1Text.slice(stStart + "<<<BASHCRAWL_STATUS_START>>>\n".length, stEnd).trim(),
+      );
+      expect(Buffer.from(statusObj.currentRoomBase64, "base64").toString("utf8")).toBe("dir\t\x1bctrl");
+      expect(
+        statusObj.visitedRoomsBase64.map((b: string) => Buffer.from(b, "base64").toString("utf8")),
+      ).toContain("dir\t\x1bctrl");
+
       // Comprobar que incluso si llega un usuario existente en Alpine (/etc/passwd o /etc/group),
       // el demonio resuelve la colisión con sufijo en lugar de devolver SET_USER_ERR user_exists
       tty1Text = "";

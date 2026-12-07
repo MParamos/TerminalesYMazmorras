@@ -56,38 +56,24 @@ function normalizeLang(value: unknown): SupportedLang {
   return value === "en" || value === "fr" ? value : "es";
 }
 
-export function parseAuditPayload(rawJsonText: string): AuditReport {
-  const raw = JSON.parse(rawJsonText) as RawAuditReport;
-  const rawHistoryText = decodeBase64Utf8(raw.historyBase64 || "");
-  return {
-    difficulty: normalizeDifficulty(raw.difficulty),
-    lang: normalizeLang(raw.lang),
-    currentRoom: typeof raw.currentRoom === "string" ? raw.currentRoom : "",
-    visitedRooms: Array.isArray(raw.visitedRooms) ? raw.visitedRooms : [""],
-    loot: raw.loot,
-    mural: raw.mural,
-    bombsRemaining: (raw.bombsRemainingBase64 || []).map(decodeBase64Utf8),
-    signatures: (raw.signatures || []).map((s) => ({
-      path: decodeBase64Utf8(s.pathBase64),
-      content: decodeBase64Utf8(s.contentBase64),
-    })),
-    milestones: raw.milestones,
-    easyMilestones: raw.easyMilestones,
-    treeText: decodeBase64Utf8(raw.treeBase64 || ""),
-    rawHistoryText,
-    historyCommands: parseBashHistoryCommands(rawHistoryText),
-    sessionEnvText: decodeBase64Utf8(raw.sessionEnvBase64 || ""),
-    checkpointTarGzBytes: decodeBase64ToBytes(raw.checkpointTarGzBase64 || ""),
-  };
-}
+function parseProgressSnapshot(raw: RawAuditReport): ProgressSnapshot {
+  const currentRoom =
+    typeof raw.currentRoomBase64 === "string"
+      ? decodeBase64Utf8(raw.currentRoomBase64)
+      : typeof raw.currentRoom === "string"
+        ? raw.currentRoom
+        : "";
+  const visitedRooms = Array.isArray(raw.visitedRoomsBase64)
+    ? raw.visitedRoomsBase64.map(decodeBase64Utf8)
+    : Array.isArray(raw.visitedRooms)
+      ? raw.visitedRooms
+      : [""];
 
-export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
-  const raw = JSON.parse(rawJsonText) as RawAuditReport;
   return {
     difficulty: normalizeDifficulty(raw.difficulty),
     lang: normalizeLang(raw.lang),
-    currentRoom: typeof raw.currentRoom === "string" ? raw.currentRoom : "",
-    visitedRooms: Array.isArray(raw.visitedRooms) ? raw.visitedRooms : [""],
+    currentRoom,
+    visitedRooms,
     loot: raw.loot,
     mural: raw.mural,
     bombsRemaining: (raw.bombsRemainingBase64 || []).map(decodeBase64Utf8),
@@ -98,6 +84,24 @@ export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
     milestones: raw.milestones,
     easyMilestones: raw.easyMilestones,
   };
+}
+
+export function parseAuditPayload(rawJsonText: string): AuditReport {
+  const raw = JSON.parse(rawJsonText) as RawAuditReport;
+  const rawHistoryText = decodeBase64Utf8(raw.historyBase64 || "");
+  return {
+    ...parseProgressSnapshot(raw),
+    treeText: decodeBase64Utf8(raw.treeBase64 || ""),
+    rawHistoryText,
+    historyCommands: parseBashHistoryCommands(rawHistoryText),
+    sessionEnvText: decodeBase64Utf8(raw.sessionEnvBase64 || ""),
+    checkpointTarGzBytes: decodeBase64ToBytes(raw.checkpointTarGzBase64 || ""),
+  };
+}
+
+export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
+  const raw = JSON.parse(rawJsonText) as RawAuditReport;
+  return parseProgressSnapshot(raw);
 }
 
 /**

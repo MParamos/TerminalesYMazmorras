@@ -70,6 +70,8 @@ export interface RawAuditSignature {
 export interface RawAuditReport {
   readonly difficulty?: GameDifficulty;
   readonly lang?: SupportedLang;
+  readonly currentRoomBase64?: string;
+  readonly visitedRoomsBase64?: readonly string[];
   readonly currentRoom?: string;
   readonly visitedRooms?: readonly string[];
   readonly loot: {

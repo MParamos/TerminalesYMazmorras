@@ -99,10 +99,16 @@ describe("AuditClient (protocolo ttyS1)", () => {
     client.dispose();
   });
 
-  test("consulta STATUS con getProgress() y decodifica hitos ligeros (incluido robotMataAlumno)", async () => {
+  test("consulta STATUS con getProgress() y decodifica hitos ligeros y rutas Base64 con caracteres de control", async () => {
+    const weirdDir = 'sala\t\x1b"con\\control';
     const channel = createMockSerialChannel((line, emit) => {
       if (line === "STATUS") {
         const payload = {
+          currentRoomBase64: encodeBytesToBase64(enc.encode(weirdDir)),
+          visitedRoomsBase64: [
+            encodeBytesToBase64(enc.encode("")),
+            encodeBytesToBase64(enc.encode(weirdDir)),
+          ],
           loot: {
             loot_1: { inEntrada: true, inOrigin: false },
             loot_2: { inEntrada: false, inOrigin: true },
@@ -150,6 +156,8 @@ describe("AuditClient (protocolo ttyS1)", () => {
     const client = new AuditClient(channel);
     const progress = await client.getProgress(2000);
 
+    expect(progress.currentRoom).toBe(weirdDir);
+    expect(progress.visitedRooms).toEqual(["", weirdDir]);
     expect(progress.loot.loot_1).toEqual({ inEntrada: true, inOrigin: false });
     expect(progress.bombsRemaining).toEqual([]);
     expect(progress.signatures[0]?.path).toBe("sotano/Zoila Guerra estuvo aquí");
