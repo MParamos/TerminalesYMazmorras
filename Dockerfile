@@ -44,6 +44,7 @@ RUN mkdir -p /usr/local/share/bashcrawl/es/easy/entrada/pasillo/sala_vacia \
 COPY alpine/rootfs-overlay/ /
 
 RUN chmod 0755 /init /usr/local/bin/bashcrawl-login /usr/local/bin/bashcrawl-hp /usr/local/sbin/bashcrawl-audit-daemon \
+    && chmod 0644 /usr/local/lib/bashcrawl/*.sh \
     && touch /home/aventurero/.bash_history \
     && printf "SAVED_PWD='/home/aventurero/terminales y mazmorras/entrada'\nI=\nHP=\n" > /home/aventurero/.bashcrawl_session.env \
     && chown -R 1000:1000 /home/aventurero
