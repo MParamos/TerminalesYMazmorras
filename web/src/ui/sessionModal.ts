@@ -1,5 +1,5 @@
 import type { GameDifficulty, ParsedSaveZip, StudentProfile } from "../domain/types";
-import { parseSaveZip, SaveZipError } from "../domain/zipArchiveCodec";
+import { MAX_SAVE_ZIP_BYTES, parseSaveZip, SaveZipError } from "../domain/zipArchiveCodec";
 import { renderFlagSelectorHtml, type I18nStore } from "../i18n/i18nStore";
 import { pickRandomPlaceholderName, type PlaceholderIdentity, type SupportedLang } from "../i18n/placeholderNames";
 
@@ -267,6 +267,10 @@ export function mountSessionModal(
 
     const file = zipInput.files?.[0];
     if (!file) return;
+    if (file.size > MAX_SAVE_ZIP_BYTES) {
+      setError(i18n.t("zip_err_too_large", { maxMb: Math.round(MAX_SAVE_ZIP_BYTES / (1024 * 1024)) }));
+      return;
+    }
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());

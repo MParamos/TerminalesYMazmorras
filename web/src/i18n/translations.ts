@@ -216,6 +216,8 @@ const es = {
   zip_err_missing_entry: "Falta el archivo {path} dentro del .zip de la partida.",
   zip_err_sha_mismatch:
     "La verificación de integridad SHA-256 ha fallado: el archivo .zip fue modificado o está corrupto.",
+  zip_err_too_large:
+    "El archivo .zip supera el tamaño máximo seguro permitido ({maxMb} MiB).",
   milestone_easy_trampa: "Eliminar la trampa de la entrada",
   milestone_easy_refugio: "Crear tu carpeta refugio en la entrada",
   milestone_easy_sala_vacia: "Eliminar la sala vacía del pasillo",
@@ -445,6 +447,8 @@ const en: TranslationDictionary = {
   zip_err_missing_entry: "Missing file {path} inside the saved .zip archive.",
   zip_err_sha_mismatch:
     "SHA-256 integrity check failed: the .zip file was modified or is corrupted.",
+  zip_err_too_large:
+    "The .zip file exceeds the maximum safe size allowed ({maxMb} MiB).",
   milestone_easy_trampa: "Remove the trap in the entrance",
   milestone_easy_refugio: "Create your shelter folder in the entrance",
   milestone_easy_sala_vacia: "Remove the empty room in the corridor",
@@ -671,6 +675,8 @@ const fr: TranslationDictionary = {
   zip_err_missing_entry: "Fichier {path} manquant dans l'archive .zip de la partie.",
   zip_err_sha_mismatch:
     "La vérification d'intégrité SHA-256 a échoué : le fichier .zip a été modifié ou est corrompu.",
+  zip_err_too_large:
+    "Le fichier .zip dépasse la taille maximale autorisée ({maxMb} Mio).",
   milestone_easy_trampa: "Supprimer le piège à l'entrée",
   milestone_easy_refugio: "Créer ton dossier refuge à l'entrée",
   milestone_easy_sala_vacia: "Supprimer la salle vide du couloir",

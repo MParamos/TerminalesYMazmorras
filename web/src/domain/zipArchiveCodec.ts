@@ -1,4 +1,12 @@
-import { gunzipSync, gzipSync, unzipSync, zipSync, type Zippable } from "fflate";
+import {
+  gunzipSync,
+  gzipSync,
+  Unzip,
+  UnzipInflate,
+  UnzipPassThrough,
+  zipSync,
+  type Zippable,
+} from "fflate";
 import type { SupportedLang } from "../i18n/placeholderNames";
 import { buildPosixTar, parsePosixTar, type TarEntry } from "./posixTar";
 import {
@@ -19,6 +27,11 @@ import type {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8");
 
+export const MAX_SAVE_ZIP_BYTES = 16 * 1024 * 1024;
+export const MAX_ZIP_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
+export const MAX_ZIP_ENTRY_BYTES = 32 * 1024 * 1024;
+export const MAX_ZIP_ENTRIES = 1000;
+
 export type SaveZipErrorCode =
   | "zip_err_invalid_zip"
   | "zip_err_missing_state"
@@ -26,7 +39,8 @@ export type SaveZipErrorCode =
   | "zip_err_incompatible_format"
   | "zip_err_invalid_manifest_path"
   | "zip_err_missing_entry"
-  | "zip_err_sha_mismatch";
+  | "zip_err_sha_mismatch"
+  | "zip_err_too_large";
 
 export class SaveZipError extends Error {
   constructor(
@@ -65,7 +79,7 @@ function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function sha256Hex(chunks: readonly Uint8Array[]): Promise<string> {
+function concatChunks(chunks: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   const totalLen = chunks.reduce((acc, c) => acc + c.byteLength, 0);
   const merged = new Uint8Array(totalLen);
   let offset = 0;
@@ -73,6 +87,11 @@ async function sha256Hex(chunks: readonly Uint8Array[]): Promise<string> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  return merged;
+}
+
+async function sha256Hex(chunks: readonly Uint8Array[]): Promise<string> {
+  const merged = concatChunks(chunks);
   const digest = await crypto.subtle.digest("SHA-256", merged);
   return toHex(new Uint8Array(digest));
 }
@@ -328,13 +347,130 @@ function hasSymlinkAncestor(relPath: string, symlinkPaths: ReadonlySet<string>):
   return false;
 }
 
-export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip> {
-  let extracted: Record<string, Uint8Array>;
-  try {
-    extracted = unzipSync(zipBytes);
-  } catch {
+function hasPkZipSignature(zipBytes: Uint8Array): boolean {
+  return (
+    zipBytes.byteLength >= 22 &&
+    zipBytes[0] === 0x50 &&
+    zipBytes[1] === 0x4b &&
+    ((zipBytes[2] === 0x03 && zipBytes[3] === 0x04) ||
+      (zipBytes[2] === 0x05 && zipBytes[3] === 0x06) ||
+      (zipBytes[2] === 0x07 && zipBytes[3] === 0x08))
+  );
+}
+
+/**
+ * Descomprime en streaming únicamente las entradas `partida/*` imponiendo topes estrictos
+ * de tamaño comprimido, nº de entradas y bytes reales descomprimidos (anti-Zip Bomb).
+ */
+export function safeUnzipSaveEntries(zipBytes: Uint8Array): Record<string, Uint8Array> {
+  if (zipBytes.byteLength > MAX_SAVE_ZIP_BYTES) {
+    throw new SaveZipError(
+      "zip_err_too_large",
+      `El archivo .zip supera el tamaño máximo seguro permitido (${Math.round(MAX_SAVE_ZIP_BYTES / (1024 * 1024))} MiB).`,
+      { maxMb: Math.round(MAX_SAVE_ZIP_BYTES / (1024 * 1024)) },
+    );
+  }
+  if (!hasPkZipSignature(zipBytes)) {
     throw new SaveZipError("zip_err_invalid_zip", "El archivo seleccionado no es un archivo .zip válido.");
   }
+
+  const extracted: Record<string, Uint8Array> = {};
+  let entryCount = 0;
+  let totalUncompressedBytes = 0;
+  let abortedError: SaveZipError | null = null;
+
+  const unzipper = new Unzip();
+  unzipper.register(UnzipPassThrough);
+  unzipper.register(UnzipInflate);
+
+  unzipper.onfile = (file) => {
+    if (abortedError) return;
+    entryCount++;
+    if (entryCount > MAX_ZIP_ENTRIES) {
+      abortedError = new SaveZipError(
+        "zip_err_too_large",
+        `El archivo .zip supera el tamaño máximo seguro permitido (${Math.round(MAX_ZIP_UNCOMPRESSED_BYTES / (1024 * 1024))} MiB).`,
+        { maxMb: Math.round(MAX_ZIP_UNCOMPRESSED_BYTES / (1024 * 1024)) },
+      );
+      return;
+    }
+
+    if (!file.name.startsWith("partida/") || file.name.endsWith("/")) {
+      return;
+    }
+
+    if (file.originalSize !== undefined && file.originalSize > MAX_ZIP_ENTRY_BYTES) {
+      abortedError = new SaveZipError(
+        "zip_err_too_large",
+        `El archivo .zip supera el tamaño máximo seguro permitido (${Math.round(MAX_ZIP_ENTRY_BYTES / (1024 * 1024))} MiB).`,
+        { maxMb: Math.round(MAX_ZIP_ENTRY_BYTES / (1024 * 1024)) },
+      );
+      return;
+    }
+
+    if (file.compression !== 0 && file.compression !== 8) {
+      abortedError = new SaveZipError(
+        "zip_err_invalid_zip",
+        "El archivo seleccionado no es un archivo .zip válido.",
+      );
+      return;
+    }
+
+    const chunks: Uint8Array[] = [];
+    let entryBytes = 0;
+    file.ondata = (err, chunk, final) => {
+      if (abortedError) return;
+      if (err) {
+        abortedError = new SaveZipError(
+          "zip_err_invalid_zip",
+          "El archivo seleccionado no es un archivo .zip válido.",
+        );
+        return;
+      }
+      if (chunk && chunk.byteLength > 0) {
+        entryBytes += chunk.byteLength;
+        totalUncompressedBytes += chunk.byteLength;
+        if (entryBytes > MAX_ZIP_ENTRY_BYTES || totalUncompressedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+          file.terminate();
+          const maxMb = Math.round(MAX_ZIP_UNCOMPRESSED_BYTES / (1024 * 1024));
+          abortedError = new SaveZipError(
+            "zip_err_too_large",
+            `El archivo .zip supera el tamaño máximo seguro permitido (${maxMb} MiB).`,
+            { maxMb },
+          );
+          return;
+        }
+        chunks.push(chunk);
+      }
+      if (final) {
+        extracted[file.name] = concatChunks(chunks);
+      }
+    };
+    file.start();
+  };
+
+  const STREAM_STEP = 65_536;
+  try {
+    for (let offset = 0; offset < zipBytes.byteLength; offset += STREAM_STEP) {
+      if (abortedError) break;
+      const end = Math.min(offset + STREAM_STEP, zipBytes.byteLength);
+      unzipper.push(zipBytes.subarray(offset, end), end === zipBytes.byteLength);
+    }
+  } catch {
+    if (!abortedError) {
+      throw new SaveZipError("zip_err_invalid_zip", "El archivo seleccionado no es un archivo .zip válido.");
+    }
+  }
+
+  if (abortedError) {
+    throw abortedError;
+  }
+
+  return extracted;
+}
+
+export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip> {
+  const extracted = safeUnzipSaveEntries(zipBytes);
 
   const stateBytes = extracted["partida/estado.json"];
   if (!stateBytes) {

@@ -449,4 +449,44 @@ describe("zipArchiveCodec", () => {
     });
     await expect(parseSaveZip(zipSymlinkParent)).rejects.toMatchObject({ code: "zip_err_invalid_manifest_path" });
   });
+
+  test("protege contra Zip Bomb: rechaza archivos excesivos en tamaño comprimido, descomprimido o nº de entradas", async () => {
+    const {
+      MAX_SAVE_ZIP_BYTES,
+      MAX_ZIP_ENTRIES,
+      MAX_ZIP_ENTRY_BYTES,
+      safeUnzipSaveEntries,
+    } = await import("../../web/src/domain/zipArchiveCodec");
+
+    // 1. Archivo comprimido > MAX_SAVE_ZIP_BYTES (16 MiB)
+    const hugeFakeZip = new Uint8Array(MAX_SAVE_ZIP_BYTES + 1);
+    hugeFakeZip.set([0x50, 0x4b, 0x03, 0x04], 0);
+    await expect(parseSaveZip(hugeFakeZip)).rejects.toMatchObject({ code: "zip_err_too_large" });
+
+    // 2. Entrada individual comprimida (33 MiB de ceros -> <200 KB en ZIP, > MAX_ZIP_ENTRY_BYTES=32 MiB)
+    const entryBomb = zipSync({ "partida/bomba.bin": new Uint8Array(MAX_ZIP_ENTRY_BYTES + 1024) }, { level: 6 });
+    expect(entryBomb.byteLength).toBeLessThan(200_000);
+    await expect(parseSaveZip(entryBomb)).rejects.toMatchObject({ code: "zip_err_too_large" });
+
+    // 3. Varias entradas válidas individualmente (25 MiB x 3 = 75 MiB > MAX_ZIP_UNCOMPRESSED_BYTES=64 MiB)
+    const chunk25 = new Uint8Array(25 * 1024 * 1024);
+    const totalBomb = zipSync(
+      {
+        "partida/a.bin": chunk25,
+        "partida/b.bin": chunk25,
+        "partida/c.bin": chunk25,
+      },
+      { level: 6 },
+    );
+    expect(totalBomb.byteLength).toBeLessThan(400_000);
+    expect(() => safeUnzipSaveEntries(totalBomb)).toThrow(/tamaño máximo/);
+
+    // 4. Exceso de entradas (> MAX_ZIP_ENTRIES = 1000)
+    const manyEntries: Record<string, Uint8Array> = {};
+    for (let i = 0; i <= MAX_ZIP_ENTRIES; i++) {
+      manyEntries[`partida/f_${i}`] = new Uint8Array(0);
+    }
+    const floodZip = zipSync(manyEntries);
+    await expect(parseSaveZip(floodZip)).rejects.toMatchObject({ code: "zip_err_too_large" });
+  }, 15_000);
 });
