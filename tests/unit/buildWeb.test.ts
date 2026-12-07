@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { computeShortHash, rewriteIndexHtml, versionedFilename } from "../../scripts/build-web";
 import { APP_CONFIG } from "../../web/src/config";
@@ -47,5 +47,18 @@ describe("build-web (cache-busting de assets)", () => {
     expect(APP_CONFIG.assets.headerLogo).toContain("logo-terminales-mazmorras");
     expect(APP_CONFIG.assets.v86Wasm).toEndWith("v86.wasm");
     expect(APP_CONFIG.assets.initialStateGz).toEndWith(".bin.gz");
+  });
+
+  test("build de Alpine tiene única fuente de verdad (Dockerfile guest-export sin Dockerfile.guest)", () => {
+    const rootDockerfile = join(PROJECT_ROOT, "Dockerfile");
+    const buildGuestSh = join(PROJECT_ROOT, "alpine/build-guest.sh");
+    if (!existsSync(rootDockerfile) || !existsSync(buildGuestSh)) {
+      return;
+    }
+    expect(existsSync(join(PROJECT_ROOT, "alpine/Dockerfile.guest"))).toBe(false);
+    expect(readFileSync(rootDockerfile, "utf8")).toContain("AS guest-export");
+    const scriptText = readFileSync(buildGuestSh, "utf8");
+    expect(scriptText).toContain("--target guest-export");
+    expect(scriptText).toContain("Dockerfile");
   });
 });

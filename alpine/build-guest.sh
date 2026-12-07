@@ -14,7 +14,8 @@ bash -n "$PROJECT_ROOT/alpine/rootfs-overlay/home/aventurero/.bashrc"
 echo "[2/2] Construyendo kernel e initramfs Alpine i386..."
 DOCKER_BUILDKIT=1 docker build \
     --platform=linux/386 \
-    -f "$PROJECT_ROOT/alpine/Dockerfile.guest" \
+    -f "$PROJECT_ROOT/Dockerfile" \
+    --target guest-export \
     --output "type=local,dest=$OUT_DIR" \
     "$PROJECT_ROOT"
 

@@ -73,6 +73,10 @@ RUN cd / && find . -xdev \
       ! -path './.dockerenv' \
       | cpio -o -H newc | gzip -9 > /out/initramfs.img
 
+# Exportación directa de artefactos del invitado para `alpine/build-guest.sh` (--target guest-export)
+FROM scratch AS guest-export
+COPY --from=guest-builder /out/ /
+
 # --- Stage 2: Snapshot v86 + Frontend TypeScript + Tests con Bun (cero npm) ---
 FROM oven/bun:1-alpine AS web-builder
 
