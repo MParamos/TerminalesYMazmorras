@@ -80,7 +80,7 @@ describe("i18n (translations y placeholderNames)", () => {
     expect(t("fr", "vm_hostname")).toBe("simulateur");
     expect(t("es", "zip_filename_prefix")).toBe("Terminales_Y_Mazmorras");
     expect(t("en", "zip_filename_prefix")).toBe("Dungeons_And_Terminals");
-    expect(t("fr", "zip_filename_prefix")).toBe("Terminaux_Et_Donjons");
+    expect(t("fr", "zip_filename_prefix")).toBe("Donjons_Et_Terminaux");
     expect(t("es", "footer_cookies_notice")).toContain("Umami");
     expect(t("en", "footer_cookies_notice")).toContain("Umami");
     expect(t("fr", "footer_cookies_notice")).toContain("Umami");

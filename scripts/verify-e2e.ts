@@ -583,17 +583,17 @@ async function main(): Promise<void> {
       page2.click("#saveZipBtn"),
     ]);
     assert(
-      download2.suggestedFilename() === "Terminaux_Et_Donjons_Aitor_Tilla.zip",
+      download2.suggestedFilename() === "Donjons_Et_Terminaux_Aitor_Tilla.zip",
       `Nombre de descarga traducido FR inesperado: ${download2.suggestedFilename()}`,
     );
-    const zip2Path = join(tempDownloadDir, "Terminaux_Et_Donjons_Aitor_Tilla.zip");
+    const zip2Path = join(tempDownloadDir, "Donjons_Et_Terminaux_Aitor_Tilla.zip");
     await download2.saveAs(zip2Path);
     const zip2Entries = unzipSync(new Uint8Array(readFileSync(zip2Path)));
     assert(
-      zip2Entries["Terminaux_Et_Donjons_Aitor_Tilla.txt"],
-      "Falta Terminaux_Et_Donjons_Aitor_Tilla.txt en el ZIP traducido",
+      zip2Entries["Donjons_Et_Terminaux_Aitor_Tilla.txt"],
+      "Falta Donjons_Et_Terminaux_Aitor_Tilla.txt en el ZIP traducido",
     );
-    const txt2 = new TextDecoder("utf-8").decode(zip2Entries["Terminaux_Et_Donjons_Aitor_Tilla.txt"]!);
+    const txt2 = new TextDecoder("utf-8").decode(zip2Entries["Donjons_Et_Terminaux_Aitor_Tilla.txt"]!);
     const sesionEnv1 = new TextDecoder("utf-8").decode(zip1Entries["partida/sesion.env"] ?? new Uint8Array());
     const sesionEnv2 = new TextDecoder("utf-8").decode(zip2Entries["partida/sesion.env"] ?? new Uint8Array());
 

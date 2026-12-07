@@ -24,7 +24,7 @@ __bashcrawl_refresh_lang_paths() {
             ;;
         fr)
             __BASHCRAWL_LANG="fr"
-            __BASHCRAWL_ENTRADA="$HOME/terminaux et donjons/entree"
+            __BASHCRAWL_ENTRADA="$HOME/donjons et terminaux/entree"
             ;;
         *)
             __BASHCRAWL_LANG="es"
@@ -175,7 +175,7 @@ if [ -f "$HOME/.bashcrawl_resume.env" ]; then
     TARGET_PWD="${SAVED_PWD:-}"
     if [ -n "$TARGET_PWD" ] && [ ! -d "$TARGET_PWD" ]; then
         case "$TARGET_PWD" in
-            */"terminales y mazmorras"/entrada|*/"dungeons and terminals"/entrance|*/"terminals and dungeons"/entrance|*/"terminaux et donjons"/entree|*/bashcrawl/entrada)
+            */"terminales y mazmorras"/entrada|*/"dungeons and terminals"/entrance|*/"terminals and dungeons"/entrance|*/"donjons et terminaux"/entree|*/"terminaux et donjons"/entree|*/bashcrawl/entrada)
                 TARGET_PWD="$__BASHCRAWL_ENTRADA"
                 ;;
             */"terminales y mazmorras"/entrada/*)
@@ -186,6 +186,9 @@ if [ -f "$HOME/.bashcrawl_resume.env" ]; then
                 ;;
             */"terminals and dungeons"/entrance/*)
                 TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminals and dungeons/entrance/}"
+                ;;
+            */"donjons et terminaux"/entree/*)
+                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/donjons et terminaux/entree/}"
                 ;;
             */"terminaux et donjons"/entree/*)
                 TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminaux et donjons/entree/}"

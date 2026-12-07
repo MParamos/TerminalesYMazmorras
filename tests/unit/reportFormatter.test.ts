@@ -14,8 +14,8 @@ describe("reportFormatter", () => {
     expect(buildDeliveryBaseName(student, "Dungeons_And_Terminals")).toBe(
       "Dungeons_And_Terminals_Zacaria_Flores_Pena",
     );
-    expect(buildDeliveryBaseName(student, "Terminaux_Et_Donjons")).toBe(
-      "Terminaux_Et_Donjons_Zacaria_Flores_Pena",
+    expect(buildDeliveryBaseName(student, "Donjons_Et_Terminaux")).toBe(
+      "Donjons_Et_Terminaux_Zacaria_Flores_Pena",
     );
     expect(buildDeliveryBaseName(student, "   ")).toBe("Terminales_Y_Mazmorras_Zacaria_Flores_Pena");
   });

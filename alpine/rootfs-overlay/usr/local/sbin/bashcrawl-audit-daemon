@@ -18,7 +18,7 @@ apply_lang_names() {
             ENTRADA_NAME="entrance"
             ;;
         fr)
-            GAME_DIR_NAME="terminaux et donjons"
+            GAME_DIR_NAME="donjons et terminaux"
             ENTRADA_NAME="entree"
             ;;
         *)
@@ -95,7 +95,7 @@ handle_set_host() {
 install_template_for_active_mode() {
     local tpl="$TEMPLATE_ROOT/$ACTIVE_LANG/$ACTIVE_DIFFICULTY/$ENTRADA_NAME"
     if [ -d "$tpl" ]; then
-        /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dungeons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/terminaux et donjons"
+        /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dungeons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/donjons et terminaux" "$HOME_DIR/terminaux et donjons"
         /bin/mkdir -p "$GAME_DIR"
         /bin/cp -a "$tpl" "$ENTRADA"
         /bin/chown -R 1000:1000 "$GAME_DIR"
@@ -563,6 +563,10 @@ handle_restore_commit() {
         ACTIVE_LANG="en"
         update_user_paths
         unpacked_entrada="$RESTORE_DIR/unpack/terminals and dungeons/entrance"
+    elif [ -d "$RESTORE_DIR/unpack/donjons et terminaux/entree" ]; then
+        ACTIVE_LANG="fr"
+        update_user_paths
+        unpacked_entrada="$RESTORE_DIR/unpack/donjons et terminaux/entree"
     elif [ -d "$RESTORE_DIR/unpack/terminaux et donjons/entree" ]; then
         ACTIVE_LANG="fr"
         update_user_paths
@@ -580,7 +584,7 @@ handle_restore_commit() {
         return
     fi
 
-    /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dungeons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/terminaux et donjons"
+    /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dungeons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/donjons et terminaux" "$HOME_DIR/terminaux et donjons"
     /bin/mkdir -p "$GAME_DIR"
     /bin/mv "$unpacked_entrada" "$ENTRADA"
 

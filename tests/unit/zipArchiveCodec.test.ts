@@ -150,16 +150,16 @@ describe("zipArchiveCodec", () => {
 
     const builtFr = await buildSaveZip({
       student: { firstName: "Alain", lastName: "Proviste", group: "2de B" },
-      filePrefix: "Terminaux_Et_Donjons",
+      filePrefix: "Donjons_Et_Terminaux",
       audit,
       sessionStartedAtIso: "2026-11-24T08:00:00.000Z",
       savedAtIso: "2026-11-24T08:30:00.000Z",
       priorTranscript: "",
       currentRawTranscript: "",
     });
-    expect(builtFr.filename).toBe("Terminaux_Et_Donjons_Alain_Proviste.zip");
-    expect(builtFr.reportFilename).toBe("Terminaux_Et_Donjons_Alain_Proviste.txt");
-    expect(unzipSync(builtFr.zipBytes)["Terminaux_Et_Donjons_Alain_Proviste.txt"]).toBeDefined();
+    expect(builtFr.filename).toBe("Donjons_Et_Terminaux_Alain_Proviste.zip");
+    expect(builtFr.reportFilename).toBe("Donjons_Et_Terminaux_Alain_Proviste.txt");
+    expect(unzipSync(builtFr.zipBytes)["Donjons_Et_Terminaux_Alain_Proviste.txt"]).toBeDefined();
   });
 
   test("mantiene compatibilidad al importar checkpoints TAR con prefijo legado bashcrawl/entrada", async () => {
