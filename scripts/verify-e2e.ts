@@ -380,9 +380,23 @@ async function main(): Promise<void> {
 
     // Escribir comandos con ñ, tildes y comprobar usuario personalizado + nano en xterm.js
     await page1.locator(".xterm-helper-textarea").focus();
-    await page1.keyboard.type('echo "DIA1:$(whoami)|$(command -v nano)" && cd sotano && ./tesoro && rm bomba.txt && export I=espada HP=18\n', {
-      delay: 12,
-    });
+    await page1.keyboard.type(
+      'echo "DIA1:$(whoami)|$(command -v nano)" && cd sotano/armeria\n',
+      {
+        delay: 12,
+      },
+    );
+    await page1.waitForFunction(
+      () => (document.querySelector(".xterm-rows")?.textContent ?? "").includes("/entrada/sotano/armeria$"),
+      undefined,
+      { timeout: 15000 },
+    );
+    await page1.keyboard.type(
+      'cd .. && ./tesoro && rm bomba.txt && export I=espada HP=18\n',
+      {
+        delay: 12,
+      },
+    );
     await page1.waitForFunction(
       () => (document.querySelector(".xterm-rows")?.textContent ?? "").includes("/entrada/sotano$"),
       undefined,
@@ -402,10 +416,13 @@ async function main(): Promise<void> {
     const capillaMark = (await page1.locator('#progressPanel .progress-item[data-milestone="capilla"] .progress-mark').textContent())?.trim();
     assert(capillaMark === "✔", `Se esperaba tic verde ✔ en capilla, encontrado: ${JSON.stringify(capillaMark)}`);
 
-    // Verificar modal del Mapa acordeón: sotano marcado como actual, acordeón plegable/desplegable y .grieta oculta
+    // Verificar modal del Mapa acordeón: sotano marcado como actual, armeria visitada, acordeón plegable/desplegable y .grieta oculta
     await page1.click("#mapBtn");
     await page1.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
-    await page1.waitForSelector('#mapModal .map-item[data-room-id="sotano"] .map-node.map-node--current', {
+    await page1.waitForSelector('#mapModal .map-item[data-room-id="sotano"] > details > summary.map-node--current', {
+      timeout: 5000,
+    });
+    await page1.waitForSelector('#mapModal .map-item[data-room-id="sotano/armeria"] > details > summary.map-node--visited', {
       timeout: 5000,
     });
     await page1.click("#mapCollapseAllBtn");
@@ -445,6 +462,9 @@ async function main(): Promise<void> {
       "Falta Terminales_Y_Mazmorras_Aitor_Tilla.txt en el ZIP",
     );
     assert(zip1Entries["partida/estado.json"], "Falta partida/estado.json en el ZIP");
+    assert(zip1Entries["partida/visitadas"], "Falta partida/visitadas en el ZIP");
+    const visited1Text = new TextDecoder("utf-8").decode(zip1Entries["partida/visitadas"]!);
+    assert(visited1Text.includes("sotano/armeria"), `Falta sotano/armeria en partida/visitadas: ${JSON.stringify(visited1Text)}`);
     assert(
       zip1Entries["partida/entrada/sotano/Aitor Tilla estuvo aquí"],
       "Falta la firma UTF-8 dentro de partida/entrada/sotano/",
@@ -557,6 +577,18 @@ async function main(): Promise<void> {
         `Fallo reanudando en page2 tras ${Date.now() - tResumeStart}ms. badge="${badge}" modalErr="${modalErr}" consoleErrors=${JSON.stringify(consoleErrors)} original=${err}`,
       );
     }
+
+    // Verificar que el mapa tras reanudar conserva el historial completo de salas visitadas (p. ej. sotano/armeria)
+    await page2.click("#mapBtn");
+    await page2.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
+    await page2.waitForSelector('#mapModal .map-item[data-room-id="sotano"] > details > summary.map-node--current', {
+      timeout: 5000,
+    });
+    await page2.waitForSelector('#mapModal .map-item[data-room-id="sotano/armeria"] > details > summary.map-node--visited', {
+      timeout: 5000,
+    });
+    await page2.click("#mapModal [data-close-map]");
+    await page2.waitForSelector("#mapModal", { state: "hidden", timeout: 3000 });
 
     const expectedResumeLine =
       "CONTINUADO_DIA_2:aitor_tilla_4esob|/home/aitor_tilla_4esob/terminales y mazmorras/entrada/sotano|espada|18";

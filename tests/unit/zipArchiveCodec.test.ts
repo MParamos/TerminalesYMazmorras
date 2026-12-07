@@ -237,4 +237,93 @@ describe("zipArchiveCodec", () => {
     const tamperedZip = zipSync(entries);
     await expect(parseSaveZip(tamperedZip)).rejects.toThrow(/integridad SHA-256/);
   });
+
+  test("preserva .bashcrawl_visited dentro de partida/visitadas, restaura en tar y valida su SHA-256", async () => {
+    const baseTarEntries = parsePosixTar(gunzipSync(createSampleAudit().checkpointTarGzBytes));
+    baseTarEntries.push({
+      name: ".bashcrawl_visited",
+      type: "file",
+      mode: 0o644,
+      content: enc.encode(".\nsotano\nsotano/armeria\n.grieta\n"),
+    });
+    const audit = {
+      ...createSampleAudit(),
+      checkpointTarGzBytes: gzipSync(buildPosixTar(baseTarEntries)),
+    };
+
+    const built = await buildSaveZip({
+      student: { firstName: "Elena", lastName: "Nito", group: "4º ESO A" },
+      audit,
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-24T09:40:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "cd sotano/armeria\n",
+    });
+
+    const entries = unzipSync(built.zipBytes);
+    expect(dec.decode(entries["partida/visitadas"]!)).toBe(".\nsotano\nsotano/armeria\n.grieta\n");
+
+    const parsed = await parseSaveZip(built.zipBytes);
+    const restoredTarEntries = parsePosixTar(gunzipSync(parsed.restoredTarGzBytes));
+    const restoredVisited = restoredTarEntries.find((e) => e.name === ".bashcrawl_visited");
+    expect(restoredVisited).toBeDefined();
+    expect(dec.decode(restoredVisited!.content)).toBe(".\nsotano\nsotano/armeria\n.grieta\n");
+
+    // Manipular partida/visitadas debe invalidar el SHA-256
+    entries["partida/visitadas"] = enc.encode(".\nsotano\n.grieta/aguja/entresuelo/ascensor/satelite\n");
+    await expect(parseSaveZip(zipSync(entries))).rejects.toThrow(/integridad SHA-256/);
+  });
+
+  test("mantiene retrocompatibilidad al abrir un .zip antiguo sin partida/visitadas", async () => {
+    const audit = createSampleAudit();
+    const built = await buildSaveZip({
+      student: { firstName: "Esteban", lastName: "Dido", group: "4º ESO B" },
+      audit,
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-24T09:40:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "",
+    });
+
+    // Simulamos un .zip generado antes de introducir partida/visitadas: recalcular el hash legado sin visitedBytes
+    const entries = unzipSync(built.zipBytes);
+    const oldState = JSON.parse(dec.decode(entries["partida/estado.json"]!));
+    delete entries["partida/visitadas"];
+
+    const legacyMeta = JSON.stringify({
+      v: 1,
+      student: oldState.student,
+      sessionStartedAtIso: oldState.sessionStartedAtIso,
+      savedAtIso: oldState.savedAtIso,
+      priorTranscript: oldState.priorTranscript,
+      posixManifest: oldState.posixManifest,
+      posixUsername: oldState.posixUsername,
+      difficulty: oldState.difficulty,
+    });
+    const legacyChunks = [
+      enc.encode(legacyMeta),
+      enc.encode("\n--HIST--\n"),
+      entries["partida/bash_history"]!,
+      enc.encode("\n--ENV--\n"),
+      entries["partida/sesion.env"]!,
+      enc.encode("\n--FILE:sotano/Lola Mento estuvo aquí--\n"),
+      entries["partida/entrada/sotano/Lola Mento estuvo aquí"]!,
+      enc.encode("\n--FILE:sotano/tesoro--\n"),
+      entries["partida/entrada/sotano/tesoro"]!,
+    ];
+    const totalLen = legacyChunks.reduce((acc, c) => acc + c.byteLength, 0);
+    const merged = new Uint8Array(totalLen);
+    let offset = 0;
+    for (const c of legacyChunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    const digest = await crypto.subtle.digest("SHA-256", merged);
+    oldState.integritySha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    entries["partida/estado.json"] = enc.encode(JSON.stringify(oldState));
+
+    const parsed = await parseSaveZip(zipSync(entries));
+    const restoredTarEntries = parsePosixTar(gunzipSync(parsed.restoredTarGzBytes));
+    expect(restoredTarEntries.some((e) => e.name === ".bashcrawl_visited")).toBe(false);
+  });
 });

@@ -28,6 +28,7 @@ const ENTRADA_TAR_PREFIXES = [
   "bashcrawl/entrada",
 ] as const;
 const ZIP_ENTRADA_PREFIX = "partida/entrada";
+const ZIP_VISITED_PATH = "partida/visitadas";
 
 function gameDirForLang(lang?: SupportedLang): { gameDir: string; entradaPrefix: string } {
   switch (lang) {
@@ -67,6 +68,7 @@ async function computeSaveIntegrityHash(params: {
   posixManifest: readonly PosixManifestEntry[];
   historyBytes: Uint8Array;
   sessionEnvBytes: Uint8Array;
+  visitedBytes?: Uint8Array;
   fileContentsByRelPath: ReadonlyMap<string, Uint8Array>;
 }): Promise<string> {
   const metadata: Record<string, unknown> = {
@@ -94,6 +96,10 @@ async function computeSaveIntegrityHash(params: {
     encoder.encode("\n--ENV--\n"),
     params.sessionEnvBytes,
   ];
+  if (params.visitedBytes !== undefined) {
+    parts.push(encoder.encode("\n--VISITED--\n"));
+    parts.push(params.visitedBytes);
+  }
 
   const sortedPaths = [...params.fileContentsByRelPath.keys()].sort();
   for (const relPath of sortedPaths) {
@@ -172,6 +178,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
 
   let historyBytes: Uint8Array = encoder.encode(params.audit.rawHistoryText);
   let sessionEnvBytes: Uint8Array = encoder.encode(params.audit.sessionEnvText);
+  let visitedBytes: Uint8Array | undefined;
 
   for (const entry of tarEntries) {
     if (entry.name === ".bash_history" && entry.type === "file") {
@@ -180,6 +187,10 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
     }
     if (entry.name === ".bashcrawl_session.env" && entry.type === "file") {
       sessionEnvBytes = entry.content;
+      continue;
+    }
+    if (entry.name === ".bashcrawl_visited" && entry.type === "file") {
+      visitedBytes = entry.content;
       continue;
     }
 
@@ -209,6 +220,11 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
     }
   }
 
+  if (visitedBytes === undefined) {
+    const rooms = params.audit.visitedRooms?.length ? params.audit.visitedRooms : [""];
+    visitedBytes = encoder.encode(`${rooms.map((r) => r || ".").join("\n")}\n`);
+  }
+
   posixManifest.sort((a, b) => a.path.localeCompare(b.path));
 
   const integritySha256 = await computeSaveIntegrityHash({
@@ -222,6 +238,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
     posixManifest,
     historyBytes,
     sessionEnvBytes,
+    visitedBytes,
     fileContentsByRelPath,
   });
 
@@ -242,6 +259,7 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
   zipEntries[reportFilename] = encoder.encode(reportText);
   zipEntries["partida/bash_history"] = historyBytes;
   zipEntries["partida/sesion.env"] = sessionEnvBytes;
+  zipEntries[ZIP_VISITED_PATH] = visitedBytes;
   zipEntries["partida/estado.json"] = encoder.encode(`${JSON.stringify(stateJson, null, 2)}\n`);
 
   const zipBytes = zipSync(zipEntries, { level: 6 });
@@ -285,6 +303,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
 
   const historyBytes = extracted["partida/bash_history"] ?? new Uint8Array(0);
   const sessionEnvBytes = extracted["partida/sesion.env"] ?? new Uint8Array(0);
+  const visitedBytes = extracted[ZIP_VISITED_PATH];
   const { gameDir, entradaPrefix } = gameDirForLang(parsedState.lang);
 
   const fileContentsByRelPath = new Map<string, Uint8Array>();
@@ -342,6 +361,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
     posixManifest: parsedState.posixManifest,
     historyBytes,
     sessionEnvBytes,
+    ...(visitedBytes !== undefined ? { visitedBytes } : {}),
     fileContentsByRelPath,
   });
 
@@ -363,6 +383,14 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
     mode: 0o644,
     content: sessionEnvBytes,
   });
+  if (visitedBytes !== undefined) {
+    tarEntries.push({
+      name: ".bashcrawl_visited",
+      type: "file",
+      mode: 0o644,
+      content: visitedBytes,
+    });
+  }
 
   const tarBytes = buildPosixTar(tarEntries);
   const restoredTarGzBytes = gzipSync(tarBytes, { level: 6 });
