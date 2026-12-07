@@ -19,8 +19,14 @@ export interface ProgressPanelController {
 export function mountProgressPanel(container: HTMLElement, i18n: I18nStore): ProgressPanelController {
   let currentDifficulty: GameDifficulty = "easy";
   let items: readonly ChecklistItem[] | null = null;
+  let lastRenderKey = "";
 
   function render(): void {
+    const stateSig = items ? items.map((item) => (item.done ? "1" : "0")).join("") : "init";
+    const renderKey = `${i18n.getLang()}|${currentDifficulty}|${stateSig}`;
+    if (renderKey === lastRenderKey) return;
+    lastRenderKey = renderKey;
+
     const list = items ?? buildEmptyChecklist(currentDifficulty);
     const doneCount = list.filter((item) => item.done).length;
     const pct = Math.round((doneCount / list.length) * 100);

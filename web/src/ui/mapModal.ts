@@ -74,6 +74,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   `;
 
   root.appendChild(overlay);
+  const bodyEl = overlay.querySelector<HTMLElement>(".modal-body");
   const treeContainer = overlay.querySelector<HTMLDivElement>("#mapTreeContainer")!;
   const expandAllBtn = overlay.querySelector<HTMLButtonElement>("#mapExpandAllBtn")!;
   const collapseAllBtn = overlay.querySelector<HTMLButtonElement>("#mapCollapseAllBtn")!;
@@ -82,7 +83,26 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   let currentLang: SupportedLang = i18n.getLang();
   let currentRoom = "";
   let visitedRooms: readonly string[] = [""];
+  let lastRenderKey = "";
   const collapsedIds = new Set<string>();
+
+  treeContainer.addEventListener(
+    "toggle",
+    (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target || target.tagName !== "DETAILS" || !target.classList.contains("map-accordion")) {
+        return;
+      }
+      const det = target as HTMLDetailsElement;
+      const id = det.dataset.accordionId ?? "";
+      if (det.open) {
+        collapsedIds.delete(id);
+      } else {
+        collapsedIds.add(id);
+      }
+    },
+    true,
+  );
 
   const renderNodeHeaderInner = (node: VisibleMapNode, hasChildren: boolean): string => {
     const chevron = hasChildren
@@ -143,18 +163,16 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   };
 
   const renderTree = () => {
+    const renderKey = `${i18n.getLang()}|${currentLang}|${currentDifficulty}|${currentRoom}|${visitedRooms.join("\0")}`;
+    if (renderKey === lastRenderKey) return;
+    lastRenderKey = renderKey;
+
+    const prevScrollTop = bodyEl && !overlay.classList.contains("is-hidden") ? bodyEl.scrollTop : 0;
     const tree = buildVisibleMapTree(currentDifficulty, currentRoom, visitedRooms, currentLang);
     treeContainer.innerHTML = `<ul class="map-branch map-branch--root">${renderNode(tree)}</ul>`;
-    treeContainer.querySelectorAll<HTMLDetailsElement>("details.map-accordion").forEach((det) => {
-      det.addEventListener("toggle", () => {
-        const id = det.dataset.accordionId ?? "";
-        if (det.open) {
-          collapsedIds.delete(id);
-        } else {
-          collapsedIds.add(id);
-        }
-      });
-    });
+    if (bodyEl && prevScrollTop > 0) {
+      bodyEl.scrollTop = prevScrollTop;
+    }
   };
 
   expandAllBtn.addEventListener("click", () => {
@@ -182,7 +200,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   const open = () => {
     renderTree();
     overlay.classList.remove("is-hidden");
-    overlay.querySelector<HTMLElement>(".modal-body")?.scrollTo({ top: 0 });
+    bodyEl?.scrollTo?.({ top: 0 });
   };
 
   overlay.querySelectorAll("[data-close-map]").forEach((btn) => {
@@ -221,6 +239,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
       currentRoom = "";
       visitedRooms = [""];
       collapsedIds.clear();
+      lastRenderKey = "";
       renderTree();
     },
   };

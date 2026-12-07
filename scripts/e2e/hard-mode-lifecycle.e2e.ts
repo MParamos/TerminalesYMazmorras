@@ -70,12 +70,25 @@ export const hardModeLifecycleSpec: E2eSpec = {
         )?.trim();
         assert(capillaMark === "✔", `Se esperaba tic verde ✔ en capilla, encontrado: ${JSON.stringify(capillaMark)}`);
 
+        // Guardar referencia del nodo DOM de capilla para comprobar que #mapBtn (STATUS sin cambios) no lo destruye
+        await page.evaluate(() => {
+          (window as unknown as Record<string, unknown>).__capillaNodeBefore = document.querySelector(
+            '#progressPanel .progress-item[data-milestone="capilla"]',
+          );
+        });
+
         // Verificar modal del Mapa acordeón
         await page.click("#mapBtn");
         await page.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
         await page.waitForSelector('#mapModal .map-item[data-room-id="sotano"] > details > summary.map-node--current', {
           timeout: 5000,
         });
+        const sameProgressNode = await page.evaluate(
+          () =>
+            document.querySelector('#progressPanel .progress-item[data-milestone="capilla"]') ===
+            (window as unknown as Record<string, unknown>).__capillaNodeBefore,
+        );
+        assert(sameProgressNode, "#progressPanel reconstruyó el DOM pese a no haber cambios en STATUS");
         await page.waitForSelector(
           '#mapModal .map-item[data-room-id="sotano/armeria"] > details > summary.map-node--visited',
           { timeout: 5000 },
@@ -90,6 +103,21 @@ export const hardModeLifecycleSpec: E2eSpec = {
           (await page.locator('#mapModal details.map-accordion[data-accordion-id="sotano"][open]').count()) === 1,
           "Expandir todo debería desplegar el acordeón de sotano",
         );
+        // Comprobar delegación de evento toggle en fase de captura
+        await page.click('#mapModal details.map-accordion[data-accordion-id="sotano"] > summary');
+        assert(
+          (await page.locator('#mapModal details.map-accordion[data-accordion-id="sotano"][open]').count()) === 0,
+          "El clic en summary de sotano debería plegar la rama",
+        );
+        await page.click("#mapModal [data-close-map]");
+        await page.waitForSelector("#mapModal", { state: "hidden", timeout: 3000 });
+        await page.click("#mapBtn");
+        await page.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
+        assert(
+          (await page.locator('#mapModal details.map-accordion[data-accordion-id="sotano"][open]').count()) === 0,
+          "La rama plegada debe mantenerse plegada tras reabrir el mapa",
+        );
+        await page.click("#mapExpandAllBtn");
         assert(
           (await page.locator('#mapModal .map-item[data-room-id="grieta"]').count()) === 0,
           "El mapa NO debería mostrar .grieta mientras el usuario no haya entrado en ella",
