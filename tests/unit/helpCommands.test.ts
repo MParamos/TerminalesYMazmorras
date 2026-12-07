@@ -7,15 +7,22 @@ const ROOT = resolve(import.meta.dir, "../..");
 const helpSource = readFileSync(join(ROOT, "web/src/ui/helpModal.ts"), "utf8");
 
 describe("Ayuda rápida: cubre los comandos que exige el juego", () => {
-  const REQUIRED = ["cp ", "mv ", "rm ", "rmdir", "mkdir", "ln -s", "export I=", "echo $HP", "find . -name", "alias ls", "base64 -d", "sha256sum -c", "chmod +x", "cat &gt;", "cat a b c &gt; todo"];
+  const REQUIRED_BY_LANG = {
+    es: ["cp ", "mv ", "rm ", "rmdir", "mkdir", "ln -s", "export I=", "echo $HP", "find . -name", "alias ls", "base64 -d", "sha256sum -c", "chmod +x", "cat &gt;", "cat a b c &gt; todo"],
+    en: ["cp ", "mv ", "rm ", "rmdir", "mkdir", "ln -s", "export I=", "echo $HP", "find . -name", "alias ls", "base64 -d", "sha256sum -c", "chmod +x", "cat &gt;", "cat a b c &gt; all"],
+    fr: ["cp ", "mv ", "rm ", "rmdir", "mkdir", "ln -s", "export I=", "echo $HP", "find . -name", "alias ls", "base64 -d", "sha256sum -c", "chmod +x", "cat &gt;", "cat a b c &gt; tout"],
+  } as const;
 
-  test.each(REQUIRED)("el modal documenta `%s`", (cmd) => {
-    expect(helpSource).toContain(cmd);
-  });
+  for (const lang of ["es", "en", "fr"] as const) {
+    const combinedCorpus = `${helpSource}\n${Object.values(TRANSLATIONS[lang]).join("\n")}`;
+    test.each([...REQUIRED_BY_LANG[lang]])(`el modal documenta \`%s\` en ${lang}`, (cmd) => {
+      expect(combinedCorpus).toContain(cmd);
+    });
+  }
 
   test("cada entrada nueva del modal tiene traducción en es, en y fr", () => {
-    const keys = [...helpSource.matchAll(/data-i18n-html="(help_[a-z0-9_]+_desc_html)"/g)].map((m) => m[1]!);
-    expect(keys.length).toBeGreaterThanOrEqual(13);
+    const keys = [...helpSource.matchAll(/data-i18n-html="(help_[a-z0-9_]+(?:_desc|_dt)_html)"/g)].map((m) => m[1]!);
+    expect(keys.length).toBeGreaterThanOrEqual(25);
     for (const lang of ["es", "en", "fr"] as const) {
       const dict = TRANSLATIONS[lang] as Record<string, string>;
       for (const key of keys) expect(dict[key]?.trim().length ?? 0, `${lang}.${key}`).toBeGreaterThan(0);

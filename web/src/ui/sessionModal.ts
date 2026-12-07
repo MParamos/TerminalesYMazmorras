@@ -1,7 +1,7 @@
 import type { GameDifficulty, ParsedSaveZip, StudentProfile } from "../domain/types";
-import { parseSaveZip } from "../domain/zipArchiveCodec";
+import { parseSaveZip, SaveZipError } from "../domain/zipArchiveCodec";
 import { renderFlagSelectorHtml, type I18nStore } from "../i18n/i18nStore";
-import { pickRandomPlaceholderName, type PlaceholderIdentity } from "../i18n/placeholderNames";
+import { pickRandomPlaceholderName, type PlaceholderIdentity, type SupportedLang } from "../i18n/placeholderNames";
 
 export type SessionStartResult =
   | { readonly mode: "new"; readonly student: StudentProfile; readonly difficulty: GameDifficulty }
@@ -172,14 +172,19 @@ export function mountSessionModal(
 
   const renderResumePreview = () => {
     if (!parsedResume) return;
-    const { student, savedAtIso } = parsedResume.state;
+    const { student, savedAtIso, lang } = parsedResume.state;
     const detectedDiff: GameDifficulty = parsedResume.state.difficulty === "easy" ? "easy" : "hard";
+    const detectedLang: SupportedLang = lang === "en" || lang === "fr" ? lang : "es";
     const diffLabel = i18n.t(detectedDiff === "easy" ? "difficulty_easy_title" : "difficulty_hard_title");
+    const langLabel = i18n.t(
+      detectedLang === "en" ? "lang_name_en" : detectedLang === "fr" ? "lang_name_fr" : "lang_name_es",
+    );
     const groupText = student.group ? ` (${student.group})` : "";
     resumePreview.innerHTML = `
       <div><strong>${i18n.t("resume_verified")}</strong></div>
       <div>${i18n.t("resume_student")} <span></span></div>
       <div>${i18n.t("resume_difficulty")} <strong>${diffLabel}</strong></div>
+      <div>${i18n.t("resume_lang")} <strong>${langLabel}</strong></div>
       <div>${i18n.t("resume_saved_at")} <code>${new Date(savedAtIso).toLocaleString(i18n.t("locale_code"))}</code></div>
     `;
     resumePreview.querySelector("span")!.textContent = `${student.firstName} ${student.lastName}${groupText}`;
@@ -268,12 +273,23 @@ export function mountSessionModal(
       const parsed = await parseSaveZip(bytes);
       parsedResume = parsed;
       const detectedDiff: GameDifficulty = parsed.state.difficulty === "easy" ? "easy" : "hard";
+      const detectedLang: SupportedLang =
+        parsed.state.lang === "en" || parsed.state.lang === "fr" ? parsed.state.lang : "es";
       onDifficultyChange?.(detectedDiff);
+      if (i18n.getLang() !== detectedLang) {
+        i18n.setLang(detectedLang, true);
+      }
       renderResumePreview();
       resumePreview.classList.remove("is-hidden");
       startResumeBtn.disabled = false;
     } catch (err) {
-      setError(err instanceof Error ? err.message : i18n.t("err_read_zip"));
+      const msg =
+        err instanceof SaveZipError
+          ? i18n.t(err.code, err.vars)
+          : err instanceof Error
+            ? err.message
+            : i18n.t("err_read_zip");
+      setError(msg);
     }
   });
 

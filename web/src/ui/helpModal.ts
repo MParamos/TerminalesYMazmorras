@@ -35,7 +35,7 @@ export function mountAuxModals(
           <dd data-i18n-html="help_ls_desc_html">${i18n.t("help_ls_desc_html")}</dd>
           <dt data-i18n-html="help_cd_dt_html">${i18n.t("help_cd_dt_html")}</dt>
           <dd data-i18n="help_cd_desc">${i18n.t("help_cd_desc")}</dd>
-          <dt><code>cat pergamino</code></dt>
+          <dt data-i18n-html="help_cat_dt_html">${i18n.t("help_cat_dt_html")}</dt>
           <dd data-i18n="help_cat_desc">${i18n.t("help_cat_desc")}</dd>
           <dt data-i18n-html="help_nano_dt_html">${i18n.t("help_nano_dt_html")}</dt>
           <dd data-i18n-html="help_nano_desc_html">${i18n.t("help_nano_desc_html")}</dd>
@@ -43,31 +43,31 @@ export function mountAuxModals(
           <dd data-i18n-html="help_exec_desc_html">${i18n.t("help_exec_desc_html")}</dd>
           <dt><code>Ctrl + D</code> / <code>Ctrl + C</code></dt>
           <dd data-i18n-html="help_ctrl_desc_html">${i18n.t("help_ctrl_desc_html")}</dd>
-          <dt><code>cat &gt; "nombre"</code></dt>
+          <dt data-i18n-html="help_cat_write_dt_html">${i18n.t("help_cat_write_dt_html")}</dt>
           <dd data-i18n-html="help_cat_write_desc_html">${i18n.t("help_cat_write_desc_html")}</dd>
-          <dt><code>cp origen destino</code></dt>
+          <dt data-i18n-html="help_cp_dt_html">${i18n.t("help_cp_dt_html")}</dt>
           <dd data-i18n-html="help_cp_desc_html">${i18n.t("help_cp_desc_html")}</dd>
-          <dt><code>mv origen destino</code></dt>
+          <dt data-i18n-html="help_mv_dt_html">${i18n.t("help_mv_dt_html")}</dt>
           <dd data-i18n-html="help_mv_desc_html">${i18n.t("help_mv_desc_html")}</dd>
-          <dt><code>rm archivo</code> / <code>rmdir carpeta</code></dt>
+          <dt data-i18n-html="help_rm_dt_html">${i18n.t("help_rm_dt_html")}</dt>
           <dd data-i18n-html="help_rm_desc_html">${i18n.t("help_rm_desc_html")}</dd>
-          <dt><code>mkdir carpeta</code></dt>
+          <dt data-i18n-html="help_mkdir_dt_html">${i18n.t("help_mkdir_dt_html")}</dt>
           <dd data-i18n-html="help_mkdir_desc_html">${i18n.t("help_mkdir_desc_html")}</dd>
-          <dt><code>ln -s destino enlace</code></dt>
+          <dt data-i18n-html="help_ln_dt_html">${i18n.t("help_ln_dt_html")}</dt>
           <dd data-i18n-html="help_ln_desc_html">${i18n.t("help_ln_desc_html")}</dd>
-          <dt><code>export I=objeto,$I</code> / <code>echo $I</code> / <code>echo $HP</code></dt>
+          <dt data-i18n-html="help_env_dt_html">${i18n.t("help_env_dt_html")}</dt>
           <dd data-i18n-html="help_env_desc_html">${i18n.t("help_env_desc_html")}</dd>
-          <dt><code>find . -name nombre</code></dt>
+          <dt data-i18n-html="help_find_dt_html">${i18n.t("help_find_dt_html")}</dt>
           <dd data-i18n-html="help_find_desc_html">${i18n.t("help_find_desc_html")}</dd>
           <dt><code>alias ls='ls -F'</code></dt>
           <dd data-i18n-html="help_alias_desc_html">${i18n.t("help_alias_desc_html")}</dd>
-          <dt><code>cat a b c &gt; todo</code></dt>
+          <dt data-i18n-html="help_join_dt_html">${i18n.t("help_join_dt_html")}</dt>
           <dd data-i18n-html="help_join_desc_html">${i18n.t("help_join_desc_html")}</dd>
           <dt><code>base64 -d</code></dt>
           <dd data-i18n-html="help_base64_desc_html">${i18n.t("help_base64_desc_html")}</dd>
-          <dt><code>sha256sum -c sumas</code></dt>
+          <dt data-i18n-html="help_sha_dt_html">${i18n.t("help_sha_dt_html")}</dt>
           <dd data-i18n-html="help_sha_desc_html">${i18n.t("help_sha_desc_html")}</dd>
-          <dt><code>chmod +x archivo</code></dt>
+          <dt data-i18n-html="help_chmod_dt_html">${i18n.t("help_chmod_dt_html")}</dt>
           <dd data-i18n-html="help_chmod_desc_html">${i18n.t("help_chmod_desc_html")}</dd>
         </dl>
       </div>

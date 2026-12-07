@@ -791,7 +791,7 @@ async function main(): Promise<void> {
     assert(easyTxt.includes("[OK] 10. Completar el reto final ejecutando ./guardian"), "Falta OK del hito 10 en .txt");
     await ctx3.close();
 
-    // --- SESIÓN 4: Cargar .zip de Modo Fácil en pestaña limpia y comprobar autodetección + 10/10 en verde ---
+    // --- SESIÓN 4: Cargar .zip de Modo Fácil (ES) en pestaña limpia en EN y comprobar autodetección de idioma + dificultad + 10/10 en verde ---
     const ctx4 = await browser.newContext({ acceptDownloads: true });
     const page4 = await ctx4.newPage();
     page4.on("console", (msg) => {
@@ -799,19 +799,20 @@ async function main(): Promise<void> {
     });
     page4.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page4.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page4.goto(`${baseUrl}?lang=en`, { waitUntil: "domcontentloaded" });
     await page4.waitForFunction(
-      () => document.getElementById("vmStatusBadge")?.textContent?.includes("Entorno listo"),
+      () => document.getElementById("vmStatusBadge")?.textContent?.includes("Environment ready"),
       undefined,
       { timeout: 15000 },
     );
     await page4.click('[data-tab="resume"]');
     await page4.setInputFiles("#resumeZipInput", easyZipPath);
     await page4.waitForSelector("#resumePreview:not(.is-hidden)", { timeout: 5000 });
+    await page4.waitForFunction(() => document.documentElement.lang === "es", undefined, { timeout: 3000 });
     const easyPreviewText = (await page4.locator("#resumePreview").textContent()) ?? "";
     assert(
-      easyPreviewText.includes("Modo fácil"),
-      `El modal de reanudación no autodetectó Modo fácil: ${JSON.stringify(easyPreviewText)}`,
+      easyPreviewText.includes("Modo fácil") && easyPreviewText.includes("español"),
+      `El modal de reanudación no autodetectó Modo fácil e idioma español: ${JSON.stringify(easyPreviewText)}`,
     );
     await page4.click("#startResumeBtn");
     await page4.waitForFunction(

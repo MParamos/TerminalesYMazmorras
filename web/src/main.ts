@@ -338,6 +338,9 @@ function bootstrap(): void {
         activeStudent = state.student;
         activeDifficulty = state.difficulty === "easy" ? "easy" : "hard";
         activeGameLang = state.lang === "en" || state.lang === "fr" ? state.lang : "es";
+        if (i18n.getLang() !== activeGameLang) {
+          i18n.setLang(activeGameLang, true);
+        }
         sessionStartedAtIso = state.sessionStartedAtIso;
         priorTranscript = state.priorTranscript;
         progressPanel.reset(activeDifficulty);

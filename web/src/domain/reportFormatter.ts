@@ -1,4 +1,4 @@
-import { APP_CONFIG } from "../config";
+import type { SupportedLang } from "../i18n/placeholderNames";
 import { cleanAnsiTranscript } from "./ansiCleaner";
 import { buildPosixUsername } from "./studentIdentity";
 import type { AuditReport, StudentProfile } from "./types";
@@ -33,22 +33,396 @@ export function parseBashHistoryCommands(rawHistory: string): string[] {
   return commands;
 }
 
-export function mergeTranscripts(priorTranscript: string, currentRawTranscript: string): string {
+const RESUME_BANNER_BY_LANG: Readonly<Record<SupportedLang, string>> = {
+  es: "--- SESIÓN REANUDADA ---",
+  en: "--- RESUMED SESSION ---",
+  fr: "--- SESSION REPRISE ---",
+};
+
+export function mergeTranscripts(
+  priorTranscript: string,
+  currentRawTranscript: string,
+  lang: SupportedLang = "es",
+): string {
   const currentClean = cleanAnsiTranscript(currentRawTranscript);
   const priorClean = priorTranscript.trim();
   if (!priorClean) return currentClean;
   if (!currentClean) return priorClean;
-  return `${priorClean}\n\n--- SESIÓN REANUDADA ---\n\n${currentClean}`;
+  return `${priorClean}\n\n${RESUME_BANNER_BY_LANG[lang]}\n\n${currentClean}`;
 }
 
-function fmtBool(ok: boolean): string {
-  return ok ? "[OK]" : "[PENDIENTE]";
+interface ReportLocaleStrings {
+  readonly appTitleUpper: string;
+  readonly headerSubtitle: string;
+  readonly okTag: string;
+  readonly pendingTag: string;
+  readonly yesWord: string;
+  readonly noWord: string;
+  readonly emptyWord: string;
+  readonly difficultyEasyLabel: string;
+  readonly difficultyHardLabel: string;
+  readonly labelStudent: string;
+  readonly labelGroup: string;
+  readonly labelUser: string;
+  readonly labelDifficulty: string;
+  readonly labelSessionStart: string;
+  readonly labelSavedAt: string;
+  readonly labelPrivacy: string;
+  readonly privacyText: string;
+  readonly section1Title: string;
+  readonly section2Title: string;
+  readonly section3Title: string;
+  readonly section4Title: string;
+  readonly emptyHistory: string;
+  readonly emptyTree: string;
+  readonly emptyTranscript: string;
+  readonly entradaDir: string;
+  readonly easySectionTitle: string;
+  readonly easyMilestones: readonly [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  readonly easySigHeader: string;
+  readonly easySigPending: string;
+  readonly easySigFileLabel: string;
+  readonly easySigContentLabel: string;
+  readonly hardLootHeader: string;
+  readonly hardLootLabels: readonly [string, string, string, string];
+  readonly hardLootMoved: string;
+  readonly hardLootCopied: string;
+  readonly hardLootPending: string;
+  readonly hardMuralHeader: string;
+  readonly hardMuralName: string;
+  readonly hardMuralOk: string;
+  readonly hardMuralMoved: string;
+  readonly hardMuralPending: string;
+  readonly hardBombsHeader: string;
+  readonly hardBombsOk: string;
+  readonly hardBombsRemaining: (count: number) => string;
+  readonly hardSigHeader: string;
+  readonly hardSigPending: string;
+  readonly hardMilestonesHeader: string;
+  readonly hardMilestoneLines: {
+    readonly capilla: string;
+    readonly boveda: string;
+    readonly nota: string;
+    readonly estatua: string;
+    readonly harapos: string;
+    readonly pinguino: string;
+    readonly monstruo: string;
+    readonly vidrio: string;
+    readonly orbes: (o2: string, o3: string) => string;
+    readonly pocion: string;
+    readonly firmaBib: string;
+    readonly firmaLab: string;
+    readonly firmaFoso: string;
+    readonly tambor: string;
+    readonly foso: (mago: string, fin: string) => string;
+    readonly armadura: string;
+    readonly portalCamara: string;
+    readonly portalGrieta: string;
+    readonly robot: (detail: string) => string;
+    readonly robotDead: string;
+    readonly robotWin: string;
+    readonly robotReady: string;
+    readonly robotNone: string;
+  };
+}
+
+const REPORT_LOCALE: Readonly<Record<SupportedLang, ReportLocaleStrings>> = {
+  es: {
+    appTitleUpper: "TERMINALES Y MAZMORRAS",
+    headerSubtitle: "INFORME DE PROGRESO / ENTREGA",
+    okTag: "[OK]",
+    pendingTag: "[PENDIENTE]",
+    yesWord: "sí",
+    noWord: "no",
+    emptyWord: "(vacío)",
+    difficultyEasyLabel: "Modo fácil (10 hitos)",
+    difficultyHardLabel: "Modo difícil (25 hitos)",
+    labelStudent: "Alumno/a:",
+    labelGroup: "Grupo / Curso:",
+    labelUser: "Usuario terminal:",
+    labelDifficulty: "Dificultad:",
+    labelSessionStart: "Inicio de sesión:",
+    labelSavedAt: "Fecha de guardado:",
+    labelPrivacy: "Privacidad:",
+    privacyText: "Generado 100% en local (navegador del alumno).",
+    section1Title: "1. RESUMEN DE AUDITORÍA AUTOMÁTICA",
+    section2Title: "2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)",
+    section3Title: "3. HISTORIAL DE COMANDOS (.bash_history)",
+    section4Title: "4. TRANSCRIPCIÓN COMPLETA DE LA CONSOLA",
+    emptyHistory: "  (Sin comandos registrados en .bash_history)",
+    emptyTree: "(Árbol no disponible)",
+    emptyTranscript: "(Sin salida registrada)",
+    entradaDir: "entrada",
+    easySectionTitle: "Hitos del Modo Fácil (10 objetivos):",
+    easyMilestones: [
+      "1. Eliminar trampa.txt en entrada/ (rm)",
+      "2. Crear la carpeta refugio/ en entrada/ (mkdir)",
+      "3. Eliminar la carpeta vacía pasillo/sala_vacia/ (rmdir)",
+      "4. Abrir el cofre ejecutando ./cofre en pasillo/",
+      "5. Copiar galeria/cuadro.txt a entrada/ conservando el original (cp)",
+      "6. Mover galeria/llave.txt a entrada/ (mv)",
+      "7. Descubrir .secreto/ y renombrarla a secreto/ (ls -a y mv)",
+      "8. Leer pista.txt (cat) y crear clave.txt con la palabra secreta",
+      "9. Crear archivo de firma (firma.txt)",
+      "10. Completar el reto final ejecutando ./guardian",
+    ],
+    easySigHeader: "Firma del alumno/a (firma.txt):",
+    easySigPending: "  [PENDIENTE] No se ha encontrado firma.txt con contenido.",
+    easySigFileLabel: "Archivo:",
+    easySigContentLabel: "Contenido:",
+    hardLootHeader: "Botines (mv hacia entrada/):",
+    hardLootLabels: [
+      "loot_1.txt (Armería)",
+      "loot_2.txt (Aviario)",
+      "loot_3.txt (Fortaleza)",
+      "loot_4.txt (Aguja)",
+    ],
+    hardLootMoved: "Movido correctamente a entrada/",
+    hardLootCopied: "Copiado en entrada/, pero sigue existiendo en su origen (debía moverse con mv)",
+    hardLootPending: "Todavía no movido a entrada/",
+    hardMuralHeader: "Mensaje mural (cp hacia entrada/):",
+    hardMuralName: "mensaje_pared.txt",
+    hardMuralOk: "Copiado a entrada/ manteniendo el original en camara/",
+    hardMuralMoved: "En entrada/, pero falta el original en camara/ (debía copiarse con cp)",
+    hardMuralPending: "No copiado aún a entrada/",
+    hardBombsHeader: "Bombas (rm bomba.txt):",
+    hardBombsOk: "  [OK] Todas las bombas (bomba.txt) han sido desactivadas.",
+    hardBombsRemaining: (count) => `  [PENDIENTE] Quedan ${count} bomba(s) sin desactivar:`,
+    hardSigHeader: 'Firma en la mazmorra (cat > "Nombre Apellidos estuvo aquí"):',
+    hardSigPending: "  [PENDIENTE] No se ha encontrado ningún archivo de firma (*estuvo aquí*).",
+    hardMilestonesHeader: "Hitos de exploración y juego:",
+    hardMilestoneLines: {
+      capilla: ".capilla revelada (renombrada a capilla)",
+      boveda: ".boveda revelada (renombrada a boveda)",
+      nota: ".nota revelada (renombrada a nota)",
+      estatua: "Estatua destruida (pedazos en camara/)",
+      harapos: "Harapos y pescado añadidos al inventario ($I)",
+      pinguino: "Pingüino alimentado y pescado borrado de $I",
+      monstruo: "Monstruo derrotado (despojos en salon/)",
+      vidrio: "Cristal de hielo colocado en vidrio y borrado de $I",
+      orbes: (o2, o3) => `Orbes duplicados en fortaleza/ (orbe2=${o2}, orbe3=${o3})`,
+      pocion: "Poción copiada (desde sotano/armeria) al vivero/",
+      firmaBib: "Firma dejada en la biblioteca/",
+      firmaLab: "Firma dejada en el laboratorio/",
+      firmaFoso: "Firma dejada en el foso/",
+      tambor: "Tambor eliminado en foso/",
+      foso: (mago, fin) => `Enfrentamiento final en foso/ (mago-oscuro=${mago}, fin=${fin})`,
+      armadura: "Armadura obtenida en .grieta/ y guardada en $I",
+      portalCamara: "Portal creado en la cámara (ln -s hacia el salón)",
+      portalGrieta: "Portal creado en el salón hacia la grieta (ln -s)",
+      robot: (detail) => `Robot ensamblado en .satelite/ (${detail})`,
+      robotDead: "el robot abatió al alumno",
+      robotWin: "robot derrotado",
+      robotReady: "ejecutable listo",
+      robotNone: "sin enfrentamiento",
+    },
+  },
+  en: {
+    appTitleUpper: "DUNGEONS & TERMINALS",
+    headerSubtitle: "PROGRESS / SUBMISSION REPORT",
+    okTag: "[OK]",
+    pendingTag: "[PENDING]",
+    yesWord: "yes",
+    noWord: "no",
+    emptyWord: "(empty)",
+    difficultyEasyLabel: "Easy mode (10 milestones)",
+    difficultyHardLabel: "Hard mode (25 milestones)",
+    labelStudent: "Student:",
+    labelGroup: "Group / Class:",
+    labelUser: "Terminal user:",
+    labelDifficulty: "Difficulty:",
+    labelSessionStart: "Session start:",
+    labelSavedAt: "Saved at:",
+    labelPrivacy: "Privacy:",
+    privacyText: "Generated 100% locally (student's browser).",
+    section1Title: "1. AUTOMATIC AUDIT SUMMARY",
+    section2Title: "2. FINAL DIRECTORY TREE (entrance/)",
+    section3Title: "3. COMMAND HISTORY (.bash_history)",
+    section4Title: "4. FULL CONSOLE TRANSCRIPT",
+    emptyHistory: "  (No commands recorded in .bash_history)",
+    emptyTree: "(Tree not available)",
+    emptyTranscript: "(No output recorded)",
+    entradaDir: "entrance",
+    easySectionTitle: "Easy Mode Milestones (10 objectives):",
+    easyMilestones: [
+      "1. Remove trap.txt in entrance/ (rm)",
+      "2. Create the shelter/ folder in entrance/ (mkdir)",
+      "3. Remove the empty folder corridor/empty_room/ (rmdir)",
+      "4. Open the chest by running ./chest in corridor/",
+      "5. Copy gallery/painting.txt to entrance/ keeping the original (cp)",
+      "6. Move gallery/key.txt to entrance/ (mv)",
+      "7. Discover .secret/ and rename it to secret/ (ls -a and mv)",
+      "8. Read clue.txt (cat) and create password.txt with the secret word",
+      "9. Create signature file (signature.txt)",
+      "10. Complete the final challenge by running ./guardian",
+    ],
+    easySigHeader: "Student signature (signature.txt):",
+    easySigPending: "  [PENDING] No non-empty signature.txt found.",
+    easySigFileLabel: "File:",
+    easySigContentLabel: "Content:",
+    hardLootHeader: "Loot (mv to entrance/):",
+    hardLootLabels: [
+      "loot_1.txt (Armoury)",
+      "loot_2.txt (Aviary)",
+      "loot_3.txt (Stronghold)",
+      "loot_4.txt (Spire)",
+    ],
+    hardLootMoved: "Moved cleanly to entrance/",
+    hardLootCopied: "Copied to entrance/, but still present at origin (should be moved with mv)",
+    hardLootPending: "Not moved to entrance/ yet",
+    hardMuralHeader: "Wall message (cp to entrance/):",
+    hardMuralName: "wall_message.txt",
+    hardMuralOk: "Copied to entrance/ keeping the original in chamber/",
+    hardMuralMoved: "In entrance/, but missing original in chamber/ (should be copied with cp)",
+    hardMuralPending: "Not copied to entrance/ yet",
+    hardBombsHeader: "Bombs (rm bomb.txt):",
+    hardBombsOk: "  [OK] All bombs (bomb.txt) have been defused.",
+    hardBombsRemaining: (count) => `  [PENDING] ${count} bomb(s) remaining:`,
+    hardSigHeader: 'Dungeon signature (cat > "First Last was here"):',
+    hardSigPending: "  [PENDING] No signature file (*was here*) found.",
+    hardMilestonesHeader: "Exploration and game milestones:",
+    hardMilestoneLines: {
+      capilla: ".chapel revealed (renamed to chapel)",
+      boveda: ".vault revealed (renamed to vault)",
+      nota: ".note revealed (renamed to note)",
+      estatua: "Statue destroyed (pieces in chamber/)",
+      harapos: "Rags and fish added to inventory ($I)",
+      pinguino: "Penguin fed and fish removed from $I",
+      monstruo: "Monster defeated (carcass in hall/)",
+      vidrio: "Ice crystal placed on glass and crystal removed from $I",
+      orbes: (o2, o3) => `Orbs duplicated in stronghold/ (orb2=${o2}, orb3=${o3})`,
+      pocion: "Potion copied (from cellar/armoury) to nursery/",
+      firmaBib: "Signature left in library/",
+      firmaLab: "Signature left in lab/",
+      firmaFoso: "Signature left in pit/",
+      tambor: "Drum removed in pit/",
+      foso: (mago, fin) => `Final battle in pit/ (dark-mage=${mago}, end=${fin})`,
+      armadura: "Armour obtained in .rift/ and stored in $I",
+      portalCamara: "Portal created in chamber (ln -s to hall)",
+      portalGrieta: "Portal created in hall to rift (ln -s)",
+      robot: (detail) => `Robot assembled in .satellite/ (${detail})`,
+      robotDead: "the robot defeated the student",
+      robotWin: "robot defeated",
+      robotReady: "executable ready",
+      robotNone: "no encounter yet",
+    },
+  },
+  fr: {
+    appTitleUpper: "DONJONS ET TERMINAUX",
+    headerSubtitle: "RAPPORT DE PROGRESSION / RENDU",
+    okTag: "[OK]",
+    pendingTag: "[EN ATTENTE]",
+    yesWord: "oui",
+    noWord: "non",
+    emptyWord: "(vide)",
+    difficultyEasyLabel: "Mode facile (10 jalons)",
+    difficultyHardLabel: "Mode difficile (25 jalons)",
+    labelStudent: "Élève :",
+    labelGroup: "Groupe / Classe :",
+    labelUser: "Utilisateur terminal :",
+    labelDifficulty: "Difficulté :",
+    labelSessionStart: "Début de session :",
+    labelSavedAt: "Date de sauvegarde :",
+    labelPrivacy: "Confidentialité :",
+    privacyText: "Généré 100 % en local (navigateur de l'élève).",
+    section1Title: "1. RÉSUMÉ DE L'AUDIT AUTOMATIQUE",
+    section2Title: "2. ARBORESCENCE FINALE DES DOSSIERS (entree/)",
+    section3Title: "3. HISTORIQUE DES COMMANDES (.bash_history)",
+    section4Title: "4. TRANSCRIPTION COMPLÈTE DE LA CONSOLE",
+    emptyHistory: "  (Aucune commande enregistrée dans .bash_history)",
+    emptyTree: "(Arborescence non disponible)",
+    emptyTranscript: "(Aucune sortie enregistrée)",
+    entradaDir: "entree",
+    easySectionTitle: "Jalons du Mode Facile (10 objectifs) :",
+    easyMilestones: [
+      "1. Supprimer piege.txt dans entree/ (rm)",
+      "2. Créer le dossier refuge/ dans entree/ (mkdir)",
+      "3. Supprimer le dossier vide couloir/salle_vide/ (rmdir)",
+      "4. Ouvrir le coffre en exécutant ./coffre dans couloir/",
+      "5. Copier galerie/tableau.txt vers entree/ en gardant l'original (cp)",
+      "6. Déplacer galerie/cle.txt vers entree/ (mv)",
+      "7. Découvrir .secret/ et la renommer en secret/ (ls -a et mv)",
+      "8. Lire indice.txt (cat) et créer mot_de_passe.txt avec le mot secret",
+      "9. Créer un fichier de signature (signature.txt)",
+      "10. Accomplir le défi final en exécutant ./gardien",
+    ],
+    easySigHeader: "Signature de l'élève (signature.txt) :",
+    easySigPending: "  [EN ATTENTE] Aucun fichier signature.txt non vide trouvé.",
+    easySigFileLabel: "Fichier :",
+    easySigContentLabel: "Contenu :",
+    hardLootHeader: "Butins (mv vers entree/) :",
+    hardLootLabels: [
+      "butin_1.txt (Armurerie)",
+      "butin_2.txt (Volière)",
+      "butin_3.txt (Forteresse)",
+      "butin_4.txt (Flèche)",
+    ],
+    hardLootMoved: "Déplacé correctement vers entree/",
+    hardLootCopied: "Copié dans entree/, mais toujours présent à l'origine (devait être déplacé avec mv)",
+    hardLootPending: "Pas encore déplacé vers entree/",
+    hardMuralHeader: "Message mural (cp vers entree/) :",
+    hardMuralName: "message_mur.txt",
+    hardMuralOk: "Copié dans entree/ en conservant l'original dans chambre/",
+    hardMuralMoved: "Dans entree/, mais l'original manque dans chambre/ (devait être copié avec cp)",
+    hardMuralPending: "Pas encore copié vers entree/",
+    hardBombsHeader: "Bombes (rm bombe.txt) :",
+    hardBombsOk: "  [OK] Toutes les bombes (bombe.txt) ont été désamorcées.",
+    hardBombsRemaining: (count) => `  [EN ATTENTE] Il reste ${count} bombe(s) active(s) :`,
+    hardSigHeader: 'Signature dans le donjon (cat > "Prénom Nom était ici") :',
+    hardSigPending: "  [EN ATTENTE] Aucun fichier de signature (*était ici*) trouvé.",
+    hardMilestonesHeader: "Jalons d'exploration et de jeu :",
+    hardMilestoneLines: {
+      capilla: ".chapelle révélée (renommée en chapelle)",
+      boveda: ".voute révélée (renommée en voute)",
+      nota: ".note révélée (renommée en note)",
+      estatua: "Statue détruite (morceaux dans chambre/)",
+      harapos: "Haillons et poisson ajoutés à l'inventaire ($I)",
+      pinguino: "Pingouin nourri et poisson retiré de $I",
+      monstruo: "Monstre vaincu (dépouilles dans salon/)",
+      vidrio: "Cristal de glace placé sur verre et cristal retiré de $I",
+      orbes: (o2, o3) => `Orbes dupliqués dans forteresse/ (orbe2=${o2}, orbe3=${o3})`,
+      pocion: "Potion copiée (depuis cave/armurerie) vers serre/",
+      firmaBib: "Signature laissée dans bibliotheque/",
+      firmaLab: "Signature laissée dans laboratoire/",
+      firmaFoso: "Signature laissée dans fosse/",
+      tambor: "Tambour supprimé dans fosse/",
+      foso: (mago, fin) => `Affrontement final dans fosse/ (mage-noir=${mago}, fin=${fin})`,
+      armadura: "Armure obtenue dans .faille/ et gardée dans $I",
+      portalCamara: "Portail créé dans chambre (ln -s vers salon)",
+      portalGrieta: "Portail créé dans salon vers faille (ln -s)",
+      robot: (detail) => `Robot assemblé dans .satellite/ (${detail})`,
+      robotDead: "le robot a vaincu l'élève",
+      robotWin: "robot vaincu",
+      robotReady: "exécutable prêt",
+      robotNone: "aucun affrontement",
+    },
+  },
+};
+
+function fmtBool(ok: boolean, loc: ReportLocaleStrings): string {
+  return ok ? loc.okTag : loc.pendingTag;
+}
+
+function formatMetaRow(label: string, value: string): string {
+  return `${label.padEnd(20, " ")}${value}`;
 }
 
 export interface FormatDeliveryReportParams {
   readonly student: StudentProfile;
   readonly posixUsername?: string;
   readonly difficulty?: AuditReport["difficulty"];
+  readonly lang?: SupportedLang;
   readonly audit: AuditReport;
   readonly sessionStartedAtIso: string;
   readonly savedAtIso: string;
@@ -57,161 +431,177 @@ export interface FormatDeliveryReportParams {
 
 export function formatDeliveryReport(params: FormatDeliveryReportParams): string {
   const { student, audit, sessionStartedAtIso, savedAtIso, mergedTranscript } = params;
+  const lang: SupportedLang = params.lang ?? audit.lang ?? "es";
+  const loc = REPORT_LOCALE[lang] ?? REPORT_LOCALE.es;
   const fullName = `${student.firstName.trim()} ${student.lastName.trim()}`.trim();
   const posixUser = params.posixUsername || buildPosixUsername(student);
   const difficulty = params.difficulty ?? audit.difficulty ?? "hard";
-  const difficultyLabel = difficulty === "easy" ? "Modo fácil (10 hitos)" : "Modo difícil (25 hitos)";
-  const groupLine = student.group.trim() ? `Grupo / Curso:      ${student.group.trim()}\n` : "";
+  const difficultyLabel = difficulty === "easy" ? loc.difficultyEasyLabel : loc.difficultyHardLabel;
+  const groupLine = student.group.trim() ? `${formatMetaRow(loc.labelGroup, student.group.trim())}\n` : "";
 
   const historyLines =
     audit.historyCommands.length === 0
-      ? "  (Sin comandos registrados en .bash_history)"
+      ? loc.emptyHistory
       : audit.historyCommands.map((cmd, idx) => `  ${String(idx + 1).padStart(3, " ")}. ${cmd}`).join("\n");
 
   let auditSectionLines: string[];
 
   if (difficulty === "easy") {
     const e = audit.easyMilestones;
+    const easyFlags = [
+      Boolean(e?.trampaEliminada),
+      Boolean(e?.refugioCreado),
+      Boolean(e?.salaVaciaEliminada),
+      Boolean(e?.cofreAbierto),
+      Boolean(e?.cuadroCopiado),
+      Boolean(e?.llaveMovida),
+      Boolean(e?.secretoVisible),
+      Boolean(e?.claveCreada),
+      Boolean(e?.firmaCreada) || audit.signatures.length > 0,
+      Boolean(e?.guardianCompletado),
+    ] as const;
+
     const sigSection =
       audit.signatures.length === 0
-        ? "  [PENDIENTE] No se ha encontrado firma.txt con contenido."
+        ? loc.easySigPending
         : audit.signatures
             .map(
               (sig) =>
-                `  [OK] Archivo: entrada/${sig.path}\n       Contenido: ${sig.content.trim() || "(vacío)"}`,
+                `  ${loc.okTag} ${loc.easySigFileLabel} ${loc.entradaDir}/${sig.path}\n       ${loc.easySigContentLabel} ${sig.content.trim() || loc.emptyWord}`,
             )
             .join("\n");
 
     auditSectionLines = [
-      "Hitos del Modo Fácil (10 objetivos):",
-      `  ${fmtBool(Boolean(e?.trampaEliminada))} 1. Eliminar trampa.txt en entrada/ (rm)`,
-      `  ${fmtBool(Boolean(e?.refugioCreado))} 2. Crear la carpeta refugio/ en entrada/ (mkdir)`,
-      `  ${fmtBool(Boolean(e?.salaVaciaEliminada))} 3. Eliminar la carpeta vacía pasillo/sala_vacia/ (rmdir)`,
-      `  ${fmtBool(Boolean(e?.cofreAbierto))} 4. Abrir el cofre ejecutando ./cofre en pasillo/`,
-      `  ${fmtBool(Boolean(e?.cuadroCopiado))} 5. Copiar galeria/cuadro.txt a entrada/ conservando el original (cp)`,
-      `  ${fmtBool(Boolean(e?.llaveMovida))} 6. Mover galeria/llave.txt a entrada/ (mv)`,
-      `  ${fmtBool(Boolean(e?.secretoVisible))} 7. Descubrir .secreto/ y renombrarla a secreto/ (ls -a y mv)`,
-      `  ${fmtBool(Boolean(e?.claveCreada))} 8. Leer pista.txt (cat) y crear clave.txt con la palabra secreta`,
-      `  ${fmtBool(Boolean(e?.firmaCreada) || audit.signatures.length > 0)} 9. Crear archivo de firma (firma.txt)`,
-      `  ${fmtBool(Boolean(e?.guardianCompletado))} 10. Completar el reto final ejecutando ./guardian`,
+      loc.easySectionTitle,
+      ...loc.easyMilestones.map((text, idx) => `  ${fmtBool(easyFlags[idx]!, loc)} ${text}`),
       "",
-      "Firma del alumno/a (firma.txt):",
+      loc.easySigHeader,
       sigSection,
     ];
   } else {
-    const lootEntries = [
-      ["loot_1.txt (Armería)", audit.loot.loot_1],
-      ["loot_2.txt (Aviario)", audit.loot.loot_2],
-      ["loot_3.txt (Fortaleza)", audit.loot.loot_3],
-      ["loot_4.txt (Aguja)", audit.loot.loot_4],
+    const lootStates = [
+      audit.loot.loot_1,
+      audit.loot.loot_2,
+      audit.loot.loot_3,
+      audit.loot.loot_4,
     ] as const;
 
-    const lootLines = lootEntries.map(([label, st]) => {
+    const lootLines = lootStates.map((st, idx) => {
       const movedCleanly = st.inEntrada && !st.inOrigin;
       const detail = movedCleanly
-        ? "Movido correctamente a entrada/"
+        ? loc.hardLootMoved
         : st.inEntrada && st.inOrigin
-          ? "Copiado en entrada/, pero sigue existiendo en su origen (debía moverse con mv)"
-          : "Todavía no movido a entrada/";
-      return `  ${fmtBool(movedCleanly)} ${label}: ${detail}`;
+          ? loc.hardLootCopied
+          : loc.hardLootPending;
+      return `  ${fmtBool(movedCleanly, loc)} ${loc.hardLootLabels[idx]}: ${detail}`;
     });
 
     const muralOk = audit.mural.inEntrada && audit.mural.inOrigin;
     const muralDetail = muralOk
-      ? "Copiado a entrada/ manteniendo el original en camara/"
+      ? loc.hardMuralOk
       : audit.mural.inEntrada && !audit.mural.inOrigin
-        ? "En entrada/, pero falta el original en camara/ (debía copiarse con cp)"
-        : "No copiado aún a entrada/";
+        ? loc.hardMuralMoved
+        : loc.hardMuralPending;
 
     const bombsOk = audit.bombsRemaining.length === 0;
     const bombsSection = bombsOk
-      ? "  [OK] Todas las bombas (bomba.txt) han sido desactivadas."
+      ? loc.hardBombsOk
       : [
-          `  [PENDIENTE] Quedan ${audit.bombsRemaining.length} bomba(s) sin desactivar:`,
-          ...audit.bombsRemaining.map((b) => `    - entrada/${b}`),
+          loc.hardBombsRemaining(audit.bombsRemaining.length),
+          ...audit.bombsRemaining.map((b) => `    - ${loc.entradaDir}/${b}`),
         ].join("\n");
 
     const sigSection =
       audit.signatures.length === 0
-        ? "  [PENDIENTE] No se ha encontrado ningún archivo de firma (*estuvo aquí*)."
+        ? loc.hardSigPending
         : audit.signatures
             .map(
               (sig) =>
-                `  [OK] Archivo: entrada/${sig.path}\n       Contenido: ${sig.content.trim() || "(vacío)"}`,
+                `  ${loc.okTag} ${loc.easySigFileLabel} ${loc.entradaDir}/${sig.path}\n       ${loc.easySigContentLabel} ${sig.content.trim() || loc.emptyWord}`,
             )
             .join("\n");
 
     const m = audit.milestones;
+    const ml = loc.hardMilestoneLines;
+    const yn = (v: boolean) => (v ? loc.yesWord : loc.noWord);
+    const robotDetail = m.robotMataAlumno
+      ? ml.robotDead
+      : m.robotDerrotado
+        ? ml.robotWin
+        : m.robotEnsamblado
+          ? ml.robotReady
+          : ml.robotNone;
+
     const milestoneLines = [
-      `  ${fmtBool(m.capillaVisible)} .capilla revelada (renombrada a capilla)`,
-      `  ${fmtBool(m.bovedaVisible)} .boveda revelada (renombrada a boveda)`,
-      `  ${fmtBool(m.notaVisible)} .nota revelada (renombrada a nota)`,
-      `  ${fmtBool(m.estatuaDestruida)} Estatua destruida (pedazos en camara/)`,
-      `  ${fmtBool(m.haraposRecogidos)} Harapos y pescado añadidos al inventario ($I)`,
-      `  ${fmtBool(m.pinguinoAlimentado)} Pingüino alimentado y pescado borrado de $I`,
-      `  ${fmtBool(m.monstruoDerrotado)} Monstruo derrotado (despojos en salon/)`,
-      `  ${fmtBool(m.vidrioBendecido)} Cristal de hielo colocado en vidrio y borrado de $I`,
-      `  ${fmtBool(m.orbe2Creado && m.orbe3Creado)} Orbes duplicados en fortaleza/ (orbe2=${m.orbe2Creado ? "sí" : "no"}, orbe3=${m.orbe3Creado ? "sí" : "no"})`,
-      `  ${fmtBool(m.pocionCopiada)} Poción copiada (desde sotano/armeria) al vivero/`,
-      `  ${fmtBool(m.firmaBiblioteca)} Firma dejada en la biblioteca/`,
-      `  ${fmtBool(m.firmaLaboratorio)} Firma dejada en el laboratorio/`,
-      `  ${fmtBool(m.firmaFoso)} Firma dejada en el foso/`,
-      `  ${fmtBool(m.tamborEliminado)} Tambor eliminado en foso/`,
-      `  ${fmtBool(m.magoOscuro && m.fosoFin)} Enfrentamiento final en foso/ (mago-oscuro=${m.magoOscuro ? "sí" : "no"}, fin=${m.fosoFin ? "sí" : "no"})`,
-      `  ${fmtBool(m.armaduraCreada)} Armadura obtenida en .grieta/ y guardada en $I`,
-      `  ${fmtBool(m.portalCamara)} Portal creado en la cámara (ln -s hacia el salón)`,
-      `  ${fmtBool(m.portalGrieta)} Portal creado en el salón hacia la grieta (ln -s)`,
-      `  ${fmtBool(m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno)} Robot ensamblado en .satelite/ (${m.robotMataAlumno ? "el robot abatió al alumno" : m.robotDerrotado ? "robot derrotado" : m.robotEnsamblado ? "ejecutable listo" : "sin enfrentamiento"})`,
+      `  ${fmtBool(m.capillaVisible, loc)} ${ml.capilla}`,
+      `  ${fmtBool(m.bovedaVisible, loc)} ${ml.boveda}`,
+      `  ${fmtBool(m.notaVisible, loc)} ${ml.nota}`,
+      `  ${fmtBool(m.estatuaDestruida, loc)} ${ml.estatua}`,
+      `  ${fmtBool(m.haraposRecogidos, loc)} ${ml.harapos}`,
+      `  ${fmtBool(m.pinguinoAlimentado, loc)} ${ml.pinguino}`,
+      `  ${fmtBool(m.monstruoDerrotado, loc)} ${ml.monstruo}`,
+      `  ${fmtBool(m.vidrioBendecido, loc)} ${ml.vidrio}`,
+      `  ${fmtBool(m.orbe2Creado && m.orbe3Creado, loc)} ${ml.orbes(yn(m.orbe2Creado), yn(m.orbe3Creado))}`,
+      `  ${fmtBool(m.pocionCopiada, loc)} ${ml.pocion}`,
+      `  ${fmtBool(m.firmaBiblioteca, loc)} ${ml.firmaBib}`,
+      `  ${fmtBool(m.firmaLaboratorio, loc)} ${ml.firmaLab}`,
+      `  ${fmtBool(m.firmaFoso, loc)} ${ml.firmaFoso}`,
+      `  ${fmtBool(m.tamborEliminado, loc)} ${ml.tambor}`,
+      `  ${fmtBool(m.magoOscuro && m.fosoFin, loc)} ${ml.foso(yn(m.magoOscuro), yn(m.fosoFin))}`,
+      `  ${fmtBool(m.armaduraCreada, loc)} ${ml.armadura}`,
+      `  ${fmtBool(m.portalCamara, loc)} ${ml.portalCamara}`,
+      `  ${fmtBool(m.portalGrieta, loc)} ${ml.portalGrieta}`,
+      `  ${fmtBool(m.robotEnsamblado || m.robotDerrotado || m.robotMataAlumno, loc)} ${ml.robot(robotDetail)}`,
     ];
 
     auditSectionLines = [
-      "Botines (mv hacia entrada/):",
+      loc.hardLootHeader,
       ...lootLines,
       "",
-      "Mensaje mural (cp hacia entrada/):",
-      `  ${fmtBool(muralOk)} mensaje_pared.txt: ${muralDetail}`,
+      loc.hardMuralHeader,
+      `  ${fmtBool(muralOk, loc)} ${loc.hardMuralName}: ${muralDetail}`,
       "",
-      "Bombas (rm bomba.txt):",
+      loc.hardBombsHeader,
       bombsSection,
       "",
-      'Firma en la mazmorra (cat > "Nombre Apellidos estuvo aquí"):',
+      loc.hardSigHeader,
       sigSection,
       "",
-      "Hitos de exploración y juego:",
+      loc.hardMilestonesHeader,
       ...milestoneLines,
     ];
   }
 
   return [
     "======================================================================",
-    `  ${APP_CONFIG.title.toUpperCase()} — INFORME DE PROGRESO / ENTREGA`,
+    `  ${loc.appTitleUpper} — ${loc.headerSubtitle}`,
     "======================================================================",
-    `Alumno/a:           ${fullName}`,
-    `${groupLine}Usuario terminal:   ${posixUser}`,
-    `Dificultad:         ${difficultyLabel}`,
-    `Inicio de sesión:   ${sessionStartedAtIso}`,
-    `Fecha de guardado:  ${savedAtIso}`,
-    "Privacidad:         Generado 100% en local (navegador del alumno).",
+    formatMetaRow(loc.labelStudent, fullName),
+    `${groupLine}${formatMetaRow(loc.labelUser, posixUser)}`,
+    formatMetaRow(loc.labelDifficulty, difficultyLabel),
+    formatMetaRow(loc.labelSessionStart, sessionStartedAtIso),
+    formatMetaRow(loc.labelSavedAt, savedAtIso),
+    formatMetaRow(loc.labelPrivacy, loc.privacyText),
     "",
     "----------------------------------------------------------------------",
-    "1. RESUMEN DE AUDITORÍA AUTOMÁTICA",
+    loc.section1Title,
     "----------------------------------------------------------------------",
     ...auditSectionLines,
     "",
     "----------------------------------------------------------------------",
-    "2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)",
+    loc.section2Title,
     "----------------------------------------------------------------------",
-    audit.treeText.trim() || "(Árbol no disponible)",
+    audit.treeText.trim() || loc.emptyTree,
     "",
     "----------------------------------------------------------------------",
-    "3. HISTORIAL DE COMANDOS (.bash_history)",
+    loc.section3Title,
     "----------------------------------------------------------------------",
     historyLines,
     "",
     "----------------------------------------------------------------------",
-    "4. TRANSCRIPCIÓN COMPLETA DE LA CONSOLA",
+    loc.section4Title,
     "----------------------------------------------------------------------",
-    mergedTranscript || "(Sin salida registrada)",
+    mergedTranscript || loc.emptyTranscript,
     "",
   ].join("\n");
 }

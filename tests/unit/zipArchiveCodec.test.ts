@@ -326,4 +326,37 @@ describe("zipArchiveCodec", () => {
     const restoredTarEntries = parsePosixTar(gunzipSync(parsed.restoredTarGzBytes));
     expect(restoredTarEntries.some((e) => e.name === ".bashcrawl_visited")).toBe(false);
   });
+
+  test("lanza SaveZipError con código traducible y localiza el informe .txt según lang", async () => {
+    const { SaveZipError } = await import("../../web/src/domain/zipArchiveCodec");
+    const { TRANSLATIONS } = await import("../../web/src/i18n/translations");
+
+    await expect(parseSaveZip(enc.encode("no es un zip"))).rejects.toMatchObject({
+      code: "zip_err_invalid_zip",
+    });
+
+    const missingStateZip = zipSync({ "otro.txt": enc.encode("hola") });
+    await expect(parseSaveZip(missingStateZip)).rejects.toBeInstanceOf(SaveZipError);
+    await expect(parseSaveZip(missingStateZip)).rejects.toMatchObject({
+      code: "zip_err_missing_state",
+    });
+
+    for (const lang of ["es", "en", "fr"] as const) {
+      expect(TRANSLATIONS[lang].zip_err_invalid_zip.length).toBeGreaterThan(0);
+      expect(TRANSLATIONS[lang].zip_err_sha_mismatch.length).toBeGreaterThan(0);
+    }
+
+    const builtFr = await buildSaveZip({
+      student: { firstName: "Alain", lastName: "Proviste", group: "2de B" },
+      lang: "fr",
+      filePrefix: "Donjons_Et_Terminaux",
+      audit: { ...createSampleAudit("donjons et terminaux/entree"), lang: "fr" },
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-24T09:40:00.000Z",
+      priorTranscript: "Jour 1",
+      currentRawTranscript: "ls\n",
+    });
+    expect(builtFr.reportText).toContain("DONJONS ET TERMINAUX — RAPPORT DE PROGRESSION / RENDU");
+    expect(builtFr.reportText).toContain("--- SESSION REPRISE ---");
+  });
 });

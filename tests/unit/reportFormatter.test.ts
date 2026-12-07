@@ -131,5 +131,59 @@ describe("reportFormatter", () => {
     expect(easyReport).toContain("[OK] 1. Eliminar trampa.txt en entrada/ (rm)");
     expect(easyReport).toContain("[PENDIENTE] 10. Completar el reto final ejecutando ./guardian");
     expect(easyReport).toContain("Helen Chufe estuvo aquí");
+
+    const mergedEn = mergeTranscripts("Day 1", "Day 2", "en");
+    const reportEn = formatDeliveryReport({
+      student: { firstName: "Justin", lastName: "Case", group: "Grade 10" },
+      difficulty: "easy",
+      lang: "en",
+      audit: {
+        ...audit,
+        difficulty: "easy",
+        lang: "en",
+        signatures: [{ path: "secret/signature.txt", content: "Justin Case was here" }],
+        easyMilestones: {
+          trampaEliminada: true,
+          refugioCreado: true,
+          salaVaciaEliminada: false,
+          cofreAbierto: false,
+          cuadroCopiado: false,
+          llaveMovida: false,
+          secretoVisible: false,
+          claveCreada: false,
+          firmaCreada: true,
+          guardianCompletado: false,
+        },
+      },
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-25T10:00:00.000Z",
+      mergedTranscript: mergedEn,
+    });
+    expect(reportEn).toContain("DUNGEONS & TERMINALS — PROGRESS / SUBMISSION REPORT");
+    expect(reportEn).toContain("Easy mode (10 milestones)");
+    expect(reportEn).toContain("[OK] 1. Remove trap.txt in entrance/ (rm)");
+    expect(reportEn).toContain("[PENDING] 10. Complete the final challenge by running ./guardian");
+    expect(reportEn).toContain("--- RESUMED SESSION ---");
+
+    const mergedFr = mergeTranscripts("Jour 1", "Jour 2", "fr");
+    const reportFr = formatDeliveryReport({
+      student: { firstName: "Alain", lastName: "Proviste", group: "2de B" },
+      difficulty: "hard",
+      lang: "fr",
+      audit: {
+        ...audit,
+        difficulty: "hard",
+        lang: "fr",
+        signatures: [{ path: "bibliotheque/Alain Proviste était ici", content: "Mission accomplie" }],
+      },
+      sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+      savedAtIso: "2026-11-25T10:00:00.000Z",
+      mergedTranscript: mergedFr,
+    });
+    expect(reportFr).toContain("DONJONS ET TERMINAUX — RAPPORT DE PROGRESSION / RENDU");
+    expect(reportFr).toContain("Mode difficile (25 jalons)");
+    expect(reportFr).toContain("butin_1.txt (Armurerie)");
+    expect(reportFr).toContain("Toutes les bombes (bombe.txt) ont été désamorcées.");
+    expect(reportFr).toContain("--- SESSION REPRISE ---");
   });
 });

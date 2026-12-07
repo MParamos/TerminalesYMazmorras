@@ -19,6 +19,26 @@ import type {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8");
 
+export type SaveZipErrorCode =
+  | "zip_err_invalid_zip"
+  | "zip_err_missing_state"
+  | "zip_err_corrupt_state"
+  | "zip_err_incompatible_format"
+  | "zip_err_invalid_manifest_path"
+  | "zip_err_missing_entry"
+  | "zip_err_sha_mismatch";
+
+export class SaveZipError extends Error {
+  constructor(
+    public readonly code: SaveZipErrorCode,
+    defaultMessage: string,
+    public readonly vars?: Record<string, string | number>,
+  ) {
+    super(defaultMessage);
+    this.name = "SaveZipError";
+  }
+}
+
 const ENTRADA_TAR_PREFIXES = [
   "terminales y mazmorras/entrada",
   "dungeons and terminals/entrance",
@@ -156,11 +176,12 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
   const difficulty: GameDifficulty = params.difficulty ?? params.audit.difficulty ?? "hard";
   const lang: SupportedLang | undefined = params.lang ?? params.audit.lang;
 
-  const mergedTranscript = mergeTranscripts(params.priorTranscript, params.currentRawTranscript);
+  const mergedTranscript = mergeTranscripts(params.priorTranscript, params.currentRawTranscript, lang ?? "es");
   const reportText = formatDeliveryReport({
     student: params.student,
     posixUsername,
     difficulty,
+    lang,
     audit: params.audit,
     sessionStartedAtIso: params.sessionStartedAtIso,
     savedAtIso: params.savedAtIso,
@@ -275,19 +296,22 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
   try {
     extracted = unzipSync(zipBytes);
   } catch {
-    throw new Error("El archivo seleccionado no es un archivo .zip válido.");
+    throw new SaveZipError("zip_err_invalid_zip", "El archivo seleccionado no es un archivo .zip válido.");
   }
 
   const stateBytes = extracted["partida/estado.json"];
   if (!stateBytes) {
-    throw new Error("Este archivo .zip no contiene una partida válida de Terminales y Mazmorras (falta partida/estado.json).");
+    throw new SaveZipError(
+      "zip_err_missing_state",
+      "Este archivo .zip no contiene una partida válida de Terminales y Mazmorras (falta partida/estado.json).",
+    );
   }
 
   let parsedState: SavedGameStateJson;
   try {
     parsedState = JSON.parse(decoder.decode(stateBytes)) as SavedGameStateJson;
   } catch {
-    throw new Error("El archivo partida/estado.json está dañado o mal formado.");
+    throw new SaveZipError("zip_err_corrupt_state", "El archivo partida/estado.json está dañado o mal formado.");
   }
 
   if (
@@ -298,7 +322,7 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
     !Array.isArray(parsedState.posixManifest) ||
     typeof parsedState.integritySha256 !== "string"
   ) {
-    throw new Error("El formato de la partida guardada no es compatible.");
+    throw new SaveZipError("zip_err_incompatible_format", "El formato de la partida guardada no es compatible.");
   }
 
   const historyBytes = extracted["partida/bash_history"] ?? new Uint8Array(0);
@@ -314,7 +338,11 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
 
   for (const item of parsedState.posixManifest) {
     if (item.path.includes("..") || item.path.startsWith("/")) {
-      throw new Error(`Ruta inválida en el manifiesto de partida: ${item.path}`);
+      throw new SaveZipError(
+        "zip_err_invalid_manifest_path",
+        `Ruta inválida en el manifiesto de partida: ${item.path}`,
+        { path: item.path },
+      );
     }
     if (item.path === "") continue;
 
@@ -338,7 +366,11 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
       const zipPath = `${ZIP_ENTRADA_PREFIX}/${item.path}`;
       const content = extracted[zipPath];
       if (!content) {
-        throw new Error(`Falta el archivo ${zipPath} dentro del .zip de la partida.`);
+        throw new SaveZipError(
+          "zip_err_missing_entry",
+          `Falta el archivo ${zipPath} dentro del .zip de la partida.`,
+          { path: zipPath },
+        );
       }
       fileContentsByRelPath.set(item.path, content);
       tarEntries.push({
@@ -366,7 +398,8 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
   });
 
   if (expectedSha !== parsedState.integritySha256) {
-    throw new Error(
+    throw new SaveZipError(
+      "zip_err_sha_mismatch",
       "La verificación de integridad SHA-256 ha fallado: el archivo .zip fue modificado o está corrupto.",
     );
   }
