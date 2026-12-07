@@ -168,8 +168,64 @@ __bashcrawl_refresh_host
 PROMPT_COMMAND='__bashcrawl_sync_state'
 PS1='\[\e[1;32m\]\u@${__BASHCRAWL_HOST}\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
 
-if [ -f "$HOME/.bashcrawl_resume.env" ]; then
-    . "$HOME/.bashcrawl_resume.env"
+__bashcrawl_unquote_env_val() {
+    local raw="$1"
+    if [[ "$raw" == \'*\' ]] && [ "${#raw}" -ge 2 ]; then
+        raw="${raw#\'}"
+        raw="${raw%\'}"
+        raw="${raw//\'\\\'\'/\'}"
+        printf '%s' "$raw"
+        return 0
+    fi
+    if [[ "$raw" == \$\'*\' ]] && [ "${#raw}" -ge 3 ]; then
+        raw="${raw#\$\'}"
+        raw="${raw%\'}"
+    fi
+    local out="" i=0 len=${#raw} ch next
+    while [ "$i" -lt "$len" ]; do
+        ch="${raw:$i:1}"
+        if [ "$ch" = "\\" ] && [ $((i + 1)) -lt "$len" ]; then
+            next="${raw:$((i + 1)):1}"
+            out+="$next"
+            i=$((i + 2))
+        else
+            out+="$ch"
+            i=$((i + 1))
+        fi
+    done
+    printf '%s' "$out"
+}
+
+__bashcrawl_load_resume_env() {
+    local env_file="$1"
+    local line="" key="" raw_val="" val=""
+    SAVED_PWD=""
+    I=""
+    HP=""
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        [ -z "$line" ] && continue
+        [[ "$line" == \#* ]] && continue
+        [[ "$line" == *=* ]] || continue
+        key="${line%%=*}"
+        raw_val="${line#*=}"
+        val=$(__bashcrawl_unquote_env_val "$raw_val")
+        case "$key" in
+            SAVED_PWD) SAVED_PWD="$val" ;;
+            I) I="${val//[$'\n\r']/}" ;;
+            HP)
+                if [[ "$val" =~ ^-?[0-9]+$ ]]; then
+                    HP="$val"
+                else
+                    HP=""
+                fi
+                ;;
+        esac
+    done < "$env_file"
+}
+
+if [ -f "$HOME/.bashcrawl_resume.env" ] && [ ! -L "$HOME/.bashcrawl_resume.env" ]; then
+    __bashcrawl_load_resume_env "$HOME/.bashcrawl_resume.env"
     export I HP
     rm -f "$HOME/.bashcrawl_resume.env"
     TARGET_PWD="${SAVED_PWD:-}"
@@ -198,7 +254,7 @@ if [ -f "$HOME/.bashcrawl_resume.env" ]; then
                 ;;
         esac
     fi
-    if [ -n "$TARGET_PWD" ] && [ -d "$TARGET_PWD" ]; then
+    if [ -n "$TARGET_PWD" ] && [[ "$TARGET_PWD" != */../* ]] && [[ "$TARGET_PWD" != */.. ]] && [ -d "$TARGET_PWD" ] && { [ "$TARGET_PWD" = "$__BASHCRAWL_ENTRADA" ] || [[ "$TARGET_PWD" == "$__BASHCRAWL_ENTRADA/"* ]] || [ "$TARGET_PWD" = "$HOME" ]; }; then
         cd "$TARGET_PWD" || cd "$__BASHCRAWL_ENTRADA"
     else
         cd "$__BASHCRAWL_ENTRADA" || true

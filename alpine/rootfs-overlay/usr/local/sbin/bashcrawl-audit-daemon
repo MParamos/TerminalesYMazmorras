@@ -552,6 +552,58 @@ handle_restore_chunk() {
     printf 'RESTORE_OK %s\n' "$seq" >&3
 }
 
+validate_tar_entries() {
+    local archive_path="$1"
+    local entry=""
+    while IFS= read -r entry; do
+        [ -z "$entry" ] && continue
+        [[ "$entry" == /* ]] && return 1
+        case "/$entry/" in
+            */../*) return 1 ;;
+        esac
+    done < <(/bin/tar -ztf "$archive_path" 2>/dev/null)
+    return 0
+}
+
+validate_unpacked_symlinks() {
+    local base_dir="$1"
+    local link_path=""
+    while IFS= read -r -d '' link_path; do
+        local target=""
+        target=$(/usr/bin/readlink "$link_path" 2>/dev/null) || return 1
+        [ -n "$target" ] || return 1
+        [[ "$target" == /* ]] && return 1
+
+        local rel_link="${link_path#"$base_dir"/}"
+        local parent_rel=""
+        if [[ "$rel_link" == */* ]]; then
+            parent_rel="${rel_link%/*}"
+        fi
+        local depth=0
+        if [ -n "$parent_rel" ]; then
+            local IFS='/'
+            local seg
+            for seg in $parent_rel; do
+                [ -n "$seg" ] && [ "$seg" != "." ] && depth=$((depth + 1))
+            done
+        fi
+        local IFS='/'
+        local tseg
+        for tseg in $target; do
+            if [ -z "$tseg" ] || [ "$tseg" = "." ]; then
+                continue
+            fi
+            if [ "$tseg" = ".." ]; then
+                depth=$((depth - 1))
+                [ "$depth" -lt 0 ] && return 1
+            else
+                depth=$((depth + 1))
+            fi
+        done
+    done < <(/usr/bin/find "$base_dir" -type l -print0 2>/dev/null)
+    return 0
+}
+
 handle_restore_commit() {
     if [ "$expected_chunks" -eq 0 ] || [ "$next_seq" -ne "$expected_chunks" ]; then
         printf 'RESTORE_ERR incomplete_chunks\n' >&3
@@ -570,8 +622,14 @@ handle_restore_commit() {
         return
     fi
 
+    if ! validate_tar_entries "$RESTORE_DIR/archive.tar.gz"; then
+        printf 'RESTORE_ERR unsafe_tar_path\n' >&3
+        return
+    fi
+
     /bin/mkdir -p "$RESTORE_DIR/unpack"
-    if ! /bin/tar -xzf "$RESTORE_DIR/archive.tar.gz" -C "$RESTORE_DIR/unpack" 2>/dev/null; then
+    /bin/chown -R 1000:1000 "$RESTORE_DIR"
+    if ! /bin/su -s /bin/sh "$ACTIVE_USER" -c "/bin/tar -xzf '$RESTORE_DIR/archive.tar.gz' -C '$RESTORE_DIR/unpack'" 2>/dev/null; then
         printf 'RESTORE_ERR untar_failed\n' >&3
         return
     fi
@@ -606,41 +664,47 @@ handle_restore_commit() {
         return
     fi
 
+    if ! validate_unpacked_symlinks "$unpacked_entrada"; then
+        /bin/rm -rf "$RESTORE_DIR"
+        printf 'RESTORE_ERR unsafe_symlink\n' >&3
+        return
+    fi
+
     /bin/rm -rf "$HOME_DIR/terminales y mazmorras" "$HOME_DIR/dungeons and terminals" "$HOME_DIR/terminals and dungeons" "$HOME_DIR/donjons et terminaux" "$HOME_DIR/terminaux et donjons"
     /bin/mkdir -p "$GAME_DIR"
     /bin/mv "$unpacked_entrada" "$ENTRADA"
 
-    if [ -f "$RESTORE_DIR/unpack/.bash_history" ]; then
+    if [ -f "$RESTORE_DIR/unpack/.bash_history" ] && [ ! -L "$RESTORE_DIR/unpack/.bash_history" ]; then
         /bin/cp "$RESTORE_DIR/unpack/.bash_history" "$HISTORY_FILE"
     else
         : > "$HISTORY_FILE"
     fi
 
-    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_session.env" ]; then
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_session.env" ] && [ ! -L "$RESTORE_DIR/unpack/.bashcrawl_session.env" ]; then
         /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_session.env" "$SESSION_ENV"
         /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_session.env" "$RESUME_ENV"
     fi
 
-    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_inv" ]; then
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_inv" ] && [ ! -L "$RESTORE_DIR/unpack/.bashcrawl_inv" ]; then
         /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_inv" "$INV_FILE"
     else
         : > "$INV_FILE"
     fi
 
-    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_pwd" ]; then
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_pwd" ] && [ ! -L "$RESTORE_DIR/unpack/.bashcrawl_pwd" ]; then
         /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_pwd" "$PWD_FILE"
     else
         printf '%s\n' "$ENTRADA" > "$PWD_FILE"
     fi
 
-    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_visited" ]; then
+    if [ -f "$RESTORE_DIR/unpack/.bashcrawl_visited" ] && [ ! -L "$RESTORE_DIR/unpack/.bashcrawl_visited" ]; then
         /bin/cp "$RESTORE_DIR/unpack/.bashcrawl_visited" "$VISITED_FILE"
     else
         printf '.\n' > "$VISITED_FILE"
     fi
 
-    /bin/chown -R 1000:1000 "$GAME_DIR" "$HISTORY_FILE" "$SESSION_ENV" "$INV_FILE" "$PWD_FILE" "$VISITED_FILE" 2>/dev/null || true
-    [ -f "$RESUME_ENV" ] && /bin/chown 1000:1000 "$RESUME_ENV" 2>/dev/null || true
+    /bin/chown -hR 1000:1000 "$GAME_DIR" "$HISTORY_FILE" "$SESSION_ENV" "$INV_FILE" "$PWD_FILE" "$VISITED_FILE" 2>/dev/null || true
+    [ -f "$RESUME_ENV" ] && /bin/chown -h 1000:1000 "$RESUME_ENV" 2>/dev/null || true
 
     /bin/rm -rf "$RESTORE_DIR"
     expected_chunks=0

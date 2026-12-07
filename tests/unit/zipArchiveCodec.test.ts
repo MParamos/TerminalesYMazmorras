@@ -359,4 +359,94 @@ describe("zipArchiveCodec", () => {
     expect(builtFr.reportText).toContain("DONJONS ET TERMINAUX — RAPPORT DE PROGRESSION / RENDU");
     expect(builtFr.reportText).toContain("--- SESSION REPRISE ---");
   });
+
+  test("rechaza symlinks que escapan de entrada/, rutas absolutas y padres symlink incluso con SHA-256 recalculado", async () => {
+    const { isSafeManifestRelPath, isSafeSymlinkTarget } = await import("../../web/src/domain/zipArchiveCodec");
+
+    expect(isSafeManifestRelPath("sotano/armeria/camara/portal")).toBe(true);
+    expect(isSafeManifestRelPath("../etc/passwd")).toBe(false);
+    expect(isSafeManifestRelPath("/etc/passwd")).toBe(false);
+    expect(isSafeManifestRelPath("a\\b")).toBe(false);
+
+    expect(isSafeSymlinkTarget("sotano/armeria/camara/portal", "../../../capilla/patio/aviario/salon")).toBe(true);
+    expect(isSafeSymlinkTarget("sotano/armeria/camara/portal", "../../../../etc/passwd")).toBe(false);
+    expect(isSafeSymlinkTarget("portal", "/etc/passwd")).toBe(false);
+    expect(isSafeSymlinkTarget("sotano/link", "armeria/../../../etc")).toBe(false);
+
+    const buildZipWithCustomManifest = async (
+      manifestMutator: (state: any, entries: Record<string, Uint8Array>) => void,
+    ) => {
+      const built = await buildSaveZip({
+        student: { firstName: "Elena", lastName: "Nito", group: "4º ESO A" },
+        audit: createSampleAudit(),
+        sessionStartedAtIso: "2026-11-24T09:00:00.000Z",
+        savedAtIso: "2026-11-24T09:40:00.000Z",
+        priorTranscript: "",
+        currentRawTranscript: "",
+      });
+      const entries = unzipSync(built.zipBytes);
+      const state = JSON.parse(dec.decode(entries["partida/estado.json"]!));
+      manifestMutator(state, entries);
+      // Recalcular SHA-256 como haría un atacante para verificar que la validación estructural bloquea igual
+      const meta: Record<string, unknown> = {
+        v: 1,
+        student: state.student,
+        sessionStartedAtIso: state.sessionStartedAtIso,
+        savedAtIso: state.savedAtIso,
+        priorTranscript: state.priorTranscript,
+        posixManifest: state.posixManifest,
+        posixUsername: state.posixUsername,
+        difficulty: state.difficulty,
+      };
+      const parts: Uint8Array[] = [
+        enc.encode(JSON.stringify(meta)),
+        enc.encode("\n--HIST--\n"),
+        entries["partida/bash_history"]!,
+        enc.encode("\n--ENV--\n"),
+        entries["partida/sesion.env"]!,
+        enc.encode("\n--VISITED--\n"),
+        entries["partida/visitadas"]!,
+      ];
+      const fileKeys = state.posixManifest
+        .filter((m: any) => m.type === "file")
+        .map((m: any) => m.path)
+        .sort();
+      for (const rel of fileKeys) {
+        parts.push(enc.encode(`\n--FILE:${rel}--\n`));
+        parts.push(entries[`partida/entrada/${rel}`]!);
+      }
+      const total = parts.reduce((acc, p) => acc + p.byteLength, 0);
+      const merged = new Uint8Array(total);
+      let off = 0;
+      for (const p of parts) {
+        merged.set(p, off);
+        off += p.byteLength;
+      }
+      const digest = await crypto.subtle.digest("SHA-256", merged);
+      state.integritySha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+      entries["partida/estado.json"] = enc.encode(JSON.stringify(state));
+      return zipSync(entries);
+    };
+
+    // 1. Symlink relativo escapando de entrada/
+    const zipRelEscape = await buildZipWithCustomManifest((state) => {
+      const portal = state.posixManifest.find((m: any) => m.path === "sotano/portal");
+      portal.linkTarget = "../../../../etc/passwd";
+    });
+    await expect(parseSaveZip(zipRelEscape)).rejects.toMatchObject({ code: "zip_err_invalid_manifest_path" });
+
+    // 2. Symlink absoluto
+    const zipAbsEscape = await buildZipWithCustomManifest((state) => {
+      const portal = state.posixManifest.find((m: any) => m.path === "sotano/portal");
+      portal.linkTarget = "/etc/shadow";
+    });
+    await expect(parseSaveZip(zipAbsEscape)).rejects.toMatchObject({ code: "zip_err_invalid_manifest_path" });
+
+    // 3. Archivo cuya ruta atraviesa un symlink padre
+    const zipSymlinkParent = await buildZipWithCustomManifest((state, entries) => {
+      state.posixManifest.push({ path: "sotano/portal/evil.txt", type: "file", mode: 0o644 });
+      entries["partida/entrada/sotano/portal/evil.txt"] = enc.encode("evil");
+    });
+    await expect(parseSaveZip(zipSymlinkParent)).rejects.toMatchObject({ code: "zip_err_invalid_manifest_path" });
+  });
 });

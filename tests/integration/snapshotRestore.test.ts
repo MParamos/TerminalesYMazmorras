@@ -144,6 +144,81 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
       emulator.serial_send_bytes(1, new TextEncoder().encode("SET_USER abuild norespawn\n"));
       await waitUntil(() => /SET_USER_OK [a-z_][a-z0-9_-]*\n/.test(tty1Text), "SET_USER_OK para abuild", 10000);
       expect(tty1Text).toContain("SET_USER_OK abuild_2");
+
+      // Volver a aventurero y comprobar:
+      // 1) RESTORE con symlink que escapa fuera de entrada/ debe ser rechazado con RESTORE_ERR unsafe_symlink
+      // 2) RESTORE con sesion.env que contiene $(touch /tmp/pwned) NO debe ejecutar comandos al hacer respawn
+      tty1Text = "";
+      emulator.serial_send_bytes(1, new TextEncoder().encode("SET_USER aventurero norespawn\n"));
+      await waitUntil(() => /SET_USER_OK aventurero\n/.test(tty1Text), "SET_USER_OK aventurero", 10000);
+
+      const { buildPosixTar } = await import("../../web/src/domain/posixTar");
+      const { createHash } = await import("node:crypto");
+      const sendRestore = async (tarGz: Uint8Array, expectedMatcher: RegExp, label: string) => {
+        const sha = createHash("sha256").update(tarGz).digest("hex");
+        const b64 = Buffer.from(tarGz).toString("base64");
+        const chunks = Math.ceil(b64.length / 2048);
+        tty1Text = "";
+        emulator.serial_send_bytes(1, new TextEncoder().encode(`RESTORE_BEGIN ${chunks} ${sha}\n`));
+        await waitUntil(() => tty1Text.includes("RESTORE_READY\n"), `RESTORE_READY (${label})`, 5000);
+        for (let seq = 0; seq < chunks; seq++) {
+          const slice = b64.slice(seq * 2048, (seq + 1) * 2048);
+          tty1Text = "";
+          const line = new TextEncoder().encode(`RESTORE_CHUNK ${seq} ${slice}\n`);
+          for (let off = 0; off < line.byteLength; off += 12) {
+            emulator.serial_send_bytes(1, line.subarray(off, off + 12));
+            await new Promise((r) => setTimeout(r, 3));
+          }
+          await waitUntil(() => tty1Text.includes(`RESTORE_OK ${seq}\n`), `RESTORE_OK ${seq} (${label})`, 8000);
+        }
+        tty1Text = "";
+        emulator.serial_send_bytes(1, new TextEncoder().encode("RESTORE_COMMIT\n"));
+        await waitUntil(() => expectedMatcher.test(tty1Text), `RESTORE_COMMIT (${label})`, 10000);
+      };
+
+      const badSymlinkTar = Bun.gzipSync(
+        buildPosixTar([
+          { name: "terminales y mazmorras", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+          { name: "terminales y mazmorras/entrada", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+          {
+            name: "terminales y mazmorras/entrada/escape",
+            type: "symlink",
+            mode: 0o777,
+            content: new Uint8Array(0),
+            linkTarget: "../../etc/passwd",
+          },
+        ]),
+      );
+      await sendRestore(badSymlinkTar, /RESTORE_ERR unsafe_symlink/, "unsafe_symlink");
+
+      const injectionEnvTar = Bun.gzipSync(
+        buildPosixTar([
+          { name: "terminales y mazmorras", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+          { name: "terminales y mazmorras/entrada", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+          {
+            name: ".bashcrawl_session.env",
+            type: "file",
+            mode: 0o644,
+            content: new TextEncoder().encode(
+              "SAVED_PWD='/home/aventurero/terminales y mazmorras/entrada'\nI=$(touch /tmp/pwned_by_env)\nHP=12\n",
+            ),
+          },
+        ]),
+      );
+      tty0Text = "";
+      await sendRestore(injectionEnvTar, /RESTORE_OK\n/, "injection_env");
+      await waitUntil(
+        () => /aventurero@simulador(?:\x1b\[[0-9;]*m)*:.*entrada(?:\x1b\[[0-9;]*m)*\$ $/.test(tty0Text),
+        "respawn tras restore seguro",
+        15000,
+      );
+
+      const checkInjectCmd = "test ! -e /tmp/pwned_by_env && echo NO_EXEC_OK\n";
+      for (let off = 0; off < checkInjectCmd.length; off += 8) {
+        emulator.serial_send_bytes(0, new TextEncoder().encode(checkInjectCmd.slice(off, off + 8)));
+        await new Promise((r) => setTimeout(r, 8));
+      }
+      await waitUntil(() => tty0Text.includes("NO_EXEC_OK"), "sin ejecución de comandos desde sesion.env", 5000);
     } finally {
       await emulator.stop();
       await emulator.destroy();

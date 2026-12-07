@@ -291,6 +291,43 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
  * Valida un `.zip` guardado previamente, comprueba su integridad SHA-256 y reconstruye
  * en RAM un `.tar.gz` POSIX exacto (restaurando permisos `+x` y symlinks desde `estado.json`).
  */
+export function isSafeManifestRelPath(relPath: string): boolean {
+  if (relPath === "") return true;
+  if (relPath.startsWith("/") || relPath.includes("\\") || relPath.includes("\0")) {
+    return false;
+  }
+  const segments = relPath.split("/");
+  return segments.every((seg) => seg.length > 0 && seg !== "." && seg !== "..");
+}
+
+export function isSafeSymlinkTarget(linkRelPath: string, linkTarget: string): boolean {
+  if (!linkTarget || linkTarget.startsWith("/") || linkTarget.includes("\\") || linkTarget.includes("\0")) {
+    return false;
+  }
+  const parentSegments = linkRelPath.split("/").slice(0, -1);
+  let depth = parentSegments.length;
+  for (const seg of linkTarget.split("/")) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") {
+      depth--;
+      if (depth < 0) return false;
+    } else {
+      depth++;
+    }
+  }
+  return true;
+}
+
+function hasSymlinkAncestor(relPath: string, symlinkPaths: ReadonlySet<string>): boolean {
+  const parts = relPath.split("/");
+  let acc = "";
+  for (let i = 0; i < parts.length - 1; i++) {
+    acc = acc ? `${acc}/${parts[i]}` : parts[i]!;
+    if (symlinkPaths.has(acc)) return true;
+  }
+  return false;
+}
+
 export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip> {
   let extracted: Record<string, Uint8Array>;
   try {
@@ -330,6 +367,20 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
   const visitedBytes = extracted[ZIP_VISITED_PATH];
   const { gameDir, entradaPrefix } = gameDirForLang(parsedState.lang);
 
+  const symlinkPaths = new Set<string>();
+  for (const item of parsedState.posixManifest) {
+    if (!isSafeManifestRelPath(item.path)) {
+      throw new SaveZipError(
+        "zip_err_invalid_manifest_path",
+        `Ruta inválida en el manifiesto de partida: ${item.path}`,
+        { path: item.path },
+      );
+    }
+    if (item.path !== "" && item.type === "symlink") {
+      symlinkPaths.add(item.path);
+    }
+  }
+
   const fileContentsByRelPath = new Map<string, Uint8Array>();
   const tarEntries: TarEntry[] = [
     { name: gameDir, type: "dir", mode: 0o755, content: new Uint8Array(0) },
@@ -337,14 +388,14 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
   ];
 
   for (const item of parsedState.posixManifest) {
-    if (item.path.includes("..") || item.path.startsWith("/")) {
+    if (item.path === "") continue;
+    if (hasSymlinkAncestor(item.path, symlinkPaths)) {
       throw new SaveZipError(
         "zip_err_invalid_manifest_path",
         `Ruta inválida en el manifiesto de partida: ${item.path}`,
         { path: item.path },
       );
     }
-    if (item.path === "") continue;
 
     const tarName = `${entradaPrefix}/${item.path}`;
     if (item.type === "dir") {
@@ -355,12 +406,20 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
         content: new Uint8Array(0),
       });
     } else if (item.type === "symlink") {
+      const linkTarget = item.linkTarget ?? "";
+      if (!isSafeSymlinkTarget(item.path, linkTarget)) {
+        throw new SaveZipError(
+          "zip_err_invalid_manifest_path",
+          `Ruta inválida en el manifiesto de partida: ${item.path}`,
+          { path: `${item.path} -> ${linkTarget}` },
+        );
+      }
       tarEntries.push({
         name: tarName,
         type: "symlink",
         mode: item.mode || 0o777,
         content: new Uint8Array(0),
-        linkTarget: item.linkTarget ?? "",
+        linkTarget,
       });
     } else if (item.type === "file") {
       const zipPath = `${ZIP_ENTRADA_PREFIX}/${item.path}`;
