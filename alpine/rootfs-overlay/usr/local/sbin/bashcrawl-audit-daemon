@@ -102,6 +102,35 @@ install_template_for_active_mode() {
     fi
 }
 
+resolve_available_username() {
+    local requested="$1"
+    if [ "$requested" = "$ACTIVE_USER" ]; then
+        printf '%s' "$requested"
+        return 0
+    fi
+    if ! /bin/grep -q "^${requested}:" /etc/passwd /etc/group 2>/dev/null; then
+        printf '%s' "$requested"
+        return 0
+    fi
+    local n=2
+    while [ "$n" -le 999 ]; do
+        local suffix="_$n"
+        local max_stem=$((32 - ${#suffix}))
+        local stem="${requested:0:$max_stem}"
+        while [[ "$stem" == *_ ]] || [[ "$stem" == *- ]]; do
+            [ "${#stem}" -le 1 ] && break
+            stem="${stem%?}"
+        done
+        local candidate="${stem}${suffix}"
+        if [ "$candidate" = "$ACTIVE_USER" ] || ! /bin/grep -q "^${candidate}:" /etc/passwd /etc/group 2>/dev/null; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+        n=$((n + 1))
+    done
+    return 1
+}
+
 handle_set_user() {
     local new_user="$1"
     local mode="${2:-respawn}"
@@ -129,10 +158,12 @@ handle_set_user() {
     fi
 
     if [ "$new_user" != "$ACTIVE_USER" ]; then
-        if /bin/grep -q "^${new_user}:" /etc/passwd /etc/group 2>/dev/null; then
+        local resolved_user=""
+        if ! resolved_user=$(resolve_available_username "$new_user"); then
             printf 'SET_USER_ERR user_exists\n' >&3
             return
         fi
+        new_user="$resolved_user"
 
         local old_user="$ACTIVE_USER"
         local old_home="$HOME_DIR"

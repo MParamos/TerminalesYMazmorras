@@ -106,6 +106,18 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
       expect(historyText).toContain("pwd");
       expect(historyText.split("\n").filter((l) => l && !l.startsWith("#"))).toEqual(["pwd"]);
       expect(audit.checkpointTarGzBase64.length).toBeGreaterThan(1000);
+
+      // Comprobar que incluso si llega un usuario existente en Alpine (/etc/passwd o /etc/group),
+      // el demonio resuelve la colisión con sufijo en lugar de devolver SET_USER_ERR user_exists
+      tty1Text = "";
+      emulator.serial_send_bytes(1, new TextEncoder().encode("SET_USER klogd norespawn\n"));
+      await waitUntil(() => /SET_USER_OK [a-z_][a-z0-9_-]*\n/.test(tty1Text), "SET_USER_OK para klogd", 10000);
+      expect(tty1Text).toContain("SET_USER_OK klogd_2");
+
+      tty1Text = "";
+      emulator.serial_send_bytes(1, new TextEncoder().encode("SET_USER abuild norespawn\n"));
+      await waitUntil(() => /SET_USER_OK [a-z_][a-z0-9_-]*\n/.test(tty1Text), "SET_USER_OK para abuild", 10000);
+      expect(tty1Text).toContain("SET_USER_OK abuild_2");
     } finally {
       await emulator.stop();
       await emulator.destroy();

@@ -31,6 +31,8 @@ describe("studentIdentity (buildPosixUsername)", () => {
   test("protege contra cuentas reservadas del sistema y prefijos numéricos", () => {
     expect(buildPosixUsername({ firstName: "root", lastName: "", group: "" })).toBe("u_root");
     expect(buildPosixUsername({ firstName: "nobody", lastName: "", group: "" })).toBe("u_nobody");
+    expect(buildPosixUsername({ firstName: "klogd", lastName: "", group: "" })).toBe("u_klogd");
+    expect(buildPosixUsername({ firstName: "---", lastName: "abuild", group: "" })).toBe("u_abuild");
     expect(buildPosixUsername({ firstName: "42", lastName: "Bot", group: "" })).toBe("u_42_bot");
     expect(buildPosixUsername({ firstName: "   ", lastName: "!!!", group: "" })).toBe("aventurero");
   });

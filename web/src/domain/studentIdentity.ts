@@ -58,6 +58,8 @@ const RESERVED_POSIX_NAMES = new Set([
   "input",
   "nginx",
   "www-data",
+  "klogd",
+  "abuild",
 ]);
 
 function normalizeNamePart(raw: string): string {
