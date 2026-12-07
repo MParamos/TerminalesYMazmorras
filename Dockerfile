@@ -110,6 +110,7 @@ RUN bun run fetch:v86 \
 # --- Stage 3: Servidor estático ligero nginx:alpine ---
 FROM nginx:1.27-alpine AS runtime
 
+COPY docker/snippets/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web-builder /app/dist/ /usr/share/nginx/html/
 

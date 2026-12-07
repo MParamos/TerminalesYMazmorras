@@ -1,5 +1,4 @@
-import type { SupportedLang } from "../i18n/placeholderNames";
-import type { GameDifficulty } from "./types";
+import type { GameDifficulty, SupportedLang } from "./types";
 
 export interface DungeonRoomDef {
   readonly id: string;

@@ -1,7 +1,6 @@
 import { APP_CONFIG, resolveRelativeAsset } from "../config";
-import type { GameDifficulty, StudentProfile } from "../domain/types";
+import type { GameDifficulty, StudentProfile, SupportedLang } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
-import type { SupportedLang } from "../i18n/placeholderNames";
 import type { TranslationKey } from "../i18n/translations";
 
 export type TopBarStatusState = "loading" | "ready" | "busy" | "error";

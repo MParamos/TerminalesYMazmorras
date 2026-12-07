@@ -1,4 +1,4 @@
-import type { SupportedLang } from "../i18n/placeholderNames";
+export type SupportedLang = "es" | "en" | "fr";
 
 export interface StudentProfile {
   readonly firstName: string;

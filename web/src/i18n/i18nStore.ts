@@ -1,4 +1,4 @@
-import type { SupportedLang } from "./placeholderNames";
+import type { SupportedLang } from "../domain/types";
 import { detectInitialLang, isSupportedLang, t, type TranslationKey } from "./translations";
 
 export type LangChangeListener = (lang: SupportedLang) => void;

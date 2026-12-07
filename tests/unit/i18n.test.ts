@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import type { SupportedLang } from "../../web/src/domain/types";
 import {
   PLACEHOLDER_NAMES,
   pickRandomPlaceholderName,
-  type SupportedLang,
 } from "../../web/src/i18n/placeholderNames";
 import {
   SUPPORTED_LANGS,

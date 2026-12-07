@@ -1,7 +1,7 @@
-import type { GameDifficulty, ParsedSaveZip, StudentProfile } from "../domain/types";
+import type { GameDifficulty, ParsedSaveZip, StudentProfile, SupportedLang } from "../domain/types";
 import { MAX_SAVE_ZIP_BYTES, parseSaveZip, SaveZipError } from "../domain/zipArchiveCodec";
 import { renderFlagSelectorHtml, type I18nStore } from "../i18n/i18nStore";
-import { pickRandomPlaceholderName, type PlaceholderIdentity, type SupportedLang } from "../i18n/placeholderNames";
+import { pickRandomPlaceholderName, type PlaceholderIdentity } from "../i18n/placeholderNames";
 
 export type SessionStartResult =
   | { readonly mode: "new"; readonly student: StudentProfile; readonly difficulty: GameDifficulty }

@@ -1,7 +1,6 @@
 import { buildVisibleMapTree, type VisibleMapNode } from "../domain/dungeonMap";
-import type { GameDifficulty } from "../domain/types";
+import type { GameDifficulty, SupportedLang } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
-import type { SupportedLang } from "../i18n/placeholderNames";
 
 export interface MapModalController {
   open: () => void;

@@ -1,7 +1,6 @@
-import type { SupportedLang } from "../i18n/placeholderNames";
 import { cleanAnsiTranscript } from "./ansiCleaner";
 import { buildPosixUsername } from "./studentIdentity";
-import type { AuditReport, StudentProfile } from "./types";
+import type { AuditReport, StudentProfile, SupportedLang } from "./types";
 
 export function sanitizeFileSlug(text: string): string {
   const cleaned = text
@@ -19,18 +18,6 @@ export function buildDeliveryBaseName(student: StudentProfile, filePrefix = DEFA
   const first = sanitizeFileSlug(student.firstName);
   const last = sanitizeFileSlug(student.lastName);
   return `${cleanPrefix}_${first}_${last}`;
-}
-
-export function parseBashHistoryCommands(rawHistory: string): string[] {
-  const commands: string[] = [];
-  for (const line of rawHistory.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    // Ignorar líneas de timestamp de HISTTIMEFORMAT (#1795470934)
-    if (/^#\d{9,}$/.test(trimmed)) continue;
-    commands.push(trimmed);
-  }
-  return commands;
 }
 
 const RESUME_BANNER_BY_LANG: Readonly<Record<SupportedLang, string>> = {

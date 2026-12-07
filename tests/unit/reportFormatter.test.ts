@@ -3,7 +3,6 @@ import {
   buildDeliveryBaseName,
   formatDeliveryReport,
   mergeTranscripts,
-  parseBashHistoryCommands,
 } from "../../web/src/domain/reportFormatter";
 import type { AuditReport } from "../../web/src/domain/types";
 
@@ -18,11 +17,6 @@ describe("reportFormatter", () => {
       "Donjons_Et_Terminaux_Zacaria_Flores_Pena",
     );
     expect(buildDeliveryBaseName(student, "   ")).toBe("Terminales_Y_Mazmorras_Zacaria_Flores_Pena");
-  });
-
-  test("filtra marcas de tiempo de HISTTIMEFORMAT al leer .bash_history", () => {
-    const cmds = parseBashHistoryCommands("#1795470900\ncat pergamino\n#1795470910\nls -F\n");
-    expect(cmds).toEqual(["cat pergamino", "ls -F"]);
   });
 
   test("genera informe completo con cabecera Terminales y Mazmorras, árbol final y transcripción acumulada", () => {

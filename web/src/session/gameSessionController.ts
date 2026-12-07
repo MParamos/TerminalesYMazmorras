@@ -7,9 +7,9 @@ import type {
   GameDifficulty,
   ProgressSnapshot,
   StudentProfile,
+  SupportedLang,
 } from "../domain/types";
 import { buildSaveZip } from "../domain/zipArchiveCodec";
-import type { SupportedLang } from "../i18n/placeholderNames";
 import type { TranslationKey } from "../i18n/translations";
 import type { SessionStartResult } from "../ui/sessionModal";
 import type { VictoryDetails } from "../ui/victoryModal";

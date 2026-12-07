@@ -7,7 +7,6 @@ import {
   zipSync,
   type Zippable,
 } from "fflate";
-import type { SupportedLang } from "../i18n/placeholderNames";
 import { buildPosixTar, parsePosixTar, type TarEntry } from "./posixTar";
 import {
   buildDeliveryBaseName,
@@ -22,6 +21,7 @@ import type {
   PosixManifestEntry,
   SavedGameStateJson,
   StudentProfile,
+  SupportedLang,
 } from "./types";
 
 const encoder = new TextEncoder();

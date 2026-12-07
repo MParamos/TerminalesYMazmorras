@@ -1,6 +1,11 @@
-import { parseBashHistoryCommands } from "../domain/reportFormatter";
-import type { AuditReport, GameDifficulty, ProgressSnapshot, RawAuditReport } from "../domain/types";
-import type { SupportedLang } from "../i18n/placeholderNames";
+import { parseBashHistoryCommands } from "../domain/bashHistory";
+import type {
+  AuditReport,
+  GameDifficulty,
+  ProgressSnapshot,
+  RawAuditReport,
+  SupportedLang,
+} from "../domain/types";
 
 export interface SerialChannel {
   sendBytes(bytes: Uint8Array): void;

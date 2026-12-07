@@ -1,4 +1,4 @@
-export type SupportedLang = "es" | "en" | "fr";
+import type { SupportedLang } from "../domain/types";
 
 export interface PlaceholderIdentity {
   readonly firstName: string;

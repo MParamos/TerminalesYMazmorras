@@ -1,4 +1,4 @@
-import type { SupportedLang } from "./placeholderNames";
+import type { SupportedLang } from "../domain/types";
 
 export const SUPPORTED_LANGS: readonly SupportedLang[] = ["es", "en", "fr"];
 

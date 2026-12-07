@@ -8,8 +8,8 @@ import type {
   ParsedSaveZip,
   ProgressSnapshot,
   StudentProfile,
+  SupportedLang,
 } from "../../web/src/domain/types";
-import type { SupportedLang } from "../../web/src/i18n/placeholderNames";
 import type { TranslationKey } from "../../web/src/i18n/translations";
 import {
   GameSessionController,
