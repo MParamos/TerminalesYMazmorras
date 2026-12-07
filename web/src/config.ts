@@ -1,3 +1,30 @@
+export interface BuiltAssetPaths {
+  readonly headerLogo: string;
+  readonly v86Wasm: string;
+  readonly seabios: string;
+  readonly vgabios: string;
+  readonly initialStateGz: string;
+  readonly alpinePackagesTxt: string;
+  readonly thirdPartyLicenses: string;
+}
+
+declare const __BUILD_ASSETS__: Partial<BuiltAssetPaths> | undefined;
+
+const DEFAULT_ASSETS: BuiltAssetPaths = {
+  headerLogo: "./assets/logo-terminales-mazmorras.svg",
+  v86Wasm: "./assets/v86/v86.wasm",
+  seabios: "./assets/v86/seabios.bin",
+  vgabios: "./assets/v86/vgabios.bin",
+  initialStateGz: "./assets/vm/initial_state.bin.gz",
+  alpinePackagesTxt: "./ALPINE_PACKAGES.txt",
+  thirdPartyLicenses: "./THIRD_PARTY_LICENSES.md",
+};
+
+const RESOLVED_ASSETS: BuiltAssetPaths =
+  typeof __BUILD_ASSETS__ !== "undefined" && __BUILD_ASSETS__
+    ? { ...DEFAULT_ASSETS, ...__BUILD_ASSETS__ }
+    : DEFAULT_ASSETS;
+
 export const APP_CONFIG = {
   title: "Terminales y Mazmorras",
   subtitle: "Aventura interactiva en terminal POSIX · 4º ESO Digitalización",
@@ -16,15 +43,7 @@ export const APP_CONFIG = {
   contactEmail: "hola@miguelparamos.com",
   bgVideoUrl: "/video/fondowebcomprimido.mp4",
   logoUrl: "/img/mparamos%20logo%20vectorial.svg",
-  assets: {
-    headerLogo: "./assets/logo-terminales-mazmorras.svg",
-    v86Wasm: "./assets/v86/v86.wasm",
-    seabios: "./assets/v86/seabios.bin",
-    vgabios: "./assets/v86/vgabios.bin",
-    initialStateGz: "./assets/vm/initial_state.bin.gz",
-    alpinePackagesTxt: "./ALPINE_PACKAGES.txt",
-    thirdPartyLicenses: "./THIRD_PARTY_LICENSES.md",
-  },
+  assets: RESOLVED_ASSETS,
 } as const;
 
 export function resolveRelativeAsset(relativePath: string): string {

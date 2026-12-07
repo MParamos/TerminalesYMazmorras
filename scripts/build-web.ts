@@ -1,49 +1,148 @@
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const PROJECT_ROOT = resolve(import.meta.dir, "..");
 const WEB_DIR = join(PROJECT_ROOT, "web");
 const DIST_DIR = join(PROJECT_ROOT, "dist");
 
-async function buildWeb(): Promise<void> {
-  rmSync(DIST_DIR, { recursive: true, force: true });
-  mkdirSync(join(DIST_DIR, "assets/v86"), { recursive: true });
-  mkdirSync(join(DIST_DIR, "assets/vm"), { recursive: true });
+const HASH_LENGTH = 10;
+const V86_RUNTIME_FILES = ["libv86.js", "v86.wasm", "v86-fallback.wasm", "seabios.bin", "vgabios.bin"] as const;
 
-  console.log("[1/3] Compilando bundle TypeScript con Bun...");
+export function computeShortHash(chunks: ReadonlyArray<Uint8Array | string>): string {
+  const hash = createHash("sha256");
+  for (const chunk of chunks) {
+    hash.update(chunk);
+  }
+  return hash.digest("hex").slice(0, HASH_LENGTH);
+}
+
+export function versionedFilename(filename: string, hash: string, forcedExt?: string): string {
+  if (forcedExt) {
+    if (!filename.endsWith(forcedExt)) {
+      throw new Error(`El archivo "${filename}" no termina con la extensión esperada "${forcedExt}".`);
+    }
+    const stem = filename.slice(0, -forcedExt.length);
+    return `${stem}.${hash}${forcedExt}`;
+  }
+  const dotIdx = filename.lastIndexOf(".");
+  if (dotIdx <= 0) {
+    return `${filename}.${hash}`;
+  }
+  return `${filename.slice(0, dotIdx)}.${hash}${filename.slice(dotIdx)}`;
+}
+
+export function rewriteIndexHtml(
+  html: string,
+  replacements: ReadonlyArray<readonly [from: string, to: string]>,
+): string {
+  let out = html;
+  for (const [from, to] of replacements) {
+    if (!out.includes(from)) {
+      throw new Error(`No se encontró la referencia "${from}" en index.html para aplicar cache-busting.`);
+    }
+    out = out.replaceAll(from, to);
+  }
+  return out;
+}
+
+function writeHashedFile(srcPath: string, destDir: string, filename: string, forcedExt?: string): string {
+  const bytes = readFileSync(srcPath);
+  const hash = computeShortHash([bytes]);
+  const outName = versionedFilename(filename, hash, forcedExt);
+  writeFileSync(join(destDir, outName), bytes);
+  return outName;
+}
+
+function resolveXtermCssPath(): string {
+  const candidates = [
+    join(WEB_DIR, "node_modules/@xterm/xterm/css/xterm.css"),
+    join(PROJECT_ROOT, "node_modules/@xterm/xterm/css/xterm.css"),
+  ];
+  const found = candidates.find((p) => existsSync(p));
+  if (!found) {
+    throw new Error("No se encontró @xterm/xterm/css/xterm.css. Ejecuta `bun install`.");
+  }
+  return found;
+}
+
+export async function buildWeb(): Promise<void> {
+  rmSync(DIST_DIR, { recursive: true, force: true });
+  const distAssetsDir = join(DIST_DIR, "assets");
+  const distVmDir = join(distAssetsDir, "vm");
+  mkdirSync(distAssetsDir, { recursive: true });
+  mkdirSync(distVmDir, { recursive: true });
+
+  console.log("[1/3] Versionando assets estáticos, v86 y State Snapshot...");
+  const headerLogoFile = writeHashedFile(
+    join(WEB_DIR, "assets/logo-terminales-mazmorras.svg"),
+    distAssetsDir,
+    "logo-terminales-mazmorras.svg",
+  );
+  const mainCssFile = writeHashedFile(join(WEB_DIR, "styles/main.css"), distAssetsDir, "main.css");
+  const xtermCssFile = writeHashedFile(resolveXtermCssPath(), distAssetsDir, "xterm.css");
+
+  const snapshotSrc = join(WEB_DIR, "assets/vm/initial_state.bin.gz");
+  if (!existsSync(snapshotSrc)) {
+    throw new Error(`Falta snapshot requerido: ${snapshotSrc} (ejecuta bun run scripts/generate-snapshot.ts)`);
+  }
+  const snapshotFile = writeHashedFile(snapshotSrc, distVmDir, "initial_state.bin.gz", ".bin.gz");
+
+  const v86Buffers = V86_RUNTIME_FILES.map((file) => {
+    const src = join(WEB_DIR, "assets/v86", file);
+    if (!existsSync(src)) {
+      throw new Error(`Falta artefacto v86 requerido: ${src} (ejecuta bun run scripts/fetch-v86.ts)`);
+    }
+    return { file, bytes: readFileSync(src) };
+  });
+  const v86DirName = `v86-${computeShortHash(v86Buffers.map((entry) => entry.bytes))}`;
+  const distV86Dir = join(distAssetsDir, v86DirName);
+  mkdirSync(distV86Dir, { recursive: true });
+  for (const entry of v86Buffers) {
+    writeFileSync(join(distV86Dir, entry.file), entry.bytes);
+  }
+
+  const assetManifest = {
+    headerLogo: `./assets/${headerLogoFile}`,
+    v86Wasm: `./assets/${v86DirName}/v86.wasm`,
+    seabios: `./assets/${v86DirName}/seabios.bin`,
+    vgabios: `./assets/${v86DirName}/vgabios.bin`,
+    initialStateGz: `./assets/vm/${snapshotFile}`,
+  };
+
+  console.log("[2/3] Compilando bundle TypeScript con Bun...");
   const result = await Bun.build({
     entrypoints: [join(WEB_DIR, "src/main.ts")],
-    outdir: join(DIST_DIR, "assets"),
-    naming: "app.js",
     target: "browser",
     format: "esm",
     minify: true,
     sourcemap: "none",
+    define: {
+      __BUILD_ASSETS__: JSON.stringify(assetManifest),
+    },
   });
 
-  if (!result.success) {
+  if (!result.success || result.outputs.length === 0) {
     for (const log of result.logs) {
       console.error(log);
     }
     throw new Error("Fallo compilando el bundle web con Bun.");
   }
 
-  console.log("[2/3] Copiando HTML, CSS y documentación de licencias...");
-  cpSync(join(WEB_DIR, "index.html"), join(DIST_DIR, "index.html"));
-  cpSync(join(WEB_DIR, "styles/main.css"), join(DIST_DIR, "assets/main.css"));
-  cpSync(
-    join(WEB_DIR, "assets/logo-terminales-mazmorras.svg"),
-    join(DIST_DIR, "assets/logo-terminales-mazmorras.svg"),
-  );
-  const xtermCssCandidates = [
-    join(WEB_DIR, "node_modules/@xterm/xterm/css/xterm.css"),
-    join(PROJECT_ROOT, "node_modules/@xterm/xterm/css/xterm.css"),
-  ];
-  const xtermCssSrc = xtermCssCandidates.find((p) => existsSync(p));
-  if (!xtermCssSrc) {
-    throw new Error("No se encontró @xterm/xterm/css/xterm.css. Ejecuta `bun install`.");
-  }
-  cpSync(xtermCssSrc, join(DIST_DIR, "assets/xterm.css"));
+  const appJsBytes = new Uint8Array(await result.outputs[0]!.arrayBuffer());
+  const appJsFile = versionedFilename("app.js", computeShortHash([appJsBytes]));
+  writeFileSync(join(distAssetsDir, appJsFile), appJsBytes);
+
+  console.log("[3/3] Generando index.html versionado y documentación de licencias...");
+  const rawHtml = readFileSync(join(WEB_DIR, "index.html"), "utf8");
+  const versionedHtml = rewriteIndexHtml(rawHtml, [
+    ["./assets/xterm.css", `./assets/${xtermCssFile}`],
+    ["./assets/main.css", `./assets/${mainCssFile}`],
+    ["./assets/v86/libv86.js", `./assets/${v86DirName}/libv86.js`],
+    ["./assets/app.js", `./assets/${appJsFile}`],
+  ]);
+  writeFileSync(join(DIST_DIR, "index.html"), versionedHtml);
+
   cpSync(join(PROJECT_ROOT, "THIRD_PARTY_LICENSES.md"), join(DIST_DIR, "THIRD_PARTY_LICENSES.md"));
   cpSync(join(PROJECT_ROOT, "LICENSE"), join(DIST_DIR, "LICENSE"));
 
@@ -52,25 +151,14 @@ async function buildWeb(): Promise<void> {
     cpSync(alpinePackages, join(DIST_DIR, "ALPINE_PACKAGES.txt"));
   }
 
-  console.log("[3/3] Copiando artefactos v86 y State Snapshot...");
-  for (const v86File of ["libv86.js", "v86.wasm", "v86-fallback.wasm", "seabios.bin", "vgabios.bin"]) {
-    const src = join(WEB_DIR, "assets/v86", v86File);
-    if (!existsSync(src)) {
-      throw new Error(`Falta artefacto v86 requerido: ${src} (ejecuta bun run scripts/fetch-v86.ts)`);
-    }
-    cpSync(src, join(DIST_DIR, "assets/v86", v86File));
-  }
-
-  const snapshotSrc = join(WEB_DIR, "assets/vm/initial_state.bin.gz");
-  if (!existsSync(snapshotSrc)) {
-    throw new Error(`Falta snapshot requerido: ${snapshotSrc} (ejecuta bun run scripts/generate-snapshot.ts)`);
-  }
-  cpSync(snapshotSrc, join(DIST_DIR, "assets/vm/initial_state.bin.gz"));
-
-  console.log(`Build estático completado en ${DIST_DIR}`);
+  console.log(
+    `Build estático con cache-busting completado en ${DIST_DIR} (app=${appJsFile}, css=${mainCssFile}, vm=${snapshotFile})`,
+  );
 }
 
-buildWeb().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (import.meta.main) {
+  buildWeb().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

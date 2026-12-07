@@ -304,11 +304,11 @@ async function main(): Promise<void> {
       naturalHeight: img.naturalHeight,
     }));
     assert(
-      headerLogoInfo.src.endsWith("/assets/logo-terminales-mazmorras.svg") &&
+      /\/assets\/logo-terminales-mazmorras\.[a-f0-9]{10}\.svg$/.test(headerLogoInfo.src) &&
         headerLogoInfo.complete &&
         headerLogoInfo.naturalWidth > 0 &&
         headerLogoInfo.naturalHeight > 0,
-      `Logo vectorial de cabecera no cargó correctamente: ${JSON.stringify(headerLogoInfo)}`,
+      `Logo vectorial de cabecera no cargó correctamente o sin hash: ${JSON.stringify(headerLogoInfo)}`,
     );
 
     // Verificar logo facial enlazado a miguelparamos.com, aviso de cookies y contacto en el pie
