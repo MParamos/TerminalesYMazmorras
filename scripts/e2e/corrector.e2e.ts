@@ -1,0 +1,232 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "fflate";
+import { getGamePathsForLang } from "../../shared/gameManifest";
+import { buildPosixTar, type TarEntry } from "../../web/src/domain/posixTar";
+import type { AuditReport, GameDifficulty, MilestoneStatus, StudentProfile, SupportedLang } from "../../web/src/domain/types";
+import { buildSaveZip } from "../../web/src/domain/zipArchiveCodec";
+import { assert, runStandaloneSpec, type E2eSpec } from "./helpers";
+
+const enc = new TextEncoder();
+
+function emptyMilestones(): MilestoneStatus {
+  return {
+    capillaVisible: false,
+    bovedaVisible: false,
+    notaVisible: false,
+    estatuaDestruida: false,
+    monstruoDerrotado: false,
+    orbe2Creado: false,
+    orbe3Creado: false,
+    pocionCopiada: false,
+    tamborEliminado: false,
+    magoOscuro: false,
+    fosoFin: false,
+    armaduraCreada: false,
+    portalCamara: false,
+    portalGrieta: false,
+    firmaBiblioteca: false,
+    firmaLaboratorio: false,
+    firmaFoso: false,
+    haraposRecogidos: false,
+    pinguinoAlimentado: false,
+    vidrioBendecido: false,
+    robotEnsamblado: false,
+    robotDerrotado: false,
+    robotMataAlumno: false,
+  };
+}
+
+async function createSampleZipFile(params: {
+  outPath: string;
+  student: StudentProfile;
+  difficulty: GameDifficulty;
+  lang: SupportedLang;
+  dirs: string[];
+  files: Record<string, string>;
+  historyLines: string[];
+}): Promise<void> {
+  const { gameDir, entradaPrefix } = getGamePathsForLang(params.lang);
+  const tarEntries: TarEntry[] = [
+    { name: gameDir, type: "dir", mode: 0o755, content: new Uint8Array(0) },
+    { name: entradaPrefix, type: "dir", mode: 0o755, content: new Uint8Array(0) },
+  ];
+  for (const dir of params.dirs) {
+    tarEntries.push({ name: `${entradaPrefix}/${dir}`, type: "dir", mode: 0o755, content: new Uint8Array(0) });
+  }
+  for (const [rel, content] of Object.entries(params.files)) {
+    tarEntries.push({ name: `${entradaPrefix}/${rel}`, type: "file", mode: 0o644, content: enc.encode(content) });
+  }
+  const rawHistory = params.historyLines.map((line, i) => `#${1795470900 + i * 15}\n${line}`).join("\n") + "\n";
+  const sessionEnv = `SAVED_PWD='/home/student/${entradaPrefix}'\nI=\nHP=15\n`;
+  tarEntries.push({ name: ".bash_history", type: "file", mode: 0o600, content: enc.encode(rawHistory) });
+  tarEntries.push({ name: ".bashcrawl_session.env", type: "file", mode: 0o644, content: enc.encode(sessionEnv) });
+  tarEntries.push({ name: ".bashcrawl_visited", type: "file", mode: 0o644, content: enc.encode(".\n") });
+
+  const audit: AuditReport = {
+    difficulty: params.difficulty,
+    lang: params.lang,
+    currentRoom: "",
+    visitedRooms: [""],
+    loot: {
+      loot_1: { inEntrada: false, inOrigin: false },
+      loot_2: { inEntrada: false, inOrigin: false },
+      loot_3: { inEntrada: false, inOrigin: false },
+      loot_4: { inEntrada: false, inOrigin: false },
+    },
+    mural: { inEntrada: false, inOrigin: false },
+    bombsRemaining: [],
+    signatures: [],
+    milestones: emptyMilestones(),
+    treeText: ".\n",
+    historyCommands: params.historyLines,
+    rawHistoryText: rawHistory,
+    sessionEnvText: sessionEnv,
+    checkpointTarGzBytes: gzipSync(buildPosixTar(tarEntries)),
+  };
+
+  const built = await buildSaveZip({
+    student: params.student,
+    difficulty: params.difficulty,
+    lang: params.lang,
+    audit,
+    sessionStartedAtIso: "2026-12-08T10:00:00.000Z",
+    savedAtIso: "2026-12-08T10:12:00.000Z",
+    priorTranscript: "",
+    currentRawTranscript: "ok",
+  });
+  writeFileSync(params.outPath, built.zipBytes);
+}
+
+export const correctorSpec: E2eSpec = {
+  name: "corrector",
+  async run(env) {
+    const easyZipPath = join(env.tempDownloadDir, "esther_facil.zip");
+    const hardZipPath = join(env.tempDownloadDir, "hugo_dificil.zip");
+    const corruptZipPath = join(env.tempDownloadDir, "archivo_corrupto.zip");
+
+    await createSampleZipFile({
+      outPath: easyZipPath,
+      student: { firstName: "Esther", lastName: "Colero", group: "4ESO-A" },
+      difficulty: "easy",
+      lang: "es",
+      dirs: ["refugio", "pasillo", "galeria", "secreto"],
+      files: {
+        "pasillo/tesoro_cofre.txt": "oro\n",
+        "cuadro.txt": "obra\n",
+        "galeria/cuadro.txt": "obra\n",
+        "llave.txt": "llave\n",
+        "secreto/clave.txt": "dragon\n",
+        "secreto/firma.txt": "Esther Colero\n",
+        "secreto/victoria.txt": "ok\n",
+      },
+      historyLines: [
+        "rm trampa.txt",
+        "mkdir refugio",
+        "cd pasillo",
+        "rmdir sala_vacia",
+        "./cofre",
+        "cp cuadro.txt ..",
+        "mv llave.txt ..",
+        "mv .secreto secreto",
+        "echo dragon > clave.txt",
+        "./guardian",
+      ],
+    });
+
+    await createSampleZipFile({
+      outPath: hardZipPath,
+      student: { firstName: "Hugo", lastName: "First", group: "4ESO-B" },
+      difficulty: "hard",
+      lang: "en",
+      dirs: ["cellar", "cellar/armoury", "cellar/armoury/chamber", "chapel"],
+      files: {
+        "loot_1.txt": "gold\n",
+        "wall_message.txt": "msg\n",
+        "cellar/armoury/chamber/wall_message.txt": "msg\n",
+        "cellar/armoury/chamber/pieces": "broken\n",
+      },
+      historyLines: Array.from({ length: 28 }, (_, i) => `cmd_${i}`),
+    });
+
+    writeFileSync(corruptZipPath, "not-a-valid-zip", "utf8");
+
+    const baseNoSlash = env.baseUrl.replace(/\/+$/, "");
+
+    await env.withTrackedPage(
+      async (page) => {
+        // Comprobar acceso tanto en /corrector como en /corrector/
+        for (const correctorUrl of [`${baseNoSlash}/corrector`, `${baseNoSlash}/corrector/`]) {
+          const res = await page.goto(correctorUrl, { waitUntil: "domcontentloaded" });
+          assert(res && res.status() === 200, `Estado HTTP inesperado en ${correctorUrl}: ${res?.status()}`);
+          const headers = await res.allHeaders();
+          assert(headers["x-content-type-options"] === "nosniff", `Falta nosniff en ${correctorUrl}`);
+          const title = await page.title();
+          assert(title.includes("Corrector Masivo"), `Título inesperado en ${correctorUrl}: ${title}`);
+        }
+
+        // Subir lote mixto (Fácil + Difícil + Corrupto) en un solo paso
+        await page.setInputFiles("#zipFilesInput", [easyZipPath, hardZipPath, corruptZipPath]);
+        await page.waitForSelector("#tableWrapper:not(.is-hidden)", { timeout: 5000 });
+
+        assert((await page.locator("#resultsBody tr.submission-row").count()) === 3, "Se esperaban 3 filas en el lote");
+        const summaryText = (await page.locator("#summaryStrip").textContent()) ?? "";
+        assert(
+          summaryText.includes("1 Fácil") && summaryText.includes("1 Difícil") && summaryText.includes("1 error"),
+          `Resumen mixto inesperado: ${summaryText}`,
+        );
+
+        // Asignar nombre personalizado al primer alumno (en local)
+        const firstLabelInput = page.locator("#resultsBody tr.submission-row").first().locator(".teacher-label-input");
+        await firstLabelInput.fill("Colero, Esther (Real 4A)");
+        await firstLabelInput.blur();
+
+        // Desplegar detalles del primer alumno y verificar checklist de 10 hitos
+        await page.locator("#resultsBody tr.submission-row").first().locator("[data-toggle-detail]").click();
+        assert(
+          (await page.locator("#resultsBody tr.detail-row .detail-check-item.is-done").count()) === 10,
+          "El panel de detalles de Modo Fácil debería mostrar 10 hitos marcados en verde",
+        );
+
+        // Filtrar por Modo Difícil y volver a Todos
+        await page.click('.filter-chip[data-filter="hard"]');
+        assert(
+          (await page.locator("#resultsBody tr.submission-row").count()) === 1,
+          "El filtro Modo Difícil debe mostrar solo 1 fila",
+        );
+        await page.click('.filter-chip[data-filter="all"]');
+        assert((await page.locator("#resultsBody tr.submission-row").count()) === 3, "El filtro Todos debe mostrar 3 filas");
+
+        // Exportar CSV y comprobar que incluye el nombre asignado y las notas
+        const [csvDownload] = await Promise.all([
+          page.waitForEvent("download", { timeout: 10000 }),
+          page.click("#exportCsvBtn"),
+        ]);
+        assert(csvDownload.suggestedFilename().endsWith(".csv"), `CSV inesperado: ${csvDownload.suggestedFilename()}`);
+        const csvPath = join(env.tempDownloadDir, csvDownload.suggestedFilename());
+        await csvDownload.saveAs(csvPath);
+        const csvText = await Bun.file(csvPath).text();
+        assert(csvText.includes("Colero, Esther (Real 4A)"), "Falta el nombre asignado por el profesor en el CSV");
+        assert(csvText.includes("Fácil (10)") && csvText.includes("Difícil (25)"), "Faltan ambos modos en el CSV");
+        assert(csvText.includes("10.00"), "Falta nota 10.00 en el CSV");
+
+        // Cero almacenamiento persistente en el navegador
+        const storage = await page.evaluate(() => ({
+          local: window.localStorage.length,
+          session: window.sessionStorage.length,
+        }));
+        assert(storage.local === 0 && storage.session === 0, "El corrector no debe escribir en localStorage/sessionStorage");
+
+        console.log("[E2E] corrector (/corrector y /corrector/, lote mixto Fácil+Difícil+error, nombres editables y CSV) verificado.");
+      },
+      { assertNoPii: /colero|esther|first/i },
+    );
+  },
+};
+
+if (import.meta.main) {
+  runStandaloneSpec(correctorSpec).catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

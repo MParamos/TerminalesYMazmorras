@@ -457,7 +457,29 @@ export function safeUnzipSaveEntries(zipBytes: Uint8Array): Record<string, Uint8
   return extracted;
 }
 
-export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip> {
+export interface InspectedSaveZip {
+  readonly state: SavedGameStateJson;
+  readonly integrityValid: boolean;
+  readonly zipSha256: string;
+  readonly filesByRelPath: ReadonlyMap<string, Uint8Array>;
+  readonly rawHistoryText: string;
+  readonly sessionEnvText: string;
+  readonly visitedRooms: readonly string[];
+  readonly embeddedReportText: string | null;
+}
+
+interface ExtractedSaveCore {
+  readonly state: SavedGameStateJson;
+  readonly integrityValid: boolean;
+  readonly historyBytes: Uint8Array;
+  readonly sessionEnvBytes: Uint8Array;
+  readonly visitedBytes: Uint8Array | undefined;
+  readonly fileContentsByRelPath: Map<string, Uint8Array>;
+  readonly tarEntries: TarEntry[];
+  readonly embeddedReportText: string | null;
+}
+
+async function extractAndValidateSaveCore(zipBytes: Uint8Array): Promise<ExtractedSaveCore> {
   const extracted = safeUnzipSaveEntries(zipBytes);
 
   const stateBytes = extracted["partida/estado.json"];
@@ -580,39 +602,77 @@ export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip>
     fileContentsByRelPath,
   });
 
-  if (expectedSha !== parsedState.integritySha256) {
+  const rootTxtName = Object.keys(extracted).find((name) => !name.includes("/") && name.endsWith(".txt"));
+  const embeddedReportText = rootTxtName ? decoder.decode(extracted[rootTxtName]!) : null;
+
+  return {
+    state: parsedState,
+    integrityValid: expectedSha === parsedState.integritySha256,
+    historyBytes,
+    sessionEnvBytes,
+    visitedBytes,
+    fileContentsByRelPath,
+    tarEntries,
+    embeddedReportText,
+  };
+}
+
+export async function inspectSaveZipForGrading(zipBytes: Uint8Array): Promise<InspectedSaveZip> {
+  const [core, zipSha256] = await Promise.all([extractAndValidateSaveCore(zipBytes), sha256Hex([zipBytes])]);
+  const visitedRaw = core.visitedBytes ? decoder.decode(core.visitedBytes) : "";
+  const visitedRooms = visitedRaw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => (line === "." ? "" : line));
+
+  return {
+    state: core.state,
+    integrityValid: core.integrityValid,
+    zipSha256,
+    filesByRelPath: core.fileContentsByRelPath,
+    rawHistoryText: decoder.decode(core.historyBytes),
+    sessionEnvText: decoder.decode(core.sessionEnvBytes),
+    visitedRooms: visitedRooms.length > 0 ? visitedRooms : [""],
+    embeddedReportText: core.embeddedReportText,
+  };
+}
+
+export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip> {
+  const core = await extractAndValidateSaveCore(zipBytes);
+  if (!core.integrityValid) {
     throw new SaveZipError(
       "zip_err_sha_mismatch",
       "La verificación de integridad SHA-256 ha fallado: el archivo .zip fue modificado o está corrupto.",
     );
   }
 
-  tarEntries.push({
+  core.tarEntries.push({
     name: ".bash_history",
     type: "file",
     mode: 0o600,
-    content: historyBytes,
+    content: core.historyBytes,
   });
-  tarEntries.push({
+  core.tarEntries.push({
     name: ".bashcrawl_session.env",
     type: "file",
     mode: 0o644,
-    content: sessionEnvBytes,
+    content: core.sessionEnvBytes,
   });
-  if (visitedBytes !== undefined) {
-    tarEntries.push({
+  if (core.visitedBytes !== undefined) {
+    core.tarEntries.push({
       name: ".bashcrawl_visited",
       type: "file",
       mode: 0o644,
-      content: visitedBytes,
+      content: core.visitedBytes,
     });
   }
 
-  const tarBytes = buildPosixTar(tarEntries);
+  const tarBytes = buildPosixTar(core.tarEntries);
   const restoredTarGzBytes = gzipSync(tarBytes, { level: 6 });
 
   return {
-    state: parsedState,
+    state: core.state,
     restoredTarGzBytes,
   };
 }

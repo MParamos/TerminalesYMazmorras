@@ -80,6 +80,7 @@ export async function buildWeb(): Promise<void> {
     "logo-terminales-mazmorras.svg",
   );
   const mainCssFile = writeHashedFile(join(WEB_DIR, "styles/main.css"), distAssetsDir, "main.css");
+  const correctorCssFile = writeHashedFile(join(WEB_DIR, "styles/corrector.css"), distAssetsDir, "corrector.css");
   const xtermCssFile = writeHashedFile(resolveXtermCssPath(), distAssetsDir, "xterm.css");
 
   const snapshotSrc = join(WEB_DIR, "assets/vm/initial_state.bin.gz");
@@ -110,7 +111,7 @@ export async function buildWeb(): Promise<void> {
     initialStateGz: `./assets/vm/${snapshotFile}`,
   };
 
-  console.log("[2/3] Compilando bundle TypeScript con Bun...");
+  console.log("[2/3] Compilando bundles TypeScript con Bun...");
   const result = await Bun.build({
     entrypoints: [join(WEB_DIR, "src/main.ts")],
     target: "browser",
@@ -133,7 +134,26 @@ export async function buildWeb(): Promise<void> {
   const appJsFile = versionedFilename("app.js", computeShortHash([appJsBytes]));
   writeFileSync(join(distAssetsDir, appJsFile), appJsBytes);
 
-  console.log("[3/3] Generando index.html versionado y documentación de licencias...");
+  const correctorResult = await Bun.build({
+    entrypoints: [join(WEB_DIR, "src/corrector/correctorApp.ts")],
+    target: "browser",
+    format: "esm",
+    minify: true,
+    sourcemap: "none",
+  });
+
+  if (!correctorResult.success || correctorResult.outputs.length === 0) {
+    for (const log of correctorResult.logs) {
+      console.error(log);
+    }
+    throw new Error("Fallo compilando el bundle del corrector con Bun.");
+  }
+
+  const correctorJsBytes = new Uint8Array(await correctorResult.outputs[0]!.arrayBuffer());
+  const correctorJsFile = versionedFilename("corrector.js", computeShortHash([correctorJsBytes]));
+  writeFileSync(join(distAssetsDir, correctorJsFile), correctorJsBytes);
+
+  console.log("[3/3] Generando index.html, corrector y documentación de licencias...");
   const rawHtml = readFileSync(join(WEB_DIR, "index.html"), "utf8");
   const versionedHtml = rewriteIndexHtml(rawHtml, [
     ["./assets/xterm.css", `./assets/${xtermCssFile}`],
@@ -142,6 +162,26 @@ export async function buildWeb(): Promise<void> {
     ["./assets/app.js", `./assets/${appJsFile}`],
   ]);
   writeFileSync(join(DIST_DIR, "index.html"), versionedHtml);
+
+  const rawCorrectorHtml = readFileSync(join(WEB_DIR, "corrector.html"), "utf8");
+  const correctorRootHtml = rewriteIndexHtml(rawCorrectorHtml, [
+    ["./assets/main.css", `./assets/${mainCssFile}`],
+    ["./assets/corrector.css", `./assets/${correctorCssFile}`],
+    ["./assets/corrector.js", `./assets/${correctorJsFile}`],
+    ["./assets/logo-terminales-mazmorras.svg", `./assets/${headerLogoFile}`],
+  ]);
+  writeFileSync(join(DIST_DIR, "corrector.html"), correctorRootHtml);
+
+  const distCorrectorDir = join(DIST_DIR, "corrector");
+  mkdirSync(distCorrectorDir, { recursive: true });
+  const correctorSubdirHtml = rewriteIndexHtml(rawCorrectorHtml, [
+    ["./assets/main.css", `../assets/${mainCssFile}`],
+    ["./assets/corrector.css", `../assets/${correctorCssFile}`],
+    ["./assets/corrector.js", `../assets/${correctorJsFile}`],
+    ["./assets/logo-terminales-mazmorras.svg", `../assets/${headerLogoFile}`],
+    ['href="./"', 'href="../"'],
+  ]);
+  writeFileSync(join(distCorrectorDir, "index.html"), correctorSubdirHtml);
 
   cpSync(join(PROJECT_ROOT, "THIRD_PARTY_LICENSES.md"), join(DIST_DIR, "THIRD_PARTY_LICENSES.md"));
   cpSync(join(PROJECT_ROOT, "LICENSE"), join(DIST_DIR, "LICENSE"));
@@ -152,7 +192,7 @@ export async function buildWeb(): Promise<void> {
   }
 
   console.log(
-    `Build estático con cache-busting completado en ${DIST_DIR} (app=${appJsFile}, css=${mainCssFile}, vm=${snapshotFile})`,
+    `Build estático con cache-busting completado en ${DIST_DIR} (app=${appJsFile}, corrector=${correctorJsFile}, css=${mainCssFile}, vm=${snapshotFile})`,
   );
 }
 

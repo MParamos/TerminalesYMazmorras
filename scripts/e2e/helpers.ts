@@ -80,6 +80,7 @@ export async function withE2eEnvironment(fn: (env: E2eEnvironment) => Promise<vo
           if (url.pathname.startsWith(`${SUBPATH}/`)) {
             let rel = url.pathname.slice(`${SUBPATH}/`.length);
             if (!rel || rel.endsWith("/")) rel += "index.html";
+            else if (rel === "corrector") rel = "corrector.html";
             const filePath = resolve(DIST_DIR, rel);
             if (!filePath.startsWith(DIST_DIR) || !existsSync(filePath)) {
               return new Response("Not Found", { status: 404 });

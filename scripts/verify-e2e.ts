@@ -3,12 +3,14 @@ import { uiI18nFooterSpec } from "./e2e/ui-i18n-footer.e2e";
 import { hardModeLifecycleSpec } from "./e2e/hard-mode-lifecycle.e2e";
 import { hardModeResumeSpec } from "./e2e/hard-mode-resume.e2e";
 import { easyModeVictoryAndResumeSpec } from "./e2e/easy-mode-victory-and-resume.e2e";
+import { correctorSpec } from "./e2e/corrector.e2e";
 
 const ALL_SPECS: readonly E2eSpec[] = [
   uiI18nFooterSpec,
   hardModeLifecycleSpec,
   hardModeResumeSpec,
   easyModeVictoryAndResumeSpec,
+  correctorSpec,
 ];
 
 async function main(): Promise<void> {

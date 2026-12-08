@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Corrector Masivo — Terminales y Mazmorras</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f19'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='16' font-weight='bold' fill='%2310b981'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./assets/main.css" />
+  <link rel="stylesheet" href="./assets/corrector.css" />
+  <script type="module" src="./assets/corrector.js"></script>
+</head>
+<body class="corrector-body">
+  <div class="video-container" aria-hidden="true">
+    <video id="bg-video" autoplay muted loop playsinline>
+      <source src="/video/fondowebcomprimido.mp4" type="video/mp4" />
+    </video>
+  </div>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="header-inner corrector-header-inner">
+        <div class="corrector-brand">
+          <a href="./" class="brand-logo-link" title="Volver al simulador">
+            <img src="./assets/logo-terminales-mazmorras.svg" alt="Terminales y Mazmorras" class="brand-logo" />
+          </a>
+          <div class="corrector-title-group">
+            <h1 class="corrector-title">Corrector masivo de entregas (.zip)</h1>
+            <p class="corrector-subtitle">Fácil (10 hitos) y Difícil (25 hitos) mezclables · 100 % local en tu navegador</p>
+          </div>
+        </div>
+        <div class="corrector-header-actions">
+          <span class="corrector-privacy-pill" title="Ningún archivo ni nombre sale de tu equipo">🔒 100 % local</span>
+          <a href="./" class="btn btn-secondary btn-sm">← Volver al simulador</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="correctorRoot" class="corrector-main">
+      <section id="dropZone" class="corrector-dropzone" tabindex="0" role="button" aria-label="Seleccionar o arrastrar archivos .zip de alumnos">
+        <input id="zipFilesInput" type="file" accept=".zip,application/zip" multiple class="sr-only" />
+        <div class="dropzone-icon" aria-hidden="true">📦</div>
+        <div class="dropzone-copy">
+          <p class="dropzone-heading">Arrastra aquí los archivos <code>.zip</code> de tus alumnos o haz clic para seleccionarlos</p>
+          <p class="dropzone-hint">Puedes mezclar entregas de <strong>Modo Fácil</strong> y <strong>Modo Difícil</strong> en cualquier idioma (ES / EN / FR) y seguir añadiendo archivos al lote.</p>
+        </div>
+      </section>
+
+      <section id="summaryStrip" class="corrector-summary" aria-label="Resumen del lote"></section>
+
+      <section class="corrector-toolbar" aria-label="Controles del lote">
+        <div class="toolbar-group toolbar-filters" role="group" aria-label="Filtrar por tipo">
+          <button type="button" class="filter-chip is-active" data-filter="all">Todos</button>
+          <button type="button" class="filter-chip" data-filter="easy">Modo Fácil (10)</button>
+          <button type="button" class="filter-chip" data-filter="hard">Modo Difícil (25)</button>
+          <button type="button" class="filter-chip" data-filter="warnings">Con alertas</button>
+          <button type="button" class="filter-chip" data-filter="errors">Con error</button>
+        </div>
+
+        <div class="toolbar-group toolbar-search-sort">
+          <input id="searchInput" type="search" class="corrector-input" placeholder="Buscar por nombre, alumno, curso o archivo..." aria-label="Buscar entregas" />
+          <select id="sortSelect" class="corrector-select" aria-label="Ordenar entregas">
+            <option value="order">Orden de carga</option>
+            <option value="label">Nombre asignado (A-Z)</option>
+            <option value="score_desc">Nota (mayor a menor)</option>
+            <option value="score_asc">Nota (menor a mayor)</option>
+            <option value="difficulty">Modo (Fácil / Difícil)</option>
+            <option value="warnings">Con alertas primero</option>
+          </select>
+        </div>
+
+        <div class="toolbar-group toolbar-exports">
+          <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm" disabled>Exportar CSV (Excel)</button>
+          <button type="button" id="copyTsvBtn" class="btn btn-secondary btn-sm" disabled>Copiar tabla</button>
+          <button type="button" id="exportLabelsBtn" class="btn btn-secondary btn-sm" disabled>Guardar nombres (.json)</button>
+          <button type="button" id="importLabelsBtn" class="btn btn-secondary btn-sm">Cargar nombres (.json)</button>
+          <input id="importLabelsInput" type="file" accept=".json,application/json" class="sr-only" />
+          <button type="button" id="clearBatchBtn" class="btn btn-danger btn-sm" disabled>Limpiar lote</button>
+        </div>
+      </section>
+
+      <div id="statusToast" class="corrector-toast is-hidden" role="status" aria-live="polite"></div>
+
+      <section class="corrector-table-card" aria-label="Resultados de corrección">
+        <div id="emptyState" class="corrector-empty">
+          Aún no hay entregas cargadas. Suelta arriba uno o varios archivos <code>.zip</code> para corregirlos al instante.
+        </div>
+        <div id="tableWrapper" class="corrector-table-wrapper is-hidden">
+          <table class="corrector-table">
+            <thead>
+              <tr>
+                <th class="col-label">Nombre asignado (editable)</th>
+                <th class="col-mode">Modo</th>
+                <th class="col-progress">Progreso</th>
+                <th class="col-score">Nota /10</th>
+                <th class="col-activity">Actividad</th>
+                <th class="col-alerts">Estado / Alertas</th>
+                <th class="col-actions">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer corrector-footer">
+      <div class="footer-inner">
+        <span>Terminales y Mazmorras · Corrector docente local (sin envío de datos ni almacenamiento en servidor).</span>
+        <span>Evaluación independiente basada en el manifiesto maestro del juego.</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
