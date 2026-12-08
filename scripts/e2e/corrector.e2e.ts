@@ -312,6 +312,56 @@ export const correctorSpec: E2eSpec = {
           `Logo del pie inesperado en /corrector: ${JSON.stringify(footerLogo)}`,
         );
 
+        // Probar traducción reactiva ES -> EN -> FR -> ES usando las banderas
+        await page.selectOption("#competencySelect", "dig-4eso-andalucia");
+        await page.locator("#correctorHeaderLang .flag-btn[data-lang='en']").click();
+        assert(page.url().includes("lang=en"), `URL esperada con lang=en: ${page.url()}`);
+        assert(
+          ((await page.locator(".corrector-title").textContent()) ?? "").includes("Batch submission grader"),
+          "El título del corrector no se tradujo a inglés",
+        );
+        assert(
+          ((await page.locator('.filter-chip[data-filter="easy"]').textContent()) ?? "").trim() === "Easy Mode (1)",
+          "El chip Easy Mode no se tradujo a inglés",
+        );
+        assert(
+          ((await page.locator('#competencyLegend details[data-mapping-difficulty="easy"] summary').textContent()) ?? "").includes(
+            "Milestone – CE mapping (Easy mode)",
+          ),
+          "El accordion fácil no se tradujo a inglés",
+        );
+        assert(
+          ((await page.locator("#correctorFooter").textContent()) ?? "").includes("Local teacher grader"),
+          "El pie del corrector no se tradujo a inglés",
+        );
+
+        await page.locator("#correctorFooter .flag-btn[data-lang='fr']").click();
+        assert(page.url().includes("lang=fr"), `URL esperada con lang=fr: ${page.url()}`);
+        assert(
+          ((await page.locator(".corrector-title").textContent()) ?? "").includes("Correcteur par lots"),
+          "El título del corrector no se tradujo a francés",
+        );
+        assert(
+          ((await page.locator('.filter-chip[data-filter="hard"]').textContent()) ?? "").trim() === "Mode Difficile (1)",
+          "El chip Mode Difficile no se tradujo a francés",
+        );
+        assert(
+          ((await page.locator('#competencyLegend details[data-mapping-difficulty="hard"] summary').textContent()) ?? "").includes(
+            "Correspondance jalons – CE (mode difficile)",
+          ),
+          "El accordion difícil no se tradujo a francés",
+        );
+        assert(
+          ((await page.locator("#correctorFooter").textContent()) ?? "").includes("Correcteur enseignant local"),
+          "El pie del corrector no se tradujo a francés",
+        );
+
+        await page.locator("#correctorHeaderLang .flag-btn[data-lang='es']").click();
+        assert(
+          ((await page.locator(".corrector-title").textContent()) ?? "").includes("Corrector masivo"),
+          "El corrector no volvió correctamente a español",
+        );
+
         // Cero almacenamiento persistente en el navegador
         const storage = await page.evaluate(() => ({
           local: window.localStorage.length,
@@ -319,7 +369,7 @@ export const correctorSpec: E2eSpec = {
         }));
         assert(storage.local === 0 && storage.session === 0, "El corrector no debe escribir en localStorage/sessionStorage");
 
-        console.log("[E2E] corrector (/corrector, lote mixto, corrección competencial 4º ESO, leyenda, pie y CSV) verificado.");
+        console.log("[E2E] corrector (/corrector, lote mixto, competencias 4º ESO, leyenda, pie, i18n ES/EN/FR y CSV) verificado.");
       },
       { assertNoPii: /colero|esther|first/i },
     );

@@ -25,23 +25,29 @@ describe("Pie de página compartido (juego y corrector)", () => {
     expect(html).toContain(`mailto:${APP_CONFIG.contactEmail}`);
   });
 
-  test("buildCorrectorFooterHtml mantiene la misma estructura, logo, licencias y contacto que el juego", () => {
-    const html = buildCorrectorFooterHtml();
+  test("buildCorrectorFooterHtml mantiene estructura, selector de idioma y traducciones ES/EN/FR", () => {
+    const htmlEs = buildCorrectorFooterHtml(new I18nStore("?lang=es"));
+    expect(htmlEs).toContain('class="footer-inner"');
+    expect(htmlEs).toContain('class="footer-top"');
+    expect(htmlEs).toContain('class="footer-bottom"');
+    expect(htmlEs).toContain(`href="${APP_CONFIG.authorUrl}"`);
+    expect(htmlEs).toContain(`src="${APP_CONFIG.logoUrl}"`);
+    expect(htmlEs).toContain(APP_CONFIG.authorName);
+    expect(htmlEs).toContain(`href="${APP_CONFIG.licenseUrl}"`);
+    expect(htmlEs).toContain("Código fuente (Git)");
+    expect(htmlEs).toContain("Corrector docente local");
+    expect(htmlEs).toContain("Umami");
+    expect(htmlEs).toContain(`mailto:${APP_CONFIG.contactEmail}`);
+    expect(htmlEs).toContain('class="lang-selector"');
 
-    expect(html).toContain('class="footer-inner"');
-    expect(html).toContain('class="footer-top"');
-    expect(html).toContain('class="footer-bottom"');
-    expect(html).toContain(`href="${APP_CONFIG.authorUrl}"`);
-    expect(html).toContain(`src="${APP_CONFIG.logoUrl}"`);
-    expect(html).toContain(APP_CONFIG.authorName);
-    expect(html).toContain(`href="${APP_CONFIG.licenseUrl}"`);
-    expect(html).toContain(APP_CONFIG.licenseName);
-    expect(html).toContain(`href="${APP_CONFIG.repoUrl}"`);
-    expect(html).toContain("Código fuente (Git)");
-    expect(html).toContain("Bashcrawl");
-    expect(html).toContain("fflate");
-    expect(html).toContain("Umami");
-    expect(html).toContain(`mailto:${APP_CONFIG.contactEmail}`);
-    expect(html).not.toContain('class="lang-selector"');
+    const htmlEn = buildCorrectorFooterHtml(new I18nStore("?lang=en"));
+    expect(htmlEn).toContain("Source code (Git)");
+    expect(htmlEn).toContain("Local teacher grader");
+    expect(htmlEn).toContain("Found a bug or have questions?");
+
+    const htmlFr = buildCorrectorFooterHtml(new I18nStore("?lang=fr"));
+    expect(htmlFr).toContain("Code source (Git)");
+    expect(htmlFr).toContain("Correcteur enseignant local");
+    expect(htmlFr).toContain("Tu as trouvé un bug ou tu as des questions ?");
   });
 });

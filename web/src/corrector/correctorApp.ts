@@ -11,11 +11,19 @@ import {
   summarizeBatch,
   type GradedSubmission,
   type GradedSubmissionOk,
-  type SubmissionWarning,
   type TeacherLabelMap,
 } from "../domain/batchGrader";
 import { COMPETENCY_FRAMEWORKS, getCompetencyFrameworkById } from "../domain/competencies/registry";
 import type { CompetencyFramework } from "../domain/competencies/types";
+import {
+  applyCorrectorDomTranslations,
+  formatCorrectorWarningMessage,
+  formatCorrectorWarningShort,
+  getBatchExportLabels,
+  tc,
+  type CorrectorTranslationKey,
+} from "../i18n/correctorTranslations";
+import { I18nStore, renderFlagSelectorHtml } from "../i18n/i18nStore";
 import { t, type TranslationKey } from "../i18n/translations";
 import {
   getCompetencyColumnCount,
@@ -54,30 +62,25 @@ function todaySlug(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function shortWarningLabel(warning: SubmissionWarning): string {
-  switch (warning.code) {
-    case "integrity_mismatch":
-      return "SHA-256 alterado";
-    case "duplicate_zip":
-      return "ZIP duplicado";
-    case "duplicate_history":
-      return "Historial idéntico";
-    case "fast_completion":
-      return "Ritmo inusual";
-    case "zero_history_with_progress":
-      return "Sin historial";
-    case "signature_name_mismatch":
-      return "Firma distinta";
-  }
-}
-
 function scoreClass(score: number): string {
   if (score >= 8.5) return "score-pill--high";
   if (score >= 5) return "score-pill--mid";
   return "score-pill--low";
 }
 
+const FILTER_LABEL_KEYS: Readonly<Record<FilterMode, CorrectorTranslationKey>> = {
+  all: "filter_all",
+  easy: "filter_easy",
+  hard: "filter_hard",
+  warnings: "filter_warnings",
+  errors: "filter_errors",
+};
+
 function bootstrapCorrector(): void {
+  const i18n = new I18nStore(window.location.search, {
+    pageTitle: (lang) => tc(lang, "page_title"),
+  });
+
   const dropZone = document.getElementById("dropZone") as HTMLElement;
   const zipFilesInput = document.getElementById("zipFilesInput") as HTMLInputElement;
   const summaryStrip = document.getElementById("summaryStrip") as HTMLElement;
@@ -96,9 +99,14 @@ function bootstrapCorrector(): void {
   const emptyState = document.getElementById("emptyState") as HTMLElement;
   const tableWrapper = document.getElementById("tableWrapper") as HTMLElement;
   const resultsBody = document.getElementById("resultsBody") as HTMLElement;
+  const headerLang = document.getElementById("correctorHeaderLang");
+  if (headerLang) {
+    headerLang.innerHTML = renderFlagSelectorHtml(i18n.t("lang_selector_aria"));
+    i18n.bindFlagButtons(headerLang);
+  }
   const correctorFooter = document.getElementById("correctorFooter");
   if (correctorFooter) {
-    mountCorrectorFooter(correctorFooter);
+    mountCorrectorFooter(correctorFooter, i18n);
   }
   const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".filter-chip[data-filter]"));
 
@@ -134,6 +142,7 @@ function bootstrapCorrector(): void {
   }
 
   function getVisibleSubmissions(): GradedSubmission[] {
+    const lang = i18n.getLang();
     const query = searchQuery.trim().toLowerCase();
     const filtered = submissions.filter((sub) => {
       if (activeFilter === "easy" && (sub.status !== "ok" || sub.difficulty !== "easy")) return false;
@@ -157,7 +166,7 @@ function bootstrapCorrector(): void {
     sorted.sort((a, b) => {
       switch (activeSort) {
         case "label":
-          return a.teacherLabel.localeCompare(b.teacherLabel, "es", { sensitivity: "base" });
+          return a.teacherLabel.localeCompare(b.teacherLabel, lang, { sensitivity: "base" });
         case "score_desc": {
           const sa = a.status === "ok" ? a.scoreOutOf10 : -1;
           const sb = b.status === "ok" ? b.scoreOutOf10 : -1;
@@ -171,7 +180,7 @@ function bootstrapCorrector(): void {
         case "difficulty": {
           const da = a.status === "ok" ? (a.difficulty === "easy" ? 0 : 1) : 2;
           const db = b.status === "ok" ? (b.difficulty === "easy" ? 0 : 1) : 2;
-          return da - db || a.teacherLabel.localeCompare(b.teacherLabel, "es");
+          return da - db || a.teacherLabel.localeCompare(b.teacherLabel, lang);
         }
         case "warnings": {
           const wa = allWarnings(a).length + (a.status === "error" ? 10 : 0);
@@ -186,33 +195,40 @@ function bootstrapCorrector(): void {
   }
 
   function renderSummary(): void {
+    const lang = i18n.getLang();
     const summary = summarizeBatch(submissions);
     const avgText = summary.avgScoreAll !== null ? summary.avgScoreAll.toFixed(2) : "—";
     const avgBreakdownParts: string[] = [];
-    if (summary.avgScoreEasy !== null) avgBreakdownParts.push(`Fácil: ${summary.avgScoreEasy.toFixed(2)}`);
-    if (summary.avgScoreHard !== null) avgBreakdownParts.push(`Difícil: ${summary.avgScoreHard.toFixed(2)}`);
-    const avgSub = avgBreakdownParts.length > 0 ? avgBreakdownParts.join(" · ") : "Sin entregas válidas";
+    if (summary.avgScoreEasy !== null) {
+      avgBreakdownParts.push(tc(lang, "kpi_avg_easy", { avg: summary.avgScoreEasy.toFixed(2) }));
+    }
+    if (summary.avgScoreHard !== null) {
+      avgBreakdownParts.push(tc(lang, "kpi_avg_hard", { avg: summary.avgScoreHard.toFixed(2) }));
+    }
+    const avgSub = avgBreakdownParts.length > 0 ? avgBreakdownParts.join(" · ") : tc(lang, "kpi_avg_none");
+    const errorPart =
+      summary.errorCount > 0 ? tc(lang, "kpi_loaded_error_part", { errors: summary.errorCount }) : "";
 
     summaryStrip.innerHTML = `
       <div class="kpi-card">
-        <span class="kpi-label">Entregas cargadas</span>
+        <span class="kpi-label">${escapeHtml(tc(lang, "kpi_loaded"))}</span>
         <span class="kpi-value">${summary.total}</span>
-        <span class="kpi-sub">${summary.easyCount} Fácil · ${summary.hardCount} Difícil${summary.errorCount > 0 ? ` · ${summary.errorCount} error` : ""}</span>
+        <span class="kpi-sub">${escapeHtml(tc(lang, "kpi_loaded_sub", { easy: summary.easyCount, hard: summary.hardCount, errorPart }))}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Nota media (/10)</span>
+        <span class="kpi-label">${escapeHtml(tc(lang, "kpi_avg_score"))}</span>
         <span class="kpi-value ${summary.avgScoreAll !== null && summary.avgScoreAll >= 5 ? "kpi-value--good" : ""}">${avgText}</span>
         <span class="kpi-sub">${escapeHtml(avgSub)}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Completados 100 %</span>
+        <span class="kpi-label">${escapeHtml(tc(lang, "kpi_completed100"))}</span>
         <span class="kpi-value kpi-value--good">${summary.completed100Count}</span>
-        <span class="kpi-sub">de ${summary.validCount} entregas válidas</span>
+        <span class="kpi-sub">${escapeHtml(tc(lang, "kpi_completed100_sub", { valid: summary.validCount }))}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Alertas / Errores</span>
+        <span class="kpi-label">${escapeHtml(tc(lang, "kpi_alerts_errors"))}</span>
         <span class="kpi-value ${summary.warningCount + summary.errorCount > 0 ? "kpi-value--warn" : ""}">${summary.warningCount + summary.errorCount}</span>
-        <span class="kpi-sub">${summary.warningCount} avisos forenses · ${summary.errorCount} corruptos</span>
+        <span class="kpi-sub">${escapeHtml(tc(lang, "kpi_alerts_errors_sub", { warnings: summary.warningCount, errors: summary.errorCount }))}</span>
       </div>
     `;
   }
@@ -223,31 +239,33 @@ function bootstrapCorrector(): void {
       competencyLegend.classList.add("is-hidden");
       return;
     }
-    competencyLegend.innerHTML = renderCompetencyLegend(activeFramework);
+    competencyLegend.innerHTML = renderCompetencyLegend(activeFramework, i18n.getLang());
     competencyLegend.classList.remove("is-hidden");
   }
 
   function renderTableHeader(): void {
+    const lang = i18n.getLang();
     resultsHeadRow.innerHTML = `
-      <th class="col-label">Nombre asignado (editable)</th>
-      <th class="col-mode">Modo</th>
-      <th class="col-progress">Progreso</th>
-      <th class="col-score">Nota /10</th>
+      <th class="col-label">${escapeHtml(tc(lang, "col_label"))}</th>
+      <th class="col-mode">${escapeHtml(tc(lang, "col_mode"))}</th>
+      <th class="col-progress">${escapeHtml(tc(lang, "col_progress"))}</th>
+      <th class="col-score">${escapeHtml(tc(lang, "col_score"))}</th>
       ${renderCompetencyHeaderCells(activeFramework)}
-      <th class="col-activity">Actividad</th>
-      <th class="col-alerts">Estado / Alertas</th>
-      <th class="col-actions">Acciones</th>
+      <th class="col-activity">${escapeHtml(tc(lang, "col_activity"))}</th>
+      <th class="col-alerts">${escapeHtml(tc(lang, "col_alerts"))}</th>
+      <th class="col-actions">${escapeHtml(tc(lang, "col_actions"))}</th>
     `;
   }
 
   function renderDetailPanel(sub: GradedSubmission): string {
+    const lang = i18n.getLang();
     if (sub.status === "error") {
       return `
         <div class="detail-section">
-          <div class="detail-heading">Error al leer el archivo</div>
+          <div class="detail-heading">${escapeHtml(tc(lang, "detail_error_heading"))}</div>
           <div class="detail-warning-item is-error">${escapeHtml(sub.errorMessage)}</div>
-          <label class="detail-heading" for="notes-${escapeHtml(sub.id)}">Observaciones del profesor (local)</label>
-          <textarea id="notes-${escapeHtml(sub.id)}" class="detail-notes-input" data-notes-id="${escapeHtml(sub.id)}" placeholder="Anotaciones privadas sobre esta entrega...">${escapeHtml(sub.teacherNotes)}</textarea>
+          <label class="detail-heading" for="notes-${escapeHtml(sub.id)}">${escapeHtml(tc(lang, "detail_notes_label"))}</label>
+          <textarea id="notes-${escapeHtml(sub.id)}" class="detail-notes-input" data-notes-id="${escapeHtml(sub.id)}" placeholder="${escapeHtml(tc(lang, "detail_notes_error_placeholder"))}">${escapeHtml(sub.teacherNotes)}</textarea>
         </div>
       `;
     }
@@ -255,7 +273,7 @@ function bootstrapCorrector(): void {
     const warnings = allWarnings(sub);
     const checklistHtml = sub.checklist
       .map((item) => {
-        const label = t("es", `milestone_${item.id}` as TranslationKey);
+        const label = t(lang, `milestone_${item.id}` as TranslationKey);
         const critBadges = renderMilestoneCriteriaBadges(activeFramework, sub.difficulty, item.id);
         return `
           <li class="detail-check-item ${item.done ? "is-done" : "is-pending"}">
@@ -272,51 +290,51 @@ function bootstrapCorrector(): void {
         ? `<ul class="detail-warning-list">${warnings
             .map(
               (w) =>
-                `<li class="detail-warning-item ${w.severity === "error" ? "is-error" : ""}">⚠ ${escapeHtml(w.message)}</li>`,
+                `<li class="detail-warning-item ${w.severity === "error" ? "is-error" : ""}">⚠ ${escapeHtml(formatCorrectorWarningMessage(w, lang))}</li>`,
             )
             .join("")}</ul>`
-        : `<p class="kpi-sub">Sin anomalías de integridad, ritmo ni similitud con el resto del lote.</p>`;
+        : `<p class="kpi-sub">${escapeHtml(tc(lang, "detail_alerts_none"))}</p>`;
 
     const sigsHtml =
       sub.signatures.length > 0
         ? sub.signatures
             .map(
               (sig) =>
-                `<div class="detail-pre"><strong>${escapeHtml(sig.path)}</strong>\n${escapeHtml(sig.content.trim() || "(vacío)")}</div>`,
+                `<div class="detail-pre"><strong>${escapeHtml(sig.path)}</strong>\n${escapeHtml(sig.content.trim() || tc(lang, "detail_signature_empty"))}</div>`,
             )
             .join("")
-        : `<p class="kpi-sub">No se encontraron archivos de firma en la mazmorra.</p>`;
+        : `<p class="kpi-sub">${escapeHtml(tc(lang, "detail_signatures_none"))}</p>`;
 
     const historyText =
       sub.historyCommands.length > 0
         ? sub.historyCommands.map((cmd, idx) => `${String(idx + 1).padStart(3, " ")}  ${cmd}`).join("\n")
-        : "(Sin comandos registrados)";
+        : tc(lang, "detail_history_empty");
 
     const embeddedReportBlock = sub.embeddedReportText
       ? `<details class="detail-collapsible">
-           <summary>Ver informe .txt incluido en el .zip</summary>
+           <summary>${escapeHtml(tc(lang, "detail_embedded_report_summary"))}</summary>
            <pre class="detail-pre">${escapeHtml(sub.embeddedReportText)}</pre>
          </details>`
       : "";
 
-    const competencyBreakdownHtml = renderCompetencyDetailCard(sub, activeFramework);
+    const competencyBreakdownHtml = renderCompetencyDetailCard(sub, activeFramework, lang);
 
     return `
       <div class="detail-grid">
         <div class="detail-section">
-          <div class="detail-heading">Hitos evaluados independientemente (${sub.doneCount}/${sub.totalCount})</div>
+          <div class="detail-heading">${escapeHtml(tc(lang, "detail_milestones_heading", { done: sub.doneCount, total: sub.totalCount }))}</div>
           <ul class="detail-checklist">${checklistHtml}</ul>
         </div>
         <div class="detail-section">
           ${competencyBreakdownHtml}
-          <div class="detail-heading">Alertas e integridad</div>
+          <div class="detail-heading">${escapeHtml(tc(lang, "detail_alerts_heading"))}</div>
           ${warningsHtml}
-          <div class="detail-heading">Firmas detectadas (${sub.signatures.length})</div>
+          <div class="detail-heading">${escapeHtml(tc(lang, "detail_signatures_heading", { count: sub.signatures.length }))}</div>
           ${sigsHtml}
-          <label class="detail-heading" for="notes-${escapeHtml(sub.id)}">Observaciones del profesor (local)</label>
-          <textarea id="notes-${escapeHtml(sub.id)}" class="detail-notes-input" data-notes-id="${escapeHtml(sub.id)}" placeholder="Anotaciones privadas para la calificación...">${escapeHtml(sub.teacherNotes)}</textarea>
+          <label class="detail-heading" for="notes-${escapeHtml(sub.id)}">${escapeHtml(tc(lang, "detail_notes_label"))}</label>
+          <textarea id="notes-${escapeHtml(sub.id)}" class="detail-notes-input" data-notes-id="${escapeHtml(sub.id)}" placeholder="${escapeHtml(tc(lang, "detail_notes_placeholder"))}">${escapeHtml(sub.teacherNotes)}</textarea>
           <details class="detail-collapsible">
-            <summary>Ver historial de comandos (${sub.historyCommands.length})</summary>
+            <summary>${escapeHtml(tc(lang, "detail_history_summary", { count: sub.historyCommands.length }))}</summary>
             <pre class="detail-pre">${escapeHtml(historyText)}</pre>
           </details>
           ${embeddedReportBlock}
@@ -326,24 +344,25 @@ function bootstrapCorrector(): void {
   }
 
   function renderRow(sub: GradedSubmission): string {
+    const lang = i18n.getLang();
     const isExpanded = expandedIds.has(sub.id);
     const warnings = allWarnings(sub);
     const totalCols = 7 + getCompetencyColumnCount(activeFramework);
 
     const metaText =
       sub.status === "ok"
-        ? `<span>ZIP: ${escapeHtml(sub.fileName)}</span><span>Alumno ZIP: ${escapeHtml(sub.student.firstName)} ${escapeHtml(sub.student.lastName)} (${escapeHtml(sub.student.group || "sin grupo")})</span>`
-        : `<span>ZIP: ${escapeHtml(sub.fileName)}</span><span>Error de formato</span>`;
+        ? `<span>${escapeHtml(tc(lang, "row_zip_prefix"))} ${escapeHtml(sub.fileName)}</span><span>${escapeHtml(tc(lang, "row_student_zip_prefix"))} ${escapeHtml(sub.student.firstName)} ${escapeHtml(sub.student.lastName)} (${escapeHtml(sub.student.group || tc(lang, "row_no_group"))})</span>`
+        : `<span>${escapeHtml(tc(lang, "row_zip_prefix"))} ${escapeHtml(sub.fileName)}</span><span>${escapeHtml(tc(lang, "row_format_error"))}</span>`;
 
     const modeHtml =
       sub.status === "ok"
         ? `<div class="mode-cell">
              <span class="mode-badge ${sub.difficulty === "easy" ? "mode-badge--easy" : "mode-badge--hard"}">
-               ${sub.difficulty === "easy" ? "Fácil · 10" : "Difícil · 25"}
+               ${escapeHtml(sub.difficulty === "easy" ? tc(lang, "row_mode_easy_badge") : tc(lang, "row_mode_hard_badge"))}
              </span>
              <span class="lang-tag">${sub.lang.toUpperCase()}</span>
            </div>`
-        : `<div class="mode-cell"><span class="mode-badge mode-badge--error">ERROR</span></div>`;
+        : `<div class="mode-cell"><span class="mode-badge mode-badge--error">${escapeHtml(tc(lang, "row_mode_error_badge"))}</span></div>`;
 
     const progressHtml =
       sub.status === "ok"
@@ -358,22 +377,22 @@ function bootstrapCorrector(): void {
         ? `<span class="score-pill ${scoreClass(sub.scoreOutOf10)}">${sub.scoreOutOf10.toFixed(2)}</span>`
         : `<span class="score-pill score-pill--low">0.00</span>`;
 
-    const compCellsHtml = renderCompetencyRowCells(sub, activeFramework);
+    const compCellsHtml = renderCompetencyRowCells(sub, activeFramework, lang);
 
     const activityHtml =
       sub.status === "ok"
-        ? `<div class="activity-cell">${sub.historyCommands.length} cmd · ${escapeHtml(formatDuration(sub.durationSeconds))}</div>`
+        ? `<div class="activity-cell">${sub.historyCommands.length} ${escapeHtml(tc(lang, "row_cmd_unit"))} · ${escapeHtml(formatDuration(sub.durationSeconds))}</div>`
         : `<div class="activity-cell">—</div>`;
 
     const alertsHtml =
       sub.status === "error"
-        ? `<div class="alerts-cell"><span class="alert-badge alert-badge--error" title="${escapeHtml(sub.errorMessage)}">✘ Inválido</span></div>`
+        ? `<div class="alerts-cell"><span class="alert-badge alert-badge--error" title="${escapeHtml(sub.errorMessage)}">${escapeHtml(tc(lang, "row_status_invalid"))}</span></div>`
         : warnings.length === 0
-          ? `<div class="alerts-cell"><span class="alert-badge alert-badge--ok">✔ OK</span></div>`
+          ? `<div class="alerts-cell"><span class="alert-badge alert-badge--ok">${escapeHtml(tc(lang, "row_status_ok"))}</span></div>`
           : `<div class="alerts-cell">${warnings
               .map(
                 (w) =>
-                  `<span class="alert-badge ${w.severity === "error" ? "alert-badge--error" : "alert-badge--warn"}" title="${escapeHtml(w.message)}">⚠ ${escapeHtml(shortWarningLabel(w))}</span>`,
+                  `<span class="alert-badge ${w.severity === "error" ? "alert-badge--error" : "alert-badge--warn"}" title="${escapeHtml(formatCorrectorWarningMessage(w, lang))}">⚠ ${escapeHtml(formatCorrectorWarningShort(w, lang))}</span>`,
               )
               .join("")}</div>`;
 
@@ -386,8 +405,8 @@ function bootstrapCorrector(): void {
               class="teacher-label-input"
               data-label-id="${escapeHtml(sub.id)}"
               value="${escapeHtml(sub.teacherLabel)}"
-              aria-label="Nombre asignado para ${escapeHtml(sub.fileName)}"
-              placeholder="Escribe el nombre real del alumno..."
+              aria-label="${escapeHtml(tc(lang, "row_label_aria", { file: sub.fileName }))}"
+              placeholder="${escapeHtml(tc(lang, "row_label_placeholder"))}"
             />
             <div class="submission-meta">${metaText}</div>
           </div>
@@ -401,9 +420,9 @@ function bootstrapCorrector(): void {
         <td>
           <div class="row-actions">
             <button type="button" class="btn btn-secondary btn-sm" data-toggle-detail="${escapeHtml(sub.id)}" aria-expanded="${isExpanded}">
-              ${isExpanded ? "Ocultar" : "Detalles"}
+              ${escapeHtml(isExpanded ? tc(lang, "row_btn_hide") : tc(lang, "row_btn_details"))}
             </button>
-            <button type="button" class="btn btn-danger btn-sm" data-remove-id="${escapeHtml(sub.id)}" title="Quitar del lote" aria-label="Quitar ${escapeHtml(sub.fileName)}">✕</button>
+            <button type="button" class="btn btn-danger btn-sm" data-remove-id="${escapeHtml(sub.id)}" title="${escapeHtml(tc(lang, "row_btn_remove_title"))}" aria-label="${escapeHtml(tc(lang, "row_btn_remove_aria", { file: sub.fileName }))}">✕</button>
           </div>
         </td>
       </tr>
@@ -416,24 +435,18 @@ function bootstrapCorrector(): void {
     return mainRow + detailRow;
   }
 
-  const FILTER_LABELS: Readonly<Record<FilterMode, string>> = {
-    all: "Todos",
-    easy: "Modo Fácil",
-    hard: "Modo Difícil",
-    warnings: "Con alertas",
-    errors: "Con error",
-  };
-
   function renderFilterCounts(): void {
+    const lang = i18n.getLang();
     const counts = getFilterCounts(submissions);
     for (const btn of filterButtons) {
       const mode = btn.dataset.filter as FilterMode | undefined;
       if (!mode) continue;
-      btn.textContent = `${FILTER_LABELS[mode]} (${counts[mode]})`;
+      btn.textContent = `${tc(lang, FILTER_LABEL_KEYS[mode])} (${counts[mode]})`;
     }
   }
 
   function renderAll(): void {
+    const lang = i18n.getLang();
     renderSummary();
     renderFilterCounts();
     renderLegend();
@@ -455,7 +468,7 @@ function bootstrapCorrector(): void {
 
     const visible = getVisibleSubmissions();
     if (visible.length === 0) {
-      resultsBody.innerHTML = `<tr><td colspan="${totalCols}" class="corrector-empty">Ninguna entrega coincide con el filtro o búsqueda actual.</td></tr>`;
+      resultsBody.innerHTML = `<tr><td colspan="${totalCols}" class="corrector-empty">${escapeHtml(tc(lang, "empty_filtered"))}</td></tr>`;
       return;
     }
     resultsBody.innerHTML = visible.map(renderRow).join("");
@@ -485,7 +498,7 @@ function bootstrapCorrector(): void {
     renderAll();
 
     const okCount = submissions.filter((s): s is GradedSubmissionOk => s.status === "ok").length;
-    showToast(`Añadida(s) ${added} entrega(s). Total en lote: ${submissions.length} (${okCount} válidas).`);
+    showToast(tc(i18n.getLang(), "toast_ingested", { added, total: submissions.length, ok: okCount }));
   }
 
   dropZone.addEventListener("click", () => zipFilesInput.click());
@@ -604,26 +617,31 @@ function bootstrapCorrector(): void {
 
   exportCsvBtn.addEventListener("click", () => {
     if (submissions.length === 0) return;
-    const csv = buildBatchCsv(getVisibleSubmissions(), activeFramework);
-    triggerDownload(csv, `Correccion_Terminales_Y_Mazmorras_${todaySlug()}.csv`, "text/csv;charset=utf-8");
-    showToast("CSV exportado para Excel / LibreOffice Calc.");
+    const lang = i18n.getLang();
+    const csv = buildBatchCsv(getVisibleSubmissions(), activeFramework, getBatchExportLabels(lang));
+    triggerDownload(csv, tc(lang, "export_csv_filename", { date: todaySlug() }), "text/csv;charset=utf-8");
+    showToast(tc(lang, "toast_csv_exported"));
   });
 
   copyTsvBtn.addEventListener("click", async () => {
     if (submissions.length === 0) return;
+    const lang = i18n.getLang();
     try {
-      await navigator.clipboard.writeText(buildBatchTsv(getVisibleSubmissions(), activeFramework));
-      showToast("Tabla copiada al portapapeles (lista para pegar en Excel / Sheets).");
+      await navigator.clipboard.writeText(
+        buildBatchTsv(getVisibleSubmissions(), activeFramework, getBatchExportLabels(lang)),
+      );
+      showToast(tc(lang, "toast_tsv_copied"));
     } catch {
-      showToast("No se pudo acceder al portapapeles. Usa Exportar CSV.", true);
+      showToast(tc(lang, "toast_tsv_failed"), true);
     }
   });
 
   exportLabelsBtn.addEventListener("click", () => {
     if (submissions.length === 0) return;
+    const lang = i18n.getLang();
     const json = exportTeacherLabelsJson(submissions);
-    triggerDownload(json, `Etiquetas_Corrector_${todaySlug()}.json`, "application/json;charset=utf-8");
-    showToast("Nombres y observaciones guardados en archivo .json local.");
+    triggerDownload(json, tc(lang, "export_labels_filename", { date: todaySlug() }), "application/json;charset=utf-8");
+    showToast(tc(lang, "toast_labels_exported"));
   });
 
   importLabelsBtn.addEventListener("click", () => importLabelsInput.click());
@@ -631,6 +649,7 @@ function bootstrapCorrector(): void {
     const file = importLabelsInput.files?.[0];
     importLabelsInput.value = "";
     if (!file) return;
+    const lang = i18n.getLang();
     try {
       const parsed = parseTeacherLabelsJson(await file.text());
       savedLabelOverrides = { ...savedLabelOverrides, ...parsed };
@@ -647,7 +666,7 @@ function bootstrapCorrector(): void {
       });
       recomputeForensics();
       renderAll();
-      showToast(`Etiquetas cargadas (${Object.keys(parsed).length} en archivo, ${applied} aplicadas al lote actual).`);
+      showToast(tc(lang, "toast_labels_imported", { total: Object.keys(parsed).length, applied }));
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), true);
     }
@@ -657,9 +676,16 @@ function bootstrapCorrector(): void {
     submissions = [];
     expandedIds.clear();
     renderAll();
-    showToast("Lote limpiado.");
+    showToast(tc(i18n.getLang(), "toast_batch_cleared"));
   });
 
+  i18n.subscribe((lang) => {
+    applyCorrectorDomTranslations(document, lang);
+    renderAll();
+  });
+
+  i18n.applyToDocument(false);
+  applyCorrectorDomTranslations(document, i18n.getLang());
   renderAll();
 }
 

@@ -1,4 +1,5 @@
 import { APP_CONFIG, resolveRelativeAsset } from "../config";
+import { tc } from "../i18n/correctorTranslations";
 import { renderFlagSelectorHtml, type I18nStore } from "../i18n/i18nStore";
 
 interface FooterShellOptions {
@@ -80,29 +81,32 @@ export function mountFooter(footerEl: HTMLElement, i18n: I18nStore): void {
 
 /**
  * Construye el HTML del pie de página del corrector masivo con la misma identidad visual,
- * autoría, licencias y aviso de privacidad local que el simulador principal.
+ * selector de idioma ES/EN/FR, autoría, licencias y aviso de privacidad local que el simulador.
  */
-export function buildCorrectorFooterHtml(): string {
+export function buildCorrectorFooterHtml(i18n: I18nStore): string {
   const { licenses } = APP_CONFIG;
+  const lang = i18n.getLang();
   return renderFooterShell({
-    byHtml: `<span>Por</span>`,
-    sourceCodeHtml: `<a href="${APP_CONFIG.repoUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">Código fuente (Git)</a>`,
+    byHtml: `<span data-i18n="footer_by">${i18n.t("footer_by")}</span>`,
+    sourceCodeHtml: `<a href="${APP_CONFIG.repoUrl}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link" data-i18n="footer_source_code">${i18n.t("footer_source_code")}</a>`,
+    extraLeftHtml: renderFlagSelectorHtml(i18n.t("lang_selector_aria")),
     rightHtml: `
-      Corrector docente local ·
-      Basado en <strong>Bashcrawl</strong> (<a href="${licenses.gplv3}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">GPLv3</a>) ·
+      <span data-ci18n="footer_role">${tc(lang, "footer_role")}</span> ·
+      <span data-i18n="footer_based_on">${i18n.t("footer_based_on")}</span> <strong>Bashcrawl</strong> (<a href="${licenses.gplv3}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">GPLv3</a>) ·
       <strong>fflate</strong> (<a href="${licenses.mit}" target="_blank" rel="noopener noreferrer" class="mparamos-link footer-link">MIT</a>) ·
-      Evaluación independiente basada en el manifiesto maestro del juego
+      <span data-ci18n="footer_manifest">${tc(lang, "footer_manifest")}</span>
     `,
-    cookiesNoticeHtml: `<span>Este sitio usa exclusivamente cookies técnicas esenciales y analítica anónima (Umami en servidor propio, sin cookies de rastreo). No almacena datos personales ni cede información a terceros; los archivos .zip y los nombres asignados permanecen solo en la memoria local de tu navegador.</span>`,
-    contactPromptHtml: `<span>¿Has encontrado algún error o tienes dudas?</span>`,
+    cookiesNoticeHtml: `<span data-ci18n="footer_cookies_notice">${tc(lang, "footer_cookies_notice")}</span>`,
+    contactPromptHtml: `<span data-i18n="footer_contact_prompt">${i18n.t("footer_contact_prompt")}</span>`,
   });
 }
 
 /**
- * Monta el pie de página homogéneo en `/corrector`.
+ * Monta el pie de página homogéneo e internacionalizado en `/corrector`.
  */
-export function mountCorrectorFooter(footerEl: HTMLElement): void {
+export function mountCorrectorFooter(footerEl: HTMLElement, i18n: I18nStore): void {
   footerEl.className = "site-footer";
-  footerEl.innerHTML = buildCorrectorFooterHtml();
+  footerEl.innerHTML = buildCorrectorFooterHtml(i18n);
+  i18n.bindFlagButtons(footerEl);
 }
 

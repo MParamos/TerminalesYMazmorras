@@ -18,6 +18,7 @@ export interface SubmissionWarning {
   readonly code: SubmissionWarningCode;
   readonly severity: "error" | "warn";
   readonly message: string;
+  readonly params?: Readonly<Record<string, string | number>>;
 }
 
 export interface GradedSubmissionBase {
@@ -198,6 +199,7 @@ export async function gradeSubmissionZip(
         code: "zero_history_with_progress",
         severity: "warn",
         message: `Hay ${doneCount} hitos completados pero .bash_history está vacío.`,
+        params: { done: doneCount },
       });
     } else if (
       (difficulty === "easy" &&
@@ -211,6 +213,12 @@ export async function gradeSubmissionZip(
         code: "fast_completion",
         severity: "warn",
         message: `Ritmo inusual: ${doneCount}/${totalCount} hitos en ${formatDuration(durationSeconds)} con ${historyCommands.length} comandos.`,
+        params: {
+          done: doneCount,
+          total: totalCount,
+          duration: formatDuration(durationSeconds),
+          commands: historyCommands.length,
+        },
       });
     }
 
@@ -312,6 +320,7 @@ export function analyzeBatchForensics(submissions: readonly GradedSubmission[]):
         code: "duplicate_zip",
         severity: "warn",
         message: `Archivo .zip idéntico (SHA-256) a: ${peerNames}.`,
+        params: { peers: peerNames },
       });
     }
 
@@ -326,6 +335,7 @@ export function analyzeBatchForensics(submissions: readonly GradedSubmission[]):
           code: "duplicate_history",
           severity: "warn",
           message: `Secuencia de comandos (.bash_history) idéntica a: ${peerNames}.`,
+          params: { peers: peerNames },
         });
       }
     }
@@ -382,6 +392,53 @@ export function getFilterCounts(submissions: readonly GradedSubmission[]): Filte
   };
 }
 
+export interface BatchExportLabels {
+  readonly colLabel: string;
+  readonly colZip: string;
+  readonly colStudent: string;
+  readonly colGroup: string;
+  readonly colMode: string;
+  readonly colLang: string;
+  readonly colMilestones: string;
+  readonly colTotal: string;
+  readonly colPercent: string;
+  readonly colScore: string;
+  readonly colCommands: string;
+  readonly colDuration: string;
+  readonly colIntegrity: string;
+  readonly colAlerts: string;
+  readonly colNotes: string;
+  readonly modeEasy: string;
+  readonly modeHard: string;
+  readonly integrityOk: string;
+  readonly integrityAltered: string;
+  readonly errorValue: string;
+  readonly formatWarning?: (warning: SubmissionWarning) => string;
+}
+
+const DEFAULT_BATCH_EXPORT_LABELS: BatchExportLabels = {
+  colLabel: "Nombre asignado",
+  colZip: "Archivo ZIP",
+  colStudent: "Alumno (ZIP)",
+  colGroup: "Grupo",
+  colMode: "Modo",
+  colLang: "Idioma",
+  colMilestones: "Hitos",
+  colTotal: "Total",
+  colPercent: "Completado (%)",
+  colScore: "Nota /10",
+  colCommands: "Comandos",
+  colDuration: "Duración",
+  colIntegrity: "Integridad",
+  colAlerts: "Alertas",
+  colNotes: "Observaciones",
+  modeEasy: "Fácil (10)",
+  modeHard: "Difícil (25)",
+  integrityOk: "OK",
+  integrityAltered: "ALTERADO",
+  errorValue: "ERROR",
+};
+
 function sanitizeSpreadsheetCell(raw: string): string {
   const cleaned = raw.replace(/\r?\n/g, " ").trim();
   if (/^[=+\-@\t]/.test(cleaned)) {
@@ -401,25 +458,27 @@ function escapeCsvCell(raw: string): string {
 function buildExportRows(
   submissions: readonly GradedSubmission[],
   framework?: CompetencyFramework | null,
+  labels: BatchExportLabels = DEFAULT_BATCH_EXPORT_LABELS,
 ): string[][] {
   const compCols = framework ? buildCompetencyColumnSpecs(framework) : [];
+  const formatWarn = labels.formatWarning ?? ((w: SubmissionWarning) => w.message);
   const header = [
-    "Nombre asignado",
-    "Archivo ZIP",
-    "Alumno (ZIP)",
-    "Grupo",
-    "Modo",
-    "Idioma",
-    "Hitos",
-    "Total",
-    "Completado (%)",
-    "Nota /10",
+    labels.colLabel,
+    labels.colZip,
+    labels.colStudent,
+    labels.colGroup,
+    labels.colMode,
+    labels.colLang,
+    labels.colMilestones,
+    labels.colTotal,
+    labels.colPercent,
+    labels.colScore,
     ...compCols.map((c) => c.code),
-    "Comandos",
-    "Duración",
-    "Integridad",
-    "Alertas",
-    "Observaciones",
+    labels.colCommands,
+    labels.colDuration,
+    labels.colIntegrity,
+    labels.colAlerts,
+    labels.colNotes,
   ];
 
   const rows = submissions.map((sub) => {
@@ -429,7 +488,7 @@ function buildExportRows(
         sub.fileName,
         "",
         "",
-        "ERROR",
+        labels.errorValue,
         "",
         "0",
         "0",
@@ -438,7 +497,7 @@ function buildExportRows(
         ...compCols.map(() => ""),
         "0",
         "",
-        "ERROR",
+        labels.errorValue,
         sub.errorMessage,
         sub.teacherNotes,
       ];
@@ -457,13 +516,13 @@ function buildExportRows(
         })()
       : [];
 
-    const warnings = allWarnings(sub).map((w) => w.message).join(" | ");
+    const warnings = allWarnings(sub).map(formatWarn).join(" | ");
     return [
       sub.teacherLabel,
       sub.fileName,
       `${sub.student.firstName} ${sub.student.lastName}`,
       sub.student.group,
-      sub.difficulty === "easy" ? "Fácil (10)" : "Difícil (25)",
+      sub.difficulty === "easy" ? labels.modeEasy : labels.modeHard,
       sub.lang.toUpperCase(),
       String(sub.doneCount),
       String(sub.totalCount),
@@ -472,7 +531,7 @@ function buildExportRows(
       ...compValues,
       String(sub.historyCommands.length),
       formatDuration(sub.durationSeconds),
-      sub.integrityValid ? "OK" : "ALTERADO",
+      sub.integrityValid ? labels.integrityOk : labels.integrityAltered,
       warnings,
       sub.teacherNotes,
     ];
@@ -484,16 +543,18 @@ function buildExportRows(
 export function buildBatchCsv(
   submissions: readonly GradedSubmission[],
   framework?: CompetencyFramework | null,
+  labels?: BatchExportLabels,
 ): string {
-  const lines = buildExportRows(submissions, framework).map((row) => row.map(escapeCsvCell).join(";"));
+  const lines = buildExportRows(submissions, framework, labels).map((row) => row.map(escapeCsvCell).join(";"));
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
 export function buildBatchTsv(
   submissions: readonly GradedSubmission[],
   framework?: CompetencyFramework | null,
+  labels?: BatchExportLabels,
 ): string {
-  return buildExportRows(submissions, framework)
+  return buildExportRows(submissions, framework, labels)
     .map((row) => row.map((cell) => sanitizeSpreadsheetCell(cell).replace(/\t/g, " ")).join("\t"))
     .join("\n");
 }

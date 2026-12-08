@@ -3,6 +3,10 @@ import { detectInitialLang, isSupportedLang, t, type TranslationKey } from "./tr
 
 export type LangChangeListener = (lang: SupportedLang) => void;
 
+export interface I18nStoreOptions {
+  readonly pageTitle?: (lang: SupportedLang) => string;
+}
+
 /**
  * Gestor de idioma en memoria RAM (sin localStorage ni cookies),
  * sincronizado con `?lang=es|en|fr` igual que www.miguelparamos.com.
@@ -10,9 +14,14 @@ export type LangChangeListener = (lang: SupportedLang) => void;
 export class I18nStore {
   private currentLang: SupportedLang;
   private readonly listeners = new Set<LangChangeListener>();
+  private readonly pageTitleResolver?: (lang: SupportedLang) => string;
 
-  constructor(initialSearch = typeof window !== "undefined" ? window.location.search : "") {
+  constructor(
+    initialSearch = typeof window !== "undefined" ? window.location.search : "",
+    options?: I18nStoreOptions,
+  ) {
     this.currentLang = detectInitialLang(initialSearch);
+    this.pageTitleResolver = options?.pageTitle;
   }
 
   getLang(): SupportedLang {
@@ -44,7 +53,9 @@ export class I18nStore {
     if (typeof document === "undefined") return;
 
     document.documentElement.lang = this.currentLang;
-    document.title = this.t("page_title");
+    document.title = this.pageTitleResolver
+      ? this.pageTitleResolver(this.currentLang)
+      : this.t("page_title");
 
     if (syncUrl && typeof window !== "undefined") {
       const url = new URL(window.location.href);

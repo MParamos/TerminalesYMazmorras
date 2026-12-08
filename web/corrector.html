@@ -20,35 +20,36 @@
     <header class="site-header">
       <div class="header-inner corrector-header-inner">
         <div class="corrector-brand">
-          <a href="./" class="brand-logo-link" title="Volver al simulador">
+          <a href="./" class="brand-logo-link" data-ci18n-title="header_back_title" title="Volver al simulador">
             <img src="./assets/logo-terminales-mazmorras.svg" alt="Terminales y Mazmorras" class="brand-logo" />
           </a>
           <div class="corrector-title-group">
-            <h1 class="corrector-title">Corrector masivo de entregas (.zip)</h1>
-            <p class="corrector-subtitle">Fácil (10 hitos) y Difícil (25 hitos) mezclables · 100 % local en tu navegador</p>
+            <h1 class="corrector-title" data-ci18n="header_title">Corrector masivo de entregas (.zip)</h1>
+            <p class="corrector-subtitle" data-ci18n="header_subtitle">Fácil (10 hitos) y Difícil (25 hitos) mezclables · 100 % local en tu navegador</p>
           </div>
         </div>
         <div class="corrector-header-actions">
-          <span class="corrector-privacy-pill" title="Ningún archivo ni nombre sale de tu equipo">🔒 100 % local</span>
-          <a href="./" class="btn btn-secondary btn-sm">← Volver al simulador</a>
+          <div id="correctorHeaderLang"></div>
+          <span class="corrector-privacy-pill" data-ci18n="header_privacy_pill" data-ci18n-title="header_privacy_title" title="Ningún archivo ni nombre sale de tu equipo">🔒 100 % local</span>
+          <a href="./" class="btn btn-secondary btn-sm" data-ci18n="header_back_btn">← Volver al simulador</a>
         </div>
       </div>
     </header>
 
     <main id="correctorRoot" class="corrector-main">
-      <section id="dropZone" class="corrector-dropzone" tabindex="0" role="button" aria-label="Seleccionar o arrastrar archivos .zip de alumnos">
+      <section id="dropZone" class="corrector-dropzone" tabindex="0" role="button" data-ci18n-aria-label="dropzone_aria" aria-label="Seleccionar o arrastrar archivos .zip de alumnos">
         <input id="zipFilesInput" type="file" accept=".zip,application/zip" multiple class="sr-only" />
         <div class="dropzone-icon" aria-hidden="true">📦</div>
         <div class="dropzone-copy">
-          <p class="dropzone-heading">Arrastra aquí los archivos <code>.zip</code> de tus alumnos o haz clic para seleccionarlos</p>
-          <p class="dropzone-hint">Puedes mezclar entregas de <strong>Modo Fácil</strong> y <strong>Modo Difícil</strong> en cualquier idioma (ES / EN / FR) y seguir añadiendo archivos al lote.</p>
+          <p class="dropzone-heading" data-ci18n-html="dropzone_heading_html">Arrastra aquí los archivos <code>.zip</code> de tus alumnos o haz clic para seleccionarlos</p>
+          <p class="dropzone-hint" data-ci18n-html="dropzone_hint_html">Puedes mezclar entregas de <strong>Modo Fácil</strong> y <strong>Modo Difícil</strong> en cualquier idioma (ES / EN / FR) y seguir añadiendo archivos al lote.</p>
         </div>
       </section>
 
-      <section id="summaryStrip" class="corrector-summary" aria-label="Resumen del lote"></section>
+      <section id="summaryStrip" class="corrector-summary" data-ci18n-aria-label="summary_aria" aria-label="Resumen del lote"></section>
 
-      <section class="corrector-toolbar" aria-label="Controles del lote">
-        <div class="toolbar-group toolbar-filters" role="group" aria-label="Filtrar por tipo">
+      <section class="corrector-toolbar" data-ci18n-aria-label="toolbar_aria" aria-label="Controles del lote">
+        <div class="toolbar-group toolbar-filters" role="group" data-ci18n-aria-label="filter_group_aria" aria-label="Filtrar por tipo">
           <button type="button" class="filter-chip is-active" data-filter="all">Todos (0)</button>
           <button type="button" class="filter-chip" data-filter="easy">Modo Fácil (0)</button>
           <button type="button" class="filter-chip" data-filter="hard">Modo Difícil (0)</button>
@@ -57,40 +58,40 @@
         </div>
 
         <div class="toolbar-group toolbar-search-sort">
-          <input id="searchInput" type="search" class="corrector-input" placeholder="Buscar por nombre, alumno, curso o archivo..." aria-label="Buscar entregas" />
-          <select id="sortSelect" class="corrector-select" aria-label="Ordenar entregas">
-            <option value="order">Orden de carga</option>
-            <option value="label">Nombre asignado (A-Z)</option>
-            <option value="score_desc">Nota (mayor a menor)</option>
-            <option value="score_asc">Nota (menor a mayor)</option>
-            <option value="difficulty">Modo (Fácil / Difícil)</option>
-            <option value="warnings">Con alertas primero</option>
+          <input id="searchInput" type="search" class="corrector-input" data-ci18n-placeholder="search_placeholder" data-ci18n-aria-label="search_aria" placeholder="Buscar por nombre, alumno, curso o archivo..." aria-label="Buscar entregas" />
+          <select id="sortSelect" class="corrector-select" data-ci18n-aria-label="sort_aria" aria-label="Ordenar entregas">
+            <option value="order" data-ci18n="sort_order">Orden de carga</option>
+            <option value="label" data-ci18n="sort_label">Nombre asignado (A-Z)</option>
+            <option value="score_desc" data-ci18n="sort_score_desc">Nota (mayor a menor)</option>
+            <option value="score_asc" data-ci18n="sort_score_asc">Nota (menor a mayor)</option>
+            <option value="difficulty" data-ci18n="sort_difficulty">Modo (Fácil / Difícil)</option>
+            <option value="warnings" data-ci18n="sort_warnings">Con alertas primero</option>
           </select>
         </div>
 
         <div class="toolbar-group toolbar-competency">
-          <label for="competencySelect" class="toolbar-label">Corrección competencial:</label>
-          <select id="competencySelect" class="corrector-select corrector-select--competency" aria-label="Corrección competencial">
-            <option value="">Nada</option>
+          <label for="competencySelect" class="toolbar-label" data-ci18n="competency_label">Corrección competencial:</label>
+          <select id="competencySelect" class="corrector-select corrector-select--competency" data-ci18n-aria-label="competency_aria" aria-label="Corrección competencial">
+            <option value="" data-ci18n="competency_none">Nada</option>
           </select>
         </div>
 
         <div class="toolbar-group toolbar-exports">
-          <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm" disabled>Exportar CSV (Excel)</button>
-          <button type="button" id="copyTsvBtn" class="btn btn-secondary btn-sm" disabled>Copiar tabla</button>
-          <button type="button" id="exportLabelsBtn" class="btn btn-secondary btn-sm" disabled>Guardar nombres (.json)</button>
-          <button type="button" id="importLabelsBtn" class="btn btn-secondary btn-sm">Cargar nombres (.json)</button>
+          <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm" data-ci18n="btn_export_csv" disabled>Exportar CSV (Excel)</button>
+          <button type="button" id="copyTsvBtn" class="btn btn-secondary btn-sm" data-ci18n="btn_copy_tsv" disabled>Copiar tabla</button>
+          <button type="button" id="exportLabelsBtn" class="btn btn-secondary btn-sm" data-ci18n="btn_export_labels" disabled>Guardar nombres (.json)</button>
+          <button type="button" id="importLabelsBtn" class="btn btn-secondary btn-sm" data-ci18n="btn_import_labels">Cargar nombres (.json)</button>
           <input id="importLabelsInput" type="file" accept=".json,application/json" class="sr-only" />
-          <button type="button" id="clearBatchBtn" class="btn btn-danger btn-sm" disabled>Limpiar lote</button>
+          <button type="button" id="clearBatchBtn" class="btn btn-danger btn-sm" data-ci18n="btn_clear_batch" disabled>Limpiar lote</button>
         </div>
       </section>
 
       <div id="statusToast" class="corrector-toast is-hidden" role="status" aria-live="polite"></div>
 
-      <section id="competencyLegend" class="corrector-legend is-hidden" aria-label="Leyenda de competencias específicas y criterios de evaluación"></section>
+      <section id="competencyLegend" class="corrector-legend is-hidden" data-ci18n-aria-label="legend_aria" aria-label="Leyenda de competencias específicas y criterios de evaluación"></section>
 
-      <section class="corrector-table-card" aria-label="Resultados de corrección">
-        <div id="emptyState" class="corrector-empty">
+      <section class="corrector-table-card" data-ci18n-aria-label="table_aria" aria-label="Resultados de corrección">
+        <div id="emptyState" class="corrector-empty" data-ci18n-html="empty_state_html">
           Aún no hay entregas cargadas. Suelta arriba uno o varios archivos <code>.zip</code> para corregirlos al instante.
         </div>
         <div id="tableWrapper" class="corrector-table-wrapper is-hidden">

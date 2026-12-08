@@ -7,7 +7,8 @@ import {
 import type { CompetencyFramework } from "../domain/competencies/types";
 import type { GradedSubmission, GradedSubmissionOk } from "../domain/batchGrader";
 import type { ChecklistItemId } from "../domain/progressChecklist";
-import type { GameDifficulty } from "../domain/types";
+import type { GameDifficulty, SupportedLang } from "../domain/types";
+import { tc } from "../i18n/correctorTranslations";
 import { t, type TranslationKey } from "../i18n/translations";
 
 function escapeHtml(text: string): string {
@@ -18,8 +19,9 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function formatPct(value: number): string {
-  return `${value.toFixed(2).replace(".", ",")}%`;
+function formatPct(value: number, lang: SupportedLang): string {
+  const fixed = value.toFixed(2);
+  return lang === "en" ? `${fixed}%` : `${fixed.replace(".", ",")}%`;
 }
 
 function gradeToneClass(score: number | null): string {
@@ -61,6 +63,7 @@ export function renderCompetencyHeaderCells(framework: CompetencyFramework | nul
 export function renderCompetencyRowCells(
   sub: GradedSubmission,
   framework: CompetencyFramework | null,
+  lang: SupportedLang = "es",
 ): string {
   if (!framework) return "";
   const cols = buildCompetencyColumnSpecs(framework);
@@ -80,14 +83,21 @@ export function renderCompetencyRowCells(
         const grade = evaluation.byCompetencyCode[col.code];
         const score = grade?.scoreOutOf10 ?? null;
         const text = score !== null ? score.toFixed(2) : "—";
-        const tip = `${col.code} (media de ${grade?.criteriaCodes.join(", ") ?? "—"})`;
+        const tip = tc(lang, "comp_ce_tip", {
+          code: col.code,
+          criteria: grade?.criteriaCodes.join(", ") ?? "—",
+        });
         return `<td class="comp-cell comp-cell--ce" data-comp-code="${escapeHtml(col.code)}"><span class="comp-grade comp-grade--ce ${gradeToneClass(score)}" title="${escapeHtml(tip)}">${text}</span></td>`;
       }
       const grade = evaluation.byCriterionCode[col.code];
       const score = grade?.scoreOutOf10 ?? null;
       const text = score !== null ? score.toFixed(2) : "—";
       const tip = grade
-        ? `Criterio ${col.code}: ${grade.doneCount}/${grade.totalCount} hitos completados`
+        ? tc(lang, "comp_crit_tip", {
+            code: col.code,
+            done: grade.doneCount,
+            total: grade.totalCount,
+          })
         : col.code;
       return `<td class="comp-cell comp-cell--crit" data-crit-code="${escapeHtml(col.code)}"><span class="comp-grade ${gradeToneClass(score)}" title="${escapeHtml(tip)}">${text}</span></td>`;
     })
@@ -110,6 +120,7 @@ export function renderMilestoneCriteriaBadges(
 export function renderCompetencyDetailCard(
   sub: GradedSubmissionOk,
   framework: CompetencyFramework | null,
+  lang: SupportedLang = "es",
 ): string {
   if (!framework) return "";
   const evaluation = evaluateCompetencies(framework, sub.difficulty, sub.checklist);
@@ -126,7 +137,7 @@ export function renderCompetencyDetailCard(
           return `
             <div class="detail-crit-row">
               <span class="detail-crit-code">${escapeHtml(c.code)}</span>
-              <span class="detail-crit-count">${cg ? `${cg.doneCount}/${cg.totalCount} hitos` : "—"}</span>
+              <span class="detail-crit-count">${cg ? escapeHtml(tc(lang, "comp_detail_milestones_count", { done: cg.doneCount, total: cg.totalCount })) : "—"}</span>
               <span class="comp-grade ${gradeToneClass(cScore)}">${cScore !== null ? cScore.toFixed(2) : "—"}</span>
             </div>
           `;
@@ -146,7 +157,7 @@ export function renderCompetencyDetailCard(
     .join("");
 
   return `
-    <div class="detail-heading">Desglose competencial (${escapeHtml(framework.label)})</div>
+    <div class="detail-heading">${escapeHtml(tc(lang, "comp_detail_heading", { label: framework.label }))}</div>
     <div class="detail-comp-grid">${itemsHtml}</div>
   `;
 }
@@ -155,17 +166,18 @@ function renderMappingAccordion(
   framework: CompetencyFramework,
   difficulty: GameDifficulty,
   title: string,
+  lang: SupportedLang,
 ): string {
   const rows = computeMilestoneWeights(framework, difficulty);
   const bodyHtml = rows
     .map((row, idx) => {
-      const milestoneLabel = t("es", `milestone_${row.milestoneId}` as TranslationKey);
+      const milestoneLabel = t(lang, `milestone_${row.milestoneId}` as TranslationKey);
       const criteriaHtml =
         row.criteriaContributions.length > 0
           ? row.criteriaContributions
               .map(
                 (c) =>
-                  `<span class="mapping-pill mapping-pill--crit" title="Peso dentro del criterio ${escapeHtml(c.criterionCode)}">${escapeHtml(c.criterionCode)} (${formatPct(c.percentOfCriterion)})</span>`,
+                  `<span class="mapping-pill mapping-pill--crit" title="${escapeHtml(tc(lang, "comp_pill_crit_title", { code: c.criterionCode }))}">${escapeHtml(c.criterionCode)} (${formatPct(c.percentOfCriterion, lang)})</span>`,
               )
               .join(" ")
           : `<span class="kpi-sub">—</span>`;
@@ -175,7 +187,7 @@ function renderMappingAccordion(
           ? row.competencyContributions
               .map(
                 (ce) =>
-                  `<span class="mapping-pill mapping-pill--ce" title="Aporte de este hito a la nota final de ${escapeHtml(ce.competencyCode)}">${escapeHtml(ce.competencyCode)}: +${formatPct(ce.percentOfCompetency)}</span>`,
+                  `<span class="mapping-pill mapping-pill--ce" title="${escapeHtml(tc(lang, "comp_pill_ce_title", { code: ce.competencyCode }))}">${escapeHtml(ce.competencyCode)}: +${formatPct(ce.percentOfCompetency, lang)}</span>`,
               )
               .join(" ")
           : `<span class="kpi-sub">—</span>`;
@@ -186,7 +198,7 @@ function renderMappingAccordion(
           <td class="mapping-milestone">${escapeHtml(milestoneLabel)}</td>
           <td class="mapping-pills">${criteriaHtml}</td>
           <td class="mapping-pills">${ceHtml}</td>
-          <td class="mapping-general">+${formatPct(row.percentOfGeneral)}</td>
+          <td class="mapping-general">+${formatPct(row.percentOfGeneral, lang)}</td>
         </tr>
       `;
     })
@@ -197,17 +209,17 @@ function renderMappingAccordion(
       <summary class="legend-mapping-summary">
         <span class="legend-mapping-chevron" aria-hidden="true">▸</span>
         <span>${escapeHtml(title)}</span>
-        <span class="legend-mapping-count">${rows.length} hitos</span>
+        <span class="legend-mapping-count">${escapeHtml(tc(lang, "comp_accordion_count", { count: rows.length }))}</span>
       </summary>
       <div class="legend-mapping-table-wrap">
         <table class="legend-mapping-table">
           <thead>
             <tr>
               <th>#</th>
-              <th>Hito</th>
-              <th>Criterios (% del criterio)</th>
-              <th>Aporte a cada CE (% de la nota CE)</th>
-              <th>Nota /10</th>
+              <th>${escapeHtml(tc(lang, "comp_col_milestone"))}</th>
+              <th>${escapeHtml(tc(lang, "comp_col_criteria"))}</th>
+              <th>${escapeHtml(tc(lang, "comp_col_ce"))}</th>
+              <th>${escapeHtml(tc(lang, "comp_col_general"))}</th>
             </tr>
           </thead>
           <tbody>${bodyHtml}</tbody>
@@ -217,7 +229,10 @@ function renderMappingAccordion(
   `;
 }
 
-export function renderCompetencyLegend(framework: CompetencyFramework | null): string {
+export function renderCompetencyLegend(
+  framework: CompetencyFramework | null,
+  lang: SupportedLang = "es",
+): string {
   if (!framework) return "";
 
   const blocks = framework.competencies
@@ -229,13 +244,13 @@ export function renderCompetencyLegend(framework: CompetencyFramework | null): s
           const hardCount = countMappedMilestones(framework, "hard", crit.code);
           const knowledge =
             crit.basicKnowledge.length > 0
-              ? `<span class="legend-knowledge">Saberes: ${escapeHtml(crit.basicKnowledge.join(" "))}</span>`
+              ? `<span class="legend-knowledge">${escapeHtml(tc(lang, "comp_legend_knowledge", { items: crit.basicKnowledge.join(" ") }))}</span>`
               : "";
           return `
             <li class="legend-criterion">
               <div class="legend-criterion-head">
                 <span class="legend-code legend-code--crit">${escapeHtml(crit.code)}</span>
-                <span class="legend-evidence">Fácil: ${easyCount} hitos · Difícil: ${hardCount} hitos</span>
+                <span class="legend-evidence">${escapeHtml(tc(lang, "comp_legend_evidence", { easy: easyCount, hard: hardCount }))}</span>
                 ${knowledge}
               </div>
               <p class="legend-text">${escapeHtml(crit.description)}</p>
@@ -261,19 +276,21 @@ export function renderCompetencyLegend(framework: CompetencyFramework | null): s
   const easyAccordion = renderMappingAccordion(
     framework,
     "easy",
-    "Correspondencia hitos - CE en modo fácil",
+    tc(lang, "comp_accordion_easy"),
+    lang,
   );
   const hardAccordion = renderMappingAccordion(
     framework,
     "hard",
-    "Correspondencia hitos - CE en modo difícil",
+    tc(lang, "comp_accordion_hard"),
+    lang,
   );
 
   return `
     <details class="competency-legend-card" open>
       <summary class="competency-legend-summary">
-        <span class="legend-summary-title">📚 Leyenda competencial — ${escapeHtml(framework.label)}</span>
-        <span class="legend-summary-hint">Cada criterio se califica (0–10) según los hitos asociados en el modo jugado; cada CE es la media de sus criterios</span>
+        <span class="legend-summary-title">${escapeHtml(tc(lang, "comp_legend_title", { label: framework.label }))}</span>
+        <span class="legend-summary-hint">${escapeHtml(tc(lang, "comp_legend_hint"))}</span>
       </summary>
       <div class="competency-legend-body">
         <p class="legend-subtitle">${escapeHtml(framework.subtitle)}</p>
