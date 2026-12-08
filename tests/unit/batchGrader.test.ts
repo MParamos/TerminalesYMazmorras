@@ -176,6 +176,8 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
     expect(easySub.totalCount).toBe(10);
     expect(easySub.scoreOutOf10).toBe(10);
     expect(easySub.teacherLabel).toBe("Colero, Esther");
+    expect(easySub.embeddedReportText).not.toBeNull();
+    expect(easySub.embeddedReportText).toContain("Esther Colero");
     expect(allWarnings(easySub)).toEqual([]);
 
     expect(hardSub.status).toBe("ok");

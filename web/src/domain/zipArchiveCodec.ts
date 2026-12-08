@@ -346,11 +346,31 @@ function hasPkZipSignature(zipBytes: Uint8Array): boolean {
   );
 }
 
+export const MAX_ROOT_REPORT_BYTES = 4 * 1024 * 1024;
+
+export interface SafeUnzipOptions {
+  /** Si es `true`, extrae además una única entrada `.txt` en la raíz (informe de entrega del alumno). */
+  readonly includeRootReport?: boolean;
+}
+
+function isRootReportFilename(name: string): boolean {
+  return (
+    name.length > 4 &&
+    name.endsWith(".txt") &&
+    !name.includes("/") &&
+    !name.includes("\\") &&
+    !name.includes("\0")
+  );
+}
+
 /**
- * Descomprime en streaming únicamente las entradas `partida/*` imponiendo topes estrictos
- * de tamaño comprimido, nº de entradas y bytes reales descomprimidos (anti-Zip Bomb).
+ * Descomprime en streaming las entradas `partida/*` (y opcionalmente el informe `.txt` de la raíz)
+ * imponiendo topes estrictos de tamaño comprimido, nº de entradas y bytes reales descomprimidos (anti-Zip Bomb).
  */
-export function safeUnzipSaveEntries(zipBytes: Uint8Array): Record<string, Uint8Array> {
+export function safeUnzipSaveEntries(
+  zipBytes: Uint8Array,
+  options: SafeUnzipOptions = {},
+): Record<string, Uint8Array> {
   if (zipBytes.byteLength > MAX_SAVE_ZIP_BYTES) {
     throw new SaveZipError(
       "zip_err_too_large",
@@ -362,9 +382,10 @@ export function safeUnzipSaveEntries(zipBytes: Uint8Array): Record<string, Uint8
     throw new SaveZipError("zip_err_invalid_zip", "El archivo seleccionado no es un archivo .zip válido.");
   }
 
-  const extracted: Record<string, Uint8Array> = {};
+  const extracted: Record<string, Uint8Array> = Object.create(null) as Record<string, Uint8Array>;
   let entryCount = 0;
   let totalUncompressedBytes = 0;
+  let rootReportExtracted = false;
   let abortedError: SaveZipError | null = null;
 
   const unzipper = new Unzip();
@@ -383,15 +404,24 @@ export function safeUnzipSaveEntries(zipBytes: Uint8Array): Record<string, Uint8
       return;
     }
 
-    if (!file.name.startsWith("partida/") || file.name.endsWith("/")) {
+    const isPartidaEntry = file.name.startsWith("partida/") && !file.name.endsWith("/");
+    const isRootReport =
+      Boolean(options.includeRootReport) && !rootReportExtracted && isRootReportFilename(file.name);
+
+    if (!isPartidaEntry && !isRootReport) {
       return;
     }
 
-    if (file.originalSize !== undefined && file.originalSize > MAX_ZIP_ENTRY_BYTES) {
+    if (isRootReport) {
+      rootReportExtracted = true;
+    }
+
+    const entryByteLimit = isRootReport ? MAX_ROOT_REPORT_BYTES : MAX_ZIP_ENTRY_BYTES;
+    if (file.originalSize !== undefined && file.originalSize > entryByteLimit) {
       abortedError = new SaveZipError(
         "zip_err_too_large",
-        `El archivo .zip supera el tamaño máximo seguro permitido (${Math.round(MAX_ZIP_ENTRY_BYTES / (1024 * 1024))} MiB).`,
-        { maxMb: Math.round(MAX_ZIP_ENTRY_BYTES / (1024 * 1024)) },
+        `El archivo .zip supera el tamaño máximo seguro permitido (${Math.round(entryByteLimit / (1024 * 1024))} MiB).`,
+        { maxMb: Math.round(entryByteLimit / (1024 * 1024)) },
       );
       return;
     }
@@ -418,9 +448,11 @@ export function safeUnzipSaveEntries(zipBytes: Uint8Array): Record<string, Uint8
       if (chunk && chunk.byteLength > 0) {
         entryBytes += chunk.byteLength;
         totalUncompressedBytes += chunk.byteLength;
-        if (entryBytes > MAX_ZIP_ENTRY_BYTES || totalUncompressedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+        if (entryBytes > entryByteLimit || totalUncompressedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
           file.terminate();
-          const maxMb = Math.round(MAX_ZIP_UNCOMPRESSED_BYTES / (1024 * 1024));
+          const maxMb = Math.round(
+            (entryBytes > entryByteLimit ? entryByteLimit : MAX_ZIP_UNCOMPRESSED_BYTES) / (1024 * 1024),
+          );
           abortedError = new SaveZipError(
             "zip_err_too_large",
             `El archivo .zip supera el tamaño máximo seguro permitido (${maxMb} MiB).`,
@@ -479,8 +511,11 @@ interface ExtractedSaveCore {
   readonly embeddedReportText: string | null;
 }
 
-async function extractAndValidateSaveCore(zipBytes: Uint8Array): Promise<ExtractedSaveCore> {
-  const extracted = safeUnzipSaveEntries(zipBytes);
+async function extractAndValidateSaveCore(
+  zipBytes: Uint8Array,
+  options: SafeUnzipOptions = {},
+): Promise<ExtractedSaveCore> {
+  const extracted = safeUnzipSaveEntries(zipBytes, options);
 
   const stateBytes = extracted["partida/estado.json"];
   if (!stateBytes) {
@@ -618,7 +653,10 @@ async function extractAndValidateSaveCore(zipBytes: Uint8Array): Promise<Extract
 }
 
 export async function inspectSaveZipForGrading(zipBytes: Uint8Array): Promise<InspectedSaveZip> {
-  const [core, zipSha256] = await Promise.all([extractAndValidateSaveCore(zipBytes), sha256Hex([zipBytes])]);
+  const [core, zipSha256] = await Promise.all([
+    extractAndValidateSaveCore(zipBytes, { includeRootReport: true }),
+    sha256Hex([zipBytes]),
+  ]);
   const visitedRaw = core.visitedBytes ? decoder.decode(core.visitedBytes) : "";
   const visitedRooms = visitedRaw
     .split(/\r?\n/)

@@ -489,4 +489,49 @@ describe("zipArchiveCodec", () => {
     const floodZip = zipSync(manyEntries);
     await expect(parseSaveZip(floodZip)).rejects.toMatchObject({ code: "zip_err_too_large" });
   }, 15_000);
+
+  test("extrae el informe .txt raíz solo con includeRootReport, limita a 1 archivo y respeta MAX_ROOT_REPORT_BYTES", async () => {
+    const { MAX_ROOT_REPORT_BYTES, inspectSaveZipForGrading, safeUnzipSaveEntries } = await import(
+      "../../web/src/domain/zipArchiveCodec"
+    );
+
+    const built = await buildSaveZip({
+      student: { firstName: "Teresa", lastName: "Caojos", group: "4º ESO A" },
+      audit: createSampleAudit(),
+      sessionStartedAtIso: "2026-12-08T09:00:00.000Z",
+      savedAtIso: "2026-12-08T09:30:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "ls\n",
+    });
+
+    // Por defecto (reanudar partida), NO se extrae ningún .txt raíz
+    const defaultEntries = safeUnzipSaveEntries(built.zipBytes);
+    expect(Object.keys(defaultEntries).every((k) => k.startsWith("partida/"))).toBe(true);
+    expect(Object.getPrototypeOf(defaultEntries)).toBeNull();
+
+    // Con includeRootReport (corrector), sí se extrae exactamente el informe .txt raíz
+    const inspected = await inspectSaveZipForGrading(built.zipBytes);
+    expect(inspected.embeddedReportText).not.toBeNull();
+    expect(inspected.embeddedReportText).toContain("Teresa Caojos");
+
+    // No extrae ficheros raíz que no sean .txt ni un segundo .txt raíz
+    const multiRootZip = zipSync({
+      "informe1.txt": enc.encode("uno"),
+      "informe2.txt": enc.encode("dos"),
+      "otro.bin": enc.encode("bin"),
+      "partida/estado.json": enc.encode("{}"),
+    });
+    const withReport = safeUnzipSaveEntries(multiRootZip, { includeRootReport: true });
+    expect(Object.keys(withReport).sort()).toEqual(["informe1.txt", "partida/estado.json"]);
+
+    // Rechaza bomba de compresión en el .txt raíz (> MAX_ROOT_REPORT_BYTES = 4 MiB)
+    const rootBomb = zipSync(
+      {
+        "bomba.txt": new Uint8Array(MAX_ROOT_REPORT_BYTES + 1024),
+        "partida/estado.json": enc.encode("{}"),
+      },
+      { level: 6 },
+    );
+    expect(() => safeUnzipSaveEntries(rootBomb, { includeRootReport: true })).toThrow(/tamaño máximo/);
+  });
 });

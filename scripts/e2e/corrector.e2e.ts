@@ -259,7 +259,7 @@ export const correctorSpec: E2eSpec = {
         )?.trim();
         assert(firstRowCe1 === "10.00" && firstRowCe2 === "10.00", `CE esperados 10.00 en Fácil 10/10: CE1=${firstRowCe1} CE2=${firstRowCe2}`);
 
-        // Desplegar detalles del primer alumno y verificar checklist de 10 hitos + desglose competencial
+        // Desplegar detalles del primer alumno y verificar checklist de 10 hitos + desglose competencial + informe .txt incrustado
         await page.locator("#resultsBody tr.submission-row").first().locator("[data-toggle-detail]").click();
         assert(
           (await page.locator("#resultsBody tr.detail-row .detail-check-item.is-done").count()) === 10,
@@ -268,6 +268,16 @@ export const correctorSpec: E2eSpec = {
         assert(
           (await page.locator("#resultsBody tr.detail-row .detail-comp-block").count()) === 2,
           "El panel de detalles debe mostrar los bloques de CE1 y CE2",
+        );
+        const embeddedReportDetails = page.locator("#resultsBody tr.detail-row details.detail-collapsible", {
+          hasText: "Ver informe .txt incluido en el .zip",
+        });
+        assert((await embeddedReportDetails.count()) === 1, "Debe mostrarse el desplegable del informe .txt incluido en el .zip");
+        await embeddedReportDetails.locator("summary").click();
+        const embeddedReportPre = (await embeddedReportDetails.locator("pre.detail-pre").textContent()) ?? "";
+        assert(
+          embeddedReportPre.includes("Esther Colero"),
+          `El informe .txt incrustado no muestra el contenido esperado: ${embeddedReportPre.slice(0, 200)}`,
         );
 
         // Filtrar por Modo Difícil y volver a Todos
