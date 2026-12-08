@@ -359,6 +359,29 @@ export function summarizeBatch(submissions: readonly GradedSubmission[]): BatchS
   };
 }
 
+export interface FilterCounts {
+  readonly all: number;
+  readonly easy: number;
+  readonly hard: number;
+  readonly warnings: number;
+  readonly errors: number;
+}
+
+/**
+ * Calcula los contadores dinámicos de los filtros de la barra del corrector:
+ * `all` es siempre la suma de entregas de Modo Fácil y Modo Difícil.
+ */
+export function getFilterCounts(submissions: readonly GradedSubmission[]): FilterCounts {
+  const summary = summarizeBatch(submissions);
+  return {
+    all: summary.easyCount + summary.hardCount,
+    easy: summary.easyCount,
+    hard: summary.hardCount,
+    warnings: summary.warningCount,
+    errors: summary.errorCount,
+  };
+}
+
 function sanitizeSpreadsheetCell(raw: string): string {
   const cleaned = raw.replace(/\r?\n/g, " ").trim();
   if (/^[=+\-@\t]/.test(cleaned)) {

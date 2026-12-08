@@ -7,6 +7,7 @@ import {
   buildBatchTsv,
   exportTeacherLabelsJson,
   formatDuration,
+  getFilterCounts,
   gradeSubmissionZip,
   parseTeacherLabelsJson,
   summarizeBatch,
@@ -196,6 +197,27 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
     expect(summary.completed100Count).toBe(1);
     expect(summary.avgScoreEasy).toBe(10);
     expect(summary.avgScoreHard).toBe(hardSub.scoreOutOf10);
+
+    expect(getFilterCounts(batch)).toEqual({
+      all: 2,
+      easy: 1,
+      hard: 1,
+      warnings: 0,
+      errors: 1,
+    });
+
+    // Segunda tanda añadida después de la primera: suma Fácil + Difícil y refleja alertas cruzadas
+    const batch2 = analyzeBatchForensics([
+      ...batch,
+      await gradeSubmissionZip("esther_facil_copia.zip", easyZip, 4),
+    ]);
+    expect(getFilterCounts(batch2)).toEqual({
+      all: 3,
+      easy: 2,
+      hard: 1,
+      warnings: 2,
+      errors: 1,
+    });
   });
 
   test("detecta alertas forenses: historial duplicado, ZIP duplicado, ritmo inusual, firma ajena y SHA-256 alterado", async () => {

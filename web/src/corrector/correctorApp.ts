@@ -5,6 +5,7 @@ import {
   buildBatchTsv,
   exportTeacherLabelsJson,
   formatDuration,
+  getFilterCounts,
   gradeSubmissionZip,
   parseTeacherLabelsJson,
   summarizeBatch,
@@ -410,8 +411,26 @@ function bootstrapCorrector(): void {
     return mainRow + detailRow;
   }
 
+  const FILTER_LABELS: Readonly<Record<FilterMode, string>> = {
+    all: "Todos",
+    easy: "Modo Fácil",
+    hard: "Modo Difícil",
+    warnings: "Con alertas",
+    errors: "Con error",
+  };
+
+  function renderFilterCounts(): void {
+    const counts = getFilterCounts(submissions);
+    for (const btn of filterButtons) {
+      const mode = btn.dataset.filter as FilterMode | undefined;
+      if (!mode) continue;
+      btn.textContent = `${FILTER_LABELS[mode]} (${counts[mode]})`;
+    }
+  }
+
   function renderAll(): void {
     renderSummary();
+    renderFilterCounts();
     renderLegend();
     renderTableHeader();
     const hasAny = submissions.length > 0;

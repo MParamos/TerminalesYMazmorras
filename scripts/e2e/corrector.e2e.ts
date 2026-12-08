@@ -165,11 +165,43 @@ export const correctorSpec: E2eSpec = {
           assert(title.includes("Corrector Masivo"), `Título inesperado en ${correctorUrl}: ${title}`);
         }
 
+        const getFilterTexts = async () =>
+          (await page.locator(".filter-chip[data-filter]").allTextContents()).map((txt) => txt.trim());
+
+        assert(
+          (await getFilterTexts()).join(" | ") ===
+            "Todos (0) | Modo Fácil (0) | Modo Difícil (0) | Con alertas (0) | Con error (0)",
+          `Contadores iniciales inesperados: ${JSON.stringify(await getFilterTexts())}`,
+        );
+
         // Subir lote mixto (Fácil + Difícil + Corrupto) en un solo paso
         await page.setInputFiles("#zipFilesInput", [easyZipPath, hardZipPath, corruptZipPath]);
         await page.waitForSelector("#tableWrapper:not(.is-hidden)", { timeout: 5000 });
 
         assert((await page.locator("#resultsBody tr.submission-row").count()) === 3, "Se esperaban 3 filas en el lote");
+        assert(
+          (await getFilterTexts()).join(" | ") ===
+            "Todos (2) | Modo Fácil (1) | Modo Difícil (1) | Con alertas (0) | Con error (1)",
+          `Contadores tras primera tanda inesperados: ${JSON.stringify(await getFilterTexts())}`,
+        );
+
+        // Arrastrar una segunda tanda adicional y verificar que los contadores suman en vivo (y detectan ZIP duplicado)
+        await page.setInputFiles("#zipFilesInput", [easyZipPath]);
+        assert((await page.locator("#resultsBody tr.submission-row").count()) === 4, "Se esperaban 4 filas tras segunda tanda");
+        assert(
+          (await getFilterTexts()).join(" | ") ===
+            "Todos (3) | Modo Fácil (2) | Modo Difícil (1) | Con alertas (2) | Con error (1)",
+          `Contadores tras segunda tanda inesperados: ${JSON.stringify(await getFilterTexts())}`,
+        );
+
+        // Quitar la copia añadida para continuar con el lote limpio de 3 entregas
+        await page.locator("#resultsBody tr.submission-row").last().locator("[data-remove-id]").click();
+        assert(
+          (await getFilterTexts()).join(" | ") ===
+            "Todos (2) | Modo Fácil (1) | Modo Difícil (1) | Con alertas (0) | Con error (1)",
+          `Contadores tras eliminar fila inesperados: ${JSON.stringify(await getFilterTexts())}`,
+        );
+
         const summaryText = (await page.locator("#summaryStrip").textContent()) ?? "";
         assert(
           summaryText.includes("1 Fácil") && summaryText.includes("1 Difícil") && summaryText.includes("1 error"),
