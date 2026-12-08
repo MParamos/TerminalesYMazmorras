@@ -1,6 +1,7 @@
 import { buildVisibleMapTree, type VisibleMapNode } from "../domain/dungeonMap";
 import type { GameDifficulty, SupportedLang } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
+import { escapeHtml } from "./html";
 
 export interface MapModalController {
   open: () => void;
@@ -12,14 +13,6 @@ export interface MapModalController {
     lang?: SupportedLang,
   ) => void;
   reset: (difficulty: GameDifficulty, lang?: SupportedLang) => void;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function countDescendants(node: VisibleMapNode): number {

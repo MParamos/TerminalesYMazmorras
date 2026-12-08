@@ -187,6 +187,9 @@ export const correctorSpec: E2eSpec = {
 
         // Arrastrar una segunda tanda adicional y verificar que los contadores suman en vivo (y detectan ZIP duplicado)
         await page.setInputFiles("#zipFilesInput", [easyZipPath]);
+        await page.waitForFunction(() => document.querySelectorAll("#resultsBody tr.submission-row").length === 4, undefined, {
+          timeout: 5000,
+        });
         assert((await page.locator("#resultsBody tr.submission-row").count()) === 4, "Se esperaban 4 filas tras segunda tanda");
         assert(
           (await getFilterTexts()).join(" | ") ===

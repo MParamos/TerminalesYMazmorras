@@ -10,14 +10,7 @@ import type { ChecklistItemId } from "../domain/progressChecklist";
 import type { GameDifficulty, SupportedLang } from "../domain/types";
 import { tc } from "../i18n/correctorTranslations";
 import { t, type TranslationKey } from "../i18n/translations";
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+import { escapeHtml } from "../ui/html";
 
 function formatPct(value: number, lang: SupportedLang): string {
   const fixed = value.toFixed(2);
