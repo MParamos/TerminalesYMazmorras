@@ -1,3 +1,13 @@
+/**
+ * Static audit and contract tests for the dungeon source trees (`game-src*`),
+ * `alpine/rootfs-overlay/usr/local/bin/bashcrawl-hp`, and `shared/gameManifest.ts`.
+ *
+ * Verifies executable permissions and `bash -n` validity across all ES/EN/FR trees,
+ * absence of `perl` and unquoted `basename $PWD`, `.satelite` robot assembly integrity,
+ * mandatory combat HP enforcement via `bashcrawl-hp`, readable `.bless`/`.curse` notes,
+ * and full structural alignment between `GAME_MANIFEST` and on-disk rooms/files.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, cpSync, rmSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -231,14 +241,14 @@ describe("Sistema obligatorio de HP, respawn y textos aclaratorios en .bless/.cu
   test("bashcrawl-hp bloquea combates si no se resta HP y libera cuando HP <= esperado", () => {
     const fakeHome = mkdtempSync(join(tmpdir(), "bashcrawl-hp-test-"));
     try {
-      // Registrar daño de 5 sobre 15 HP -> esperado <= 10
+      // Record 5 damage against 15 HP -> expected HP <= 10
       const dmgRes = spawnSync(hpHelper, ["damage", "5", "15", "estatua"], {
         env: { ...process.env, HOME: fakeHome, HP: "15" },
         encoding: "utf8",
       });
       expect(dmgRes.status).toBe(0);
 
-      // Si el alumno ignora la resta (HP sigue en 15), check debe bloquear (exit 1)
+      // If the student skips subtracting HP (still at 15), check must block (exit 1)
       const blocked = spawnSync(hpHelper, ["check"], {
         env: { ...process.env, HOME: fakeHome, HP: "15" },
         encoding: "utf8",
@@ -246,14 +256,14 @@ describe("Sistema obligatorio de HP, respawn y textos aclaratorios en .bless/.cu
       expect(blocked.status).toBe(1);
       expect(blocked.stdout).toContain("DAÑO PENDIENTE");
 
-      // Si el alumno intenta hacer trampa subiéndose a 99, sigue bloqueado
+      // If the student tries to cheat by raising HP to 99, it remains blocked
       const cheatBlocked = spawnSync(hpHelper, ["check"], {
         env: { ...process.env, HOME: fakeHome, HP: "99" },
         encoding: "utf8",
       });
       expect(cheatBlocked.status).toBe(1);
 
-      // Cuando resta HP a 10, check pasa (exit 0)
+      // Once HP is subtracted down to 10, check passes (exit 0)
       const ok = spawnSync(hpHelper, ["check"], {
         env: { ...process.env, HOME: fakeHome, HP: "10" },
         encoding: "utf8",

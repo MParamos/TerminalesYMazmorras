@@ -1,7 +1,16 @@
+/**
+ * Browser lifecycle bridge for the `v86` x86 WebAssembly emulator.
+ *
+ * Handles one-time asset preloading (BIOS images and compressed memory snapshot),
+ * instant snapshot decompression and boot, and paced byte I/O across both emulated
+ * serial ports (`ttyS0` for the interactive shell and `ttyS1` for the audit daemon).
+ */
+
 import { APP_CONFIG, resolveRelativeAsset } from "../config";
 import type { SerialChannel } from "../audit/auditClient";
 import { VM_HARDWARE_CONFIG } from "./vmConfig";
 
+/** Minimal runtime contract expected from a `window.V86` emulator instance. */
 export interface V86InstanceLike {
   add_listener(event: string, listener: (...args: unknown[]) => void): void;
   remove_listener(event: string, listener: (...args: unknown[]) => void): void;
@@ -26,6 +35,10 @@ async function fetchArrayBuffer(url: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
+/**
+ * Decompresses a gzipped snapshot buffer, preferring the native `DecompressionStream`
+ * API and falling back to `fflate` in browsers without streaming gzip support.
+ */
 async function gunzipArrayBuffer(gzBuffer: ArrayBuffer): Promise<ArrayBuffer> {
   if (typeof DecompressionStream !== "undefined") {
     const stream = new Response(gzBuffer).body!.pipeThrough(new DecompressionStream("gzip"));
@@ -37,8 +50,9 @@ async function gunzipArrayBuffer(gzBuffer: ArrayBuffer): Promise<ArrayBuffer> {
 }
 
 /**
- * Cola de envío serie con fragmentación por bloques pequeños (<= 16 bytes) para
- * no desbordar la FIFO RX del UART 16550A emulado por v86 en equipos lentos.
+ * Paced serial transmission queue that splits payloads into small chunks (`<= 16` bytes)
+ * so writes do not overflow the 16-byte RX FIFO of the `16550A` UART emulated by `v86`
+ * on slower devices.
  */
 export class PacedSerialSender {
   private queue: Uint8Array[] = [];
@@ -50,6 +64,10 @@ export class PacedSerialSender {
     private readonly sendRaw: (chunk: Uint8Array) => void,
   ) {}
 
+  /**
+   * Queues raw bytes for paced delivery. Short chunks sent while the queue is idle
+   * bypass the timer and flush immediately to keep interactive typing responsive.
+   */
   enqueue(bytes: Uint8Array): void {
     if (bytes.byteLength === 0) return;
     if (bytes.byteLength <= this.chunkSize && this.queue.length === 0 && !this.drainTimer) {
@@ -75,6 +93,7 @@ export class PacedSerialSender {
     }
   }
 
+  /** Cancels any pending drain timer and discards all queued bytes. */
   clear(): void {
     if (this.drainTimer) {
       clearTimeout(this.drainTimer);
@@ -85,11 +104,11 @@ export class PacedSerialSender {
 }
 
 /**
- * Encapsula el ciclo de vida de `v86` en el navegador:
- * - Descarga una sola vez BIOS y `initial_state.bin.gz` y los cachea en RAM.
- * - Permite reiniciar la mazmorra al instante sin volver a descargar assets.
- * - Envía UTF-8 íntegro por `serial_send_bytes(0, ...)` sin truncar `ñ` ni tildes.
- * - Dosifica envíos en `ttyS0` y `ttyS1` para no saturar la FIFO de 16 bytes del UART 16550A.
+ * Manages the `v86` emulator lifecycle inside the browser:
+ * - Downloads BIOS images and `initial_state.bin.gz` once and caches them in RAM.
+ * - Supports instant dungeon resets from the cached snapshot without re-fetching assets.
+ * - Transmits full UTF-8 bytes over `serial_send_bytes(0, ...)` without truncating accented characters.
+ * - Paces writes on `ttyS0` and `ttyS1` to avoid overflowing the 16-byte `16550A` UART FIFO.
  */
 export class V86Bridge {
   private biosBuffer: ArrayBuffer | null = null;
@@ -107,6 +126,10 @@ export class V86Bridge {
     this.emulator?.serial_send_bytes(1, chunk);
   });
 
+  /**
+   * Fetches and caches SeaBIOS, VGA BIOS, and the compressed initial VM state in RAM.
+   * No-ops when all assets are already cached.
+   */
   async preloadAssets(onStage?: (stage: "downloading") => void): Promise<void> {
     if (this.biosBuffer && this.vgaBiosBuffer && this.compressedSnapshot) {
       return;
@@ -122,6 +145,10 @@ export class V86Bridge {
     this.compressedSnapshot = snapshotGz;
   }
 
+  /**
+   * Tears down any previous VM instance, decompresses a fresh copy of the cached snapshot,
+   * boots `v86` with `VM_HARDWARE_CONFIG`, and resolves once `emulator-ready` has settled.
+   */
   async bootFromSnapshot(onStage?: (stage: "downloading" | "decompressing" | "booting") => void): Promise<void> {
     await this.preloadAssets(onStage);
     await this.destroyEmulator();
@@ -173,20 +200,23 @@ export class V86Bridge {
       });
     });
 
-    // Breve respiro para que v86.run() entre en su primer tick tras emulator-ready
+    // Brief settle delay so v86.run() completes its first tick after emulator-ready.
     await new Promise((r) => setTimeout(r, 150));
   }
 
+  /** Encodes text as UTF-8 and enqueues it for paced delivery on interactive console `ttyS0`. */
   sendTty0Text(text: string): void {
     if (!this.emulator || !text) return;
     this.tty0Sender.enqueue(this.encoder.encode(text));
   }
 
+  /** Registers a byte listener for `ttyS0` output and returns an unsubscribe callback. */
   onTty0Byte(listener: (byte: number) => void): () => void {
     this.tty0Listeners.add(listener);
     return () => this.tty0Listeners.delete(listener);
   }
 
+  /** Returns a `SerialChannel` facade bound to the secondary control serial port (`ttyS1`). */
   getSerial1Channel(): SerialChannel {
     return {
       sendBytes: (bytes: Uint8Array) => {
@@ -202,6 +232,7 @@ export class V86Bridge {
     };
   }
 
+  /** Clears pending serial queues and stops/destroys the active `v86` instance if present. */
   async destroyEmulator(): Promise<void> {
     this.tty0Sender.clear();
     this.tty1Sender.clear();
@@ -212,7 +243,7 @@ export class V86Bridge {
       await current.stop();
       await current.destroy();
     } catch {
-      // Ignorar errores al destruir instancia ya detenida
+      // Ignore errors when destroying an instance that is already stopped.
     }
   }
 }

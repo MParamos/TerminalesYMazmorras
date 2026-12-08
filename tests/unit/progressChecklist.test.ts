@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/domain/progressChecklist.ts`.
+ *
+ * Verifies checklist ordering and milestone evaluation for both hard mode (25 items:
+ * `mv` loot, `cp` mural, bombs, per-room signatures, inventory, and robot outcomes)
+ * and easy mode (10 items).
+ */
+
 import { describe, expect, test } from "bun:test";
 import { buildChecklist, CHECKLIST_ORDER } from "../../web/src/domain/progressChecklist";
 import type { ProgressSnapshot } from "../../web/src/domain/types";
@@ -55,17 +63,17 @@ describe("progressChecklist", () => {
       ...snap,
       loot: {
         ...snap.loot,
-        loot_1: { inEntrada: true, inOrigin: false }, // mv correcto
-        loot_2: { inEntrada: true, inOrigin: true }, // cp en vez de mv -> pendiente
+        loot_1: { inEntrada: true, inOrigin: false }, // valid mv
+        loot_2: { inEntrada: true, inOrigin: true }, // cp instead of mv -> still pending
       },
-      mural: { inEntrada: true, inOrigin: true }, // cp correcto
+      mural: { inEntrada: true, inOrigin: true }, // valid cp
       bombsRemaining: [],
       signatures: [{ path: "capilla/patio/aviario/salon/biblioteca/Armando Bronca estuvo aquí", content: "Hola" }],
       milestones: {
         ...snap.milestones,
         capillaVisible: true,
         orbe2Creado: true,
-        orbe3Creado: false, // incompleto
+        orbe3Creado: false, // incomplete
         magoOscuro: true,
         fosoFin: true,
         firmaBiblioteca: true,

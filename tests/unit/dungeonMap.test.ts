@@ -1,3 +1,10 @@
+/**
+ * Unit tests for `web/src/domain/dungeonMap.ts`.
+ *
+ * Covers room path normalization across hidden dot-directories and localized ES/EN/FR
+ * directory names, plus progressive visibility of secret branches in easy and hard modes.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { buildVisibleMapTree, normalizeRoomPath, type VisibleMapNode } from "../../web/src/domain/dungeonMap";
 
@@ -41,7 +48,7 @@ describe("dungeonMap: mapa de habitaciones con descubrimiento progresivo", () =>
     expect(ids).toContain("capilla/patio/aviario/salon/biblioteca");
     expect(ids).toContain("grieta");
     expect(ids).toContain("grieta/aguja/entresuelo");
-    // .boveda y .ascensor/.satelite siguen ocultos porque nunca se ha entrado en ellos
+    // .boveda and .ascensor/.satelite remain hidden because they have never been entered
     expect(ids).not.toContain("boveda");
     expect(ids).not.toContain("grieta/aguja/entresuelo/ascensor");
     expect(ids).not.toContain("grieta/aguja/entresuelo/ascensor/satelite");

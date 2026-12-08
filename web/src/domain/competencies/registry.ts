@@ -1,17 +1,24 @@
+/**
+ * Central registry of curriculum competency frameworks available to the batch corrector.
+ */
 import { DIG_4ESO_ANDALUCIA_FRAMEWORK } from "./frameworks/dig4EsoAndalucia";
 import type { CompetencyFramework } from "./types";
 
 /**
- * Registro central de marcos de corrección competencial disponibles.
+ * Registered competency grading frameworks in selector display order.
  *
- * Para añadir un nuevo curso o comunidad autónoma en el futuro:
- * 1. Crear un archivo declarativo en `frameworks/<nuevoCurso>.ts`.
- * 2. Añadir la constante a este array `COMPETENCY_FRAMEWORKS`.
+ * To add a new course or regional curriculum in the future:
+ * 1. Create a declarative framework file under `frameworks/<newCourse>.ts`.
+ * 2. Append the exported constant to this `COMPETENCY_FRAMEWORKS` array.
  */
 export const COMPETENCY_FRAMEWORKS: readonly CompetencyFramework[] = [
   DIG_4ESO_ANDALUCIA_FRAMEWORK,
 ];
 
+/**
+ * Looks up a registered competency framework by its stable `id`, returning `null`
+ * when `id` is empty or does not match any registered framework.
+ */
 export function getCompetencyFrameworkById(id: string | null | undefined): CompetencyFramework | null {
   if (!id) return null;
   return COMPETENCY_FRAMEWORKS.find((fw) => fw.id === id) ?? null;

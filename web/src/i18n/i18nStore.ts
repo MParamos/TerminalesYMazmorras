@@ -1,15 +1,26 @@
+/**
+ * In-memory reactive internationalization store for the simulator and batch grader UIs.
+ *
+ * Manages the active `SupportedLang` (`es` | `en` | `fr`) strictly in RAM (no `localStorage`
+ * or cookies), synchronizes the `?lang=` URL query parameter, and updates declarative
+ * `[data-i18n*]` DOM attributes and language flag buttons on change.
+ */
+
 import type { SupportedLang } from "../domain/types";
 import { detectInitialLang, isSupportedLang, t, type TranslationKey } from "./translations";
 
+/** Subscriber callback invoked whenever the active UI language changes. */
 export type LangChangeListener = (lang: SupportedLang) => void;
 
+/** Optional customization hooks for `I18nStore`. */
 export interface I18nStoreOptions {
+  /** Custom resolver for `document.title` (used e.g. by the `/corrector` page). */
   readonly pageTitle?: (lang: SupportedLang) => string;
 }
 
 /**
- * Gestor de idioma en memoria RAM (sin localStorage ni cookies),
- * sincronizado con `?lang=es|en|fr` igual que www.miguelparamos.com.
+ * In-memory language store (no `localStorage` or cookies), synchronized with
+ * `?lang=es|en|fr` matching the conventions of www.miguelparamos.com.
  */
 export class I18nStore {
   private currentLang: SupportedLang;
@@ -24,14 +35,17 @@ export class I18nStore {
     this.pageTitleResolver = options?.pageTitle;
   }
 
+  /** Returns the currently active UI language. */
   getLang(): SupportedLang {
     return this.currentLang;
   }
 
+  /** Resolves a simulator translation key in the active language with optional `{var}` interpolation. */
   t(key: TranslationKey, vars?: Record<string, string | number>): string {
     return t(this.currentLang, key, vars);
   }
 
+  /** Updates the active language, refreshes declarative DOM bindings, and notifies all subscribers. */
   setLang(lang: SupportedLang, syncUrl = true): void {
     this.currentLang = lang;
     this.applyToDocument(syncUrl);
@@ -40,14 +54,16 @@ export class I18nStore {
     }
   }
 
+  /** Subscribes to language changes and returns an unsubscribe callback. */
   subscribe(listener: LangChangeListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
   /**
-   * Traduce todos los nodos `[data-i18n]`, `[data-i18n-html]`, `[data-i18n-aria-label]`
-   * y actualiza el estado visual de los botones `.flag-btn`.
+   * Translates all `[data-i18n]`, `[data-i18n-html]`, and `[data-i18n-aria-label]` nodes,
+   * updates `<html lang>` and `document.title`, optionally syncs `?lang=` via `replaceState`,
+   * and toggles the active state on `.flag-btn[data-lang]` buttons.
    */
   applyToDocument(syncUrl = false): void {
     if (typeof document === "undefined") return;
@@ -87,9 +103,7 @@ export class I18nStore {
     });
   }
 
-  /**
-   * Conecta los botones `.flag-btn[data-lang]` dentro de un contenedor dado.
-   */
+  /** Binds click handlers on all `.flag-btn[data-lang]` buttons within `container`. */
   bindFlagButtons(container: ParentNode): void {
     container.querySelectorAll<HTMLButtonElement>(".flag-btn[data-lang]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -102,6 +116,7 @@ export class I18nStore {
   }
 }
 
+/** Renders the accessible ES/EN/FR flag-button selector markup for headers, modals, and footers. */
 export function renderFlagSelectorHtml(ariaLabel: string): string {
   return `
     <div class="lang-selector" role="group" data-i18n-aria-label="lang_selector_aria" aria-label="${ariaLabel}">

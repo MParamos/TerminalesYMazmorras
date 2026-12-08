@@ -1,3 +1,10 @@
+/**
+ * Pure competency evaluation engine, canonical column-order builder, and
+ * milestone weight breakdown calculator.
+ *
+ * Decouples curriculum scoring math from UI rendering and CSV/TSV export so
+ * table columns, exported grades, and legend weight tables stay mathematically identical.
+ */
 import {
   CHECKLIST_ORDER,
   EASY_CHECKLIST_ORDER,
@@ -13,12 +20,14 @@ import {
   type CriterionGrade,
 } from "./types";
 
+/** Rounds a number to two decimal places. */
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
 /**
- * Devuelve los códigos de criterio asociados a un hito concreto en un marco y dificultad dados.
+ * Returns the evaluation criterion codes associated with a specific milestone
+ * under the given framework and game difficulty.
  */
 export function getCriteriaForMilestone(
   framework: CompetencyFramework,
@@ -29,11 +38,11 @@ export function getCriteriaForMilestone(
 }
 
 /**
- * Calcula las calificaciones (0–10) de cada criterio de evaluación y cada competencia específica
- * a partir del checklist completado por el alumno en su modo de juego (`easy` o `hard`).
+ * Computes 0–10 grades for every evaluation criterion and specific competency
+ * from a student's completed checklist in their played difficulty (`easy` or `hard`).
  *
- * - Cada criterio se califica proporcionalmente a los hitos que le corresponden en ese modo.
- * - Cada competencia específica se calcula como la media aritmética de sus criterios evaluables.
+ * - Each criterion is graded proportionally to the milestones mapped to it in that mode.
+ * - Each specific competency is the arithmetic mean of its evaluable (non-null) criteria.
  */
 export function evaluateCompetencies(
   framework: CompetencyFramework,
@@ -99,6 +108,7 @@ export function evaluateCompetencies(
   };
 }
 
+/** Descriptor for a single dynamic competency or criterion column in tables and exports. */
 export interface CompetencyColumnSpec {
   readonly kind: "competency" | "criterion";
   readonly code: string;
@@ -107,9 +117,9 @@ export interface CompetencyColumnSpec {
 }
 
 /**
- * Orden canónico de columnas para tabla y exportación CSV/TSV:
- * cada competencia específica seguida inmediatamente de sus criterios asociados
- * (p. ej. CE1, 1.2, 1.3, CE2, 2.2, 2.3).
+ * Builds the canonical column sequence shared by HTML tables and CSV/TSV exports:
+ * each specific competency followed immediately by its child criteria
+ * (e.g., `CE1`, `1.2`, `1.3`, `CE2`, `2.2`, `2.3`).
  */
 export function buildCompetencyColumnSpecs(
   framework: CompetencyFramework,
@@ -136,6 +146,7 @@ export function buildCompetencyColumnSpecs(
   return cols;
 }
 
+/** Percentage weight that a single milestone contributes to one evaluation criterion and its parent competency. */
 export interface CriterionContribution {
   readonly criterionCode: string;
   readonly competencyCode: string;
@@ -143,11 +154,13 @@ export interface CriterionContribution {
   readonly percentOfCompetency: number;
 }
 
+/** Aggregated percentage weight that a single milestone contributes to a specific competency. */
 export interface CompetencyContribution {
   readonly competencyCode: string;
   readonly percentOfCompetency: number;
 }
 
+/** Full weight breakdown row for one milestone in a given difficulty mode. */
 export interface MilestoneWeightRow {
   readonly milestoneId: ChecklistItemId;
   readonly percentOfGeneral: number;
@@ -156,10 +169,10 @@ export interface MilestoneWeightRow {
 }
 
 /**
- * Calcula el peso porcentual exacto que cada hito aporta a:
- * - cada criterio de evaluación asociado (`percentOfCriterion`),
- * - cada competencia específica (`percentOfCompetency`, coherente con `evaluateCompetencies`),
- * - y la nota general 0–10 del modo (`percentOfGeneral`).
+ * Computes the exact percentage weight that each milestone contributes toward:
+ * - each mapped evaluation criterion (`percentOfCriterion`),
+ * - each parent specific competency (`percentOfCompetency`, consistent with {@link evaluateCompetencies}),
+ * - and the overall 0–10 score for the difficulty mode (`percentOfGeneral`).
  */
 export function computeMilestoneWeights(
   framework: CompetencyFramework,

@@ -1,5 +1,10 @@
 /**
- * Escapa caracteres HTML especiales (incluyendo comilla simple) para interpolación segura en plantillas DOM.
+ * Small HTML escaping utility shared across DOM-rendering UI components.
+ */
+
+/**
+ * Escapes HTML special characters (including single quotes) for safe interpolation
+ * into DOM template strings and attribute values.
  */
 export function escapeHtml(text: string): string {
   return text

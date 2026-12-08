@@ -1,3 +1,11 @@
+/**
+ * Unit tests for DOM render caching in `web/src/ui/progressPanel.ts` and `web/src/ui/mapModal.ts`.
+ *
+ * Verifies that identical polling snapshots skip unnecessary `innerHTML` rewrites,
+ * `mapModal` preserves `scrollTop` and collapsed accordion state via a single capture-phase
+ * `toggle` listener, and `reset()` cleanly invalidates cached DOM/accordion state.
+ */
+
 import { describe, expect, test } from "bun:test";
 import type { MilestoneStatus, ProgressSnapshot } from "../../web/src/domain/types";
 import { I18nStore } from "../../web/src/i18n/i18nStore";
@@ -191,12 +199,12 @@ describe("Guarda de renderizado en progressPanel y mapModal", () => {
     panel.update(snap0);
     expect(container.writes).toBe(2);
 
-    // Sondeos repetidos con exactamente el mismo estado no deben tocar el DOM
+    // Repeated polls with identical state must not touch the DOM
     panel.update(snap0);
     panel.update(makeSnapshot({ difficulty: "easy" }));
     expect(container.writes).toBe(2);
 
-    // Completar un hito sí re-renderiza
+    // Completing a milestone triggers a re-render
     panel.update(
       makeSnapshot({
         difficulty: "easy",
@@ -205,11 +213,11 @@ describe("Guarda de renderizado en progressPanel y mapModal", () => {
     );
     expect(container.writes).toBe(3);
 
-    // Cambio de idioma re-renderiza
+    // Changing language triggers a re-render
     i18n.setLang("en", false);
     expect(container.writes).toBe(4);
 
-    // Reset cambia de estado a "init" y re-renderiza una vez
+    // Reset switches state back to "init" and re-renders once
     panel.reset("easy");
     expect(container.writes).toBe(5);
     panel.reset("easy");
@@ -232,28 +240,28 @@ describe("Guarda de renderizado en progressPanel y mapModal", () => {
       const i18n = new I18nStore("es");
       const map = mountMapModal(harness.root, i18n);
 
-      // 1 render inicial + 1 único listener delegado en fase de captura
+      // 1 initial render + 1 single delegated capture-phase listener
       expect(harness.treeWrites).toBe(1);
       expect(harness.toggleListeners.length).toBe(1);
       expect(harness.toggleListeners[0]!.capture).toBe(true);
 
-      // open() sin cambios no reconstruye el árbol DOM
+      // open() with no state changes does not rebuild the DOM tree
       map.open();
       expect(harness.treeWrites).toBe(1);
       expect(harness.bodyEl.scrollToCalls.at(-1)).toEqual({ top: 0 });
 
-      // Con modal abierto y scroll desplazado, un cambio de sala re-renderiza conservando scrollTop
+      // While open and scrolled, changing rooms re-renders while preserving scrollTop
       harness.bodyEl.scrollTop = 180;
       map.update("hard", "sotano", ["", "sotano"], "es");
       expect(harness.treeWrites).toBe(2);
       expect(harness.bodyEl.scrollTop).toBe(180);
 
-      // Sondeos repetidos sin cambios no tocan treeContainer.innerHTML
+      // Repeated polls without changes do not touch treeContainer.innerHTML
       map.update("hard", "sotano", ["", "sotano"], "es");
       map.update("hard", "sotano", ["", "sotano"], "es");
       expect(harness.treeWrites).toBe(2);
 
-      // El listener delegado en fase de captura recuerda ramas plegadas al re-renderizar
+      // Capture-phase delegated listener remembers collapsed branches across re-renders
       const fakeDetails = {
         tagName: "DETAILS",
         classList: new harness.FakeClassList(["map-accordion"]),
@@ -267,7 +275,7 @@ describe("Guarda de renderizado en progressPanel y mapModal", () => {
       expect(harness.treeHtml).toContain('data-accordion-id="sotano"');
       expect(harness.treeHtml).not.toContain('data-accordion-id="sotano" open');
 
-      // reset() fuerza limpieza de collapsedIds y vuelve a dejar abierto el acordeón aunque los valores coincidan
+      // reset() clears collapsedIds and reopens accordions even when values match
       map.reset("easy", "es");
       expect(harness.treeWrites).toBe(4);
       harness.bodyEl.scrollTop = 0;

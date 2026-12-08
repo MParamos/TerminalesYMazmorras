@@ -1,3 +1,11 @@
+/**
+ * Foreground blocking progress modal shown during VM boot, `.zip` save restoration,
+ * and dungeon resets.
+ *
+ * Combines discrete milestone jumps (`domain/loadingProgress.ts`) with smooth trickle
+ * interpolation between milestones so long WASM/decompression stages remain responsive.
+ */
+
 import {
   computeTricklePercent,
   getMilestoneMarkers,
@@ -10,21 +18,25 @@ import {
 import type { I18nStore } from "../i18n/i18nStore";
 import type { TranslationKey } from "../i18n/translations";
 
+/** Imperative controller returned by `mountLoadingModal`. */
 export interface LoadingModalController {
+  /** Opens the modal for the given lifecycle flow (`new`, `resume`, or `reset`) and starts trickle animation. */
   open(mode: LoadingFlowMode): void;
+  /** Advances the progress bar monotonically to `milestoneId`, with optional sub-progress and message vars. */
   setMilestone(
     milestoneId: LoadingMilestoneId,
     options?: { readonly subProgressPct?: number; readonly vars?: Record<string, string | number> },
   ): void;
+  /** Stops the trickle timer and hides the loading modal. */
   close(): void;
 }
 
 const TRICKLE_INTERVAL_MS = 120;
 
 /**
- * Modal de progreso en primer plano para arranque, restauración de partida (.zip)
- * y reinicio de instancia. Muestra una barra 0-100 % separada en hitos, con
- * avance fluido entre hitos y texto descriptivo debajo.
+ * Mounts the foreground loading modal for startup, `.zip` save restoration, and VM reset.
+ * Displays a 0–100% progress bar segmented by milestone markers, smoothly trickling
+ * toward the next milestone ceiling alongside localized step descriptions.
  */
 export function mountLoadingModal(root: HTMLElement, i18n: I18nStore): LoadingModalController {
   const overlay = document.createElement("div");

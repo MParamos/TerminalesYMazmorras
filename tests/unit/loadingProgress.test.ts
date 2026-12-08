@@ -1,4 +1,14 @@
+/**
+ * Unit tests for `web/src/domain/loadingProgress.ts`.
+ *
+ * Verifies monotonic milestone progression up to 100% across `new`, `resume`, and `reset`
+ * flows, milestone divider placement, sub-progress interpolation during ZIP transfer,
+ * bounded trickle advancement below the next milestone ceiling, and percentage clamping.
+ */
+
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import {
   clampPercent,
   computeTricklePercent,
@@ -8,6 +18,20 @@ import {
   resolveLoadingStep,
   type LoadingFlowMode,
 } from "../../web/src/domain/loadingProgress";
+import { SUPPORTED_LANGS, TRANSLATIONS } from "../../web/src/i18n/translations";
+
+function collectTsFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      out.push(...collectTsFiles(full));
+    } else if (entry.endsWith(".ts")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
 
 describe("loadingProgress", () => {
   test("cada flujo (new, resume, reset) tiene hitos estrictamente crecientes hasta 100 %", () => {
@@ -70,5 +94,24 @@ describe("loadingProgress", () => {
     expect(clampPercent(150)).toBe(100);
     expect(clampPercent(Number.NaN)).toBe(0);
     expect(clampPercent(42.6)).toBe(43);
+  });
+
+  test("todas las claves de LOADING_FLOWS existen en ES/EN/FR y domain/ no importa i18n/ ni ui/", () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const dict = TRANSLATIONS[lang];
+      expect(dict.loading_step_init.length).toBeGreaterThan(0);
+      for (const mode of ["new", "resume", "reset"] as const) {
+        expect(dict[LOADING_FLOWS[mode].titleKey].length).toBeGreaterThan(0);
+        for (const step of LOADING_FLOWS[mode].milestones) {
+          expect(dict[step.detailKey].length).toBeGreaterThan(0);
+        }
+      }
+    }
+
+    const domainRoot = join(import.meta.dir, "../../web/src/domain");
+    for (const file of collectTsFiles(domainRoot)) {
+      const src = readFileSync(file, "utf8");
+      expect(src).not.toMatch(/from\s+["'](?:\.\.\/)+(?:i18n|ui|corrector|vm|terminal|audit|session)\//);
+    }
   });
 });

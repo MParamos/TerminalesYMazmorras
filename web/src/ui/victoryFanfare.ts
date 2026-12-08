@@ -1,6 +1,7 @@
 /**
- * Fanfarria heroica sintetizada 100 % en local con Web Audio API.
- * No carga ningún recurso externo ni depende de archivos de audio en red.
+ * Heroic victory fanfare synthesized 100% locally via the Web Audio API.
+ *
+ * Loads no external audio assets and degrades silently in headless or audio-restricted environments.
  */
 
 interface FanfareNote {
@@ -12,15 +13,15 @@ interface FanfareNote {
 }
 
 const HEROIC_FANFARE_NOTES: readonly FanfareNote[] = [
-  // Llamada inicial ascendente (Sol4 -> Do5 -> Mi5 -> Sol5)
+  // Ascending opening call (G4 -> C5 -> E5 -> G5)
   { freq: 392.0, startSec: 0.0, durationSec: 0.14, gain: 0.14, type: "triangle" },
   { freq: 523.25, startSec: 0.14, durationSec: 0.14, gain: 0.16, type: "triangle" },
   { freq: 659.25, startSec: 0.28, durationSec: 0.14, gain: 0.16, type: "triangle" },
   { freq: 783.99, startSec: 0.42, durationSec: 0.28, gain: 0.18, type: "sawtooth" },
-  // Respuesta heroica (Mi5 -> Sol5 -> Do6)
+  // Heroic response (E5 -> G5 -> C6)
   { freq: 659.25, startSec: 0.72, durationSec: 0.14, gain: 0.16, type: "triangle" },
   { freq: 783.99, startSec: 0.86, durationSec: 0.16, gain: 0.18, type: "sawtooth" },
-  // Acorde final triunfal en Do mayor (Do4 + Mi5 + Sol5 + Do6)
+  // Triumphant final C-major chord (C4 + C5 + E5 + G5 + C6)
   { freq: 261.63, startSec: 1.04, durationSec: 1.05, gain: 0.14, type: "triangle" },
   { freq: 523.25, startSec: 1.04, durationSec: 1.05, gain: 0.11, type: "triangle" },
   { freq: 659.25, startSec: 1.04, durationSec: 1.05, gain: 0.11, type: "triangle" },
@@ -40,8 +41,9 @@ function resolveAudioContextCtor(): AudioContextCtor | null {
 }
 
 /**
- * Reproduce la fanfarria heroica si el navegador soporta Web Audio API.
- * Devuelve `true` si se programó el audio, `false` en entornos sin audio.
+ * Schedules and plays the synthesized victory fanfare when Web Audio API is available,
+ * closing the temporary `AudioContext` once playback completes.
+ * Returns `true` if audio nodes were scheduled, or `false` in environments without audio support.
  */
 export function playVictoryFanfare(): boolean {
   const Ctor = resolveAudioContextCtor();

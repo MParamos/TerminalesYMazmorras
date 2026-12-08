@@ -1,3 +1,13 @@
+/**
+ * End-to-end VM integration tests covering a Terminales y Mazmorras playthrough,
+ * save-archive generation, and cross-VM restoration.
+ *
+ * Exercises custom POSIX users and live hostname switching (`SET_USER`/`SET_HOST`),
+ * core dungeon mechanics (bombs, loot, mural, statue `sed -i`, `$USER` armor box,
+ * `.satelite` robot assembly, UTF-8 signatures), `AuditClient` + `buildSaveZip`, and
+ * restoring the resulting ZIP cleanly into a second snapshot-booted VM.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -70,7 +80,7 @@ async function bootVmFromSnapshot() {
 
   const sendTty0 = async (text: string) => {
     const bytes = new TextEncoder().encode(text);
-    // Enviar en bloques pequeños para respetar la FIFO de 16 bytes del UART 16550
+    // Send in small chunks to respect the 16-byte FIFO of the 16550 UART
     for (let i = 0; i < bytes.byteLength; i += 8) {
       emulator.serial_send_bytes(0, bytes.subarray(i, Math.min(i + 8, bytes.byteLength)));
       await new Promise((r) => setTimeout(r, 8));
@@ -130,7 +140,7 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
       const expectedUser = "esther_colero_4esoa";
 
       try {
-        // 0. Configurar usuario personalizado + hostname por ttyS1 y verificar nano disponible
+        // 0. Configure custom user + hostname over ttyS1 and verify nano is available
         const beforeUser = vm1.getTty0Text().length;
         const applied = await vm1.auditClient.setUser(expectedUser, true, 15000, "simulador");
         expect(applied).toBe(expectedUser);
@@ -142,31 +152,31 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         expect(envOut).toContain(`/home/${expectedUser}/terminales y mazmorras/entrada`);
         expect(envOut).toContain("GNU nano");
 
-        // Verificar cambio de hostname en vivo (SET_HOST) sin reiniciar sesión
+        // Verify live hostname switching (SET_HOST) without respawning the session
         expect(await vm1.auditClient.setHostname("simulator", 5000)).toBe("simulator");
         const hostEnOut = await vm1.runCmd("hostname");
         expect(hostEnOut).toContain("simulator");
         expect(hostEnOut).toMatch(/esther_colero_4esoa@simulator/);
         expect(await vm1.auditClient.setHostname("simulador", 5000)).toBe("simulador");
 
-        // 1. Sótano: desactivar bomba
+        // 1. Cellar (sotano): defuse bomb
         await vm1.runCmd("cd sotano && rm bomba.txt");
 
-        // 2. Armería: mover loot_1.txt a entrada/ y preparar espada + HP
+        // 2. Armory (armeria): move loot_1.txt to entrada/ and prepare sword + HP
         await vm1.runCmd("cd armeria && mv loot_1.txt ../.. && export I=espada,amuleto HP=15");
 
-        // 3. Cámara: copiar mensaje_pared.txt a entrada/ y derrotar estatua (verifica sed -i y basename "$PWD" con espacios)
+        // 3. Chamber (camara): copy mensaje_pared.txt to entrada/ and defeat statue (verifies sed -i and quoted basename "$PWD")
         await vm1.runCmd("cd camara && cp mensaje_pared.txt ../../..");
         const estatuaOut = await vm1.runCmd("printf 's\\ns\\n' | ./estatua");
         expect(estatuaOut).toContain("pedazos");
         const tesoroChanged = await vm1.runCmd("grep -q diamantes ./tesoro && echo SED_DIAMANTES_OK");
         expect(tesoroChanged).toContain("SED_DIAMANTES_OK");
 
-        // 4. Grieta: verificar caja con $USER personalizado, export de armadura y ensamblado de robot en .satelite
+        // 4. Rift (.grieta): verify armor box with custom $USER, armor export, and robot assembly in .satelite
         await vm1.runCmd(`cd "/home/${expectedUser}/terminales y mazmorras/entrada/.grieta"`);
         const cajaOut = await vm1.runCmd(`printf 's\\n${expectedUser}\\n' | ./caja`);
         expect(cajaOut).toContain("Sientes magia en el aire.");
-        // Sin meter armadura en $I el hito todavía debe estar en false
+        // Without exporting armadura into $I, the milestone must still report false
         const statusBeforeArmadura = await vm1.auditClient.getProgress(15000);
         expect(statusBeforeArmadura.milestones.armaduraCreada).toBe(false);
         await vm1.runCmd('export I="armadura,$I"');
@@ -177,7 +187,7 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         );
         expect(satOut).toContain("robot: OK");
 
-        // 5. Biblioteca: dejar firma con ñ y tildes mediante cat > + Ctrl+D
+        // 5. Library (biblioteca): leave a UTF-8 signature with ñ and accents via cat > + Ctrl+D
         await vm1.runCmd(`cd "/home/${expectedUser}/terminales y mazmorras/entrada/.capilla/patio/aviario/salon/biblioteca"`);
         const sigMark = vm1.getTty0Text().length;
         await vm1.sendTty0('cat > "Esther Colero estuvo aquí"\n');
@@ -187,7 +197,7 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         await vm1.sendTty0("\x04");
         await vm1.waitTty0After(sigMark, /biblioteca[^$]*\$ /);
 
-        // 6. Ejecutar AUDIT real y generar Terminales_Y_Mazmorras_Esther_Colero.zip
+        // 6. Run a real AUDIT and build Terminales_Y_Mazmorras_Esther_Colero.zip
         const audit = await vm1.auditClient.runAudit(40000);
         expect(audit.loot.loot_1).toEqual({ inEntrada: true, inOrigin: false });
         expect(audit.mural).toEqual({ inEntrada: true, inOrigin: true });
@@ -229,7 +239,7 @@ describe("Fase 4 Integración VM: Recorrido Terminales y Mazmorras + Guardar ZIP
         await vm1.dispose();
       }
 
-      // 7. Arrancar una SEGUNDA VM completamente limpia y restaurar usuario + ZIP descargado
+      // 7. Boot a clean SECOND VM and restore the user + downloaded ZIP archive
       const parsed = await parseSaveZip(builtZipBytes);
       expect(parsed.state.posixUsername).toBe(expectedUser);
 

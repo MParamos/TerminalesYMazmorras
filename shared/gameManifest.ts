@@ -1,12 +1,26 @@
+/**
+ * Canonical game manifest shared across the frontend, offline save evaluator,
+ * and Alpine Linux VM build/daemon scripts.
+ *
+ * Serves as the single source of truth for supported locales, localized game
+ * directories, legacy archive prefixes, dungeon room trees, quest filenames,
+ * and inventory item tokens across Easy and Hard modes.
+ */
+
+/** Supported UI and dungeon content locales in deterministic priority order. */
 export const SUPPORTED_LANGS = ["es", "en", "fr"] as const;
+/** ISO-like locale code supported by the dungeon and UI. */
 export type SupportedLang = (typeof SUPPORTED_LANGS)[number];
+/** Available game modes: 10-milestone guided Easy mode or 25-milestone Hard mode. */
 export type GameDifficulty = "easy" | "hard";
 
+/** Historical `<gameDir>/<entradaDir>` folder pair kept for backward-compatible save loading. */
 export interface LegacyPrefixSpec {
   readonly gameDir: string;
   readonly entradaDir: string;
 }
 
+/** Per-language filesystem paths for the game root, entry directory, legacy aliases, and build sources. */
 export interface LangPathsSpec {
   readonly gameDir: string;
   readonly entradaDir: string;
@@ -17,18 +31,22 @@ export interface LangPathsSpec {
   };
 }
 
+/** Recursive definition of a dungeon room node keyed by its canonical Spanish-based room ID. */
 export interface RoomSpec {
+  /** Canonical slash-delimited room ID relative to the entrance (`""` for the root entrance). */
   readonly id: string;
+  /** Whether the room stays hidden from the player map until visited (or a descendant is visited). */
   readonly hidden: boolean;
-  /** True si la carpeta en game-src* comienza con '.' pero el jugador la renombra quitando el punto (p. ej. .capilla -> capilla). */
+  /** True when the directory starts with `.` in `game-src*` and the player reveals it by renaming away the leading dot (e.g., `.capilla` -> `capilla`). */
   readonly initialDotDir?: boolean;
-  /** Nombre real del directorio en disco por idioma (incluye '.' si es oculto permanente, p. ej. ".grieta"). */
+  /** Actual on-disk directory name per locale (includes a leading `.` for permanently hidden rooms such as `.grieta`). */
   readonly diskName: Readonly<Record<SupportedLang, string>>;
-  /** Etiqueta mostrada en el mapa si difiere de diskName (p. ej. ".secreto / secreto"). */
+  /** Optional map label when it differs from `diskName` (e.g., `".secreto / secreto"`). */
   readonly displayName?: Readonly<Record<SupportedLang, string>>;
   readonly children: readonly RoomSpec[];
 }
 
+/** Localized filenames and glob patterns audited in Easy mode. */
 export interface EasyLocaleFilesSpec {
   readonly trampa: string;
   readonly refugio: string;
@@ -44,6 +62,7 @@ export interface EasyLocaleFilesSpec {
   readonly sigPattern: string;
 }
 
+/** Localized filenames, marker dotfiles, and glob patterns audited in Hard mode. */
 export interface HardLocaleFilesSpec {
   readonly loot1: string;
   readonly loot2: string;
@@ -67,6 +86,7 @@ export interface HardLocaleFilesSpec {
   readonly sigPattern: string;
 }
 
+/** Localized `$I` inventory token names checked during Hard-mode evaluation. */
 export interface HardInventorySpec {
   readonly harapos: string;
   readonly pescado: string;
@@ -74,6 +94,7 @@ export interface HardInventorySpec {
   readonly armadura: string;
 }
 
+/** Complete multi-language, multi-difficulty specification of the dungeon filesystem. */
 export interface GameManifest {
   readonly langs: Readonly<Record<SupportedLang, LangPathsSpec>>;
   readonly rooms: Readonly<Record<GameDifficulty, RoomSpec>>;
@@ -82,6 +103,7 @@ export interface GameManifest {
   readonly hardInventory: Readonly<Record<SupportedLang, HardInventorySpec>>;
 }
 
+/** Static game manifest instance consumed by both TypeScript domain logic and VM scripts. */
 export const GAME_MANIFEST: GameManifest = {
   langs: {
     es: {
@@ -413,6 +435,7 @@ export const GAME_MANIFEST: GameManifest = {
   },
 };
 
+/** Resolved `<gameDir>/<entradaDir>` prefix metadata for a canonical or legacy layout. */
 export interface EntradaPrefixEntry {
   readonly lang: SupportedLang;
   readonly gameDir: string;
@@ -420,6 +443,10 @@ export interface EntradaPrefixEntry {
   readonly entradaPrefix: string;
 }
 
+/**
+ * Returns the canonical game root, entrance directory, and combined `gameDir/entradaDir`
+ * prefix for `lang` (defaulting to `"es"` when omitted or unrecognized).
+ */
 export function getGamePathsForLang(lang?: SupportedLang): {
   readonly gameDir: string;
   readonly entradaDir: string;
@@ -434,8 +461,8 @@ export function getGamePathsForLang(lang?: SupportedLang): {
 }
 
 /**
- * Devuelve todos los prefijos `gameDir/entradaDir` admitidos (canónicos + legacy)
- * ordenados de forma determinista para detección de idioma y extracción tar/zip.
+ * Returns every recognized `gameDir/entradaDir` prefix (canonical and legacy)
+ * in deterministic `SUPPORTED_LANGS` order for locale detection and tar/zip extraction.
  */
 export function getAllEntradaPrefixes(): readonly EntradaPrefixEntry[] {
   const entries: EntradaPrefixEntry[] = [];
@@ -460,7 +487,8 @@ export function getAllEntradaPrefixes(): readonly EntradaPrefixEntry[] {
 }
 
 /**
- * Lista única de carpetas raíz de juego a limpiar al reiniciar o restaurar una partida.
+ * Returns the deduplicated list of game root directory names to clean up when
+ * resetting or restoring a session. Excludes the legacy `"bashcrawl"` directory name.
  */
 export function getAllGameDirNames(): readonly string[] {
   const seen = new Set<string>();
@@ -481,6 +509,7 @@ export function getAllGameDirNames(): readonly string[] {
   return dirs;
 }
 
+/** Flattens a recursive `RoomSpec` tree into a pre-order list starting with `root`. */
 export function flattenRoomSpecs(root: RoomSpec): readonly RoomSpec[] {
   const list: RoomSpec[] = [root];
   for (const child of root.children) {
@@ -489,6 +518,11 @@ export function flattenRoomSpecs(root: RoomSpec): readonly RoomSpec[] {
   return list;
 }
 
+/**
+ * Looks up a room specification by canonical `roomId` within `difficulty`.
+ *
+ * @throws {Error} If no room matches `roomId` in `GAME_MANIFEST`.
+ */
 export function findRoomSpec(difficulty: GameDifficulty, roomId: string): RoomSpec {
   const match = flattenRoomSpecs(GAME_MANIFEST.rooms[difficulty]).find((room) => room.id === roomId);
   if (!match) {
@@ -497,13 +531,16 @@ export function findRoomSpec(difficulty: GameDifficulty, roomId: string): RoomSp
   return match;
 }
 
+/** Returns the localized on-disk directory name for `roomId` in `difficulty`. */
 export function getRoomDiskName(difficulty: GameDifficulty, roomId: string, lang: SupportedLang): string {
   return findRoomSpec(difficulty, roomId).diskName[lang];
 }
 
 /**
- * Calcula la ruta relativa inicial de una sala dentro de `game-src*` para el idioma indicado,
- * aplicando el punto líder a los directorios con `initialDotDir: true` (p. ej. `.capilla`, `.secreto`).
+ * Computes the initial relative path of a room inside `game-src*` for the given locale,
+ * prepending a leading dot to directories marked with `initialDotDir: true` (e.g. `.capilla`, `.secreto`).
+ *
+ * @throws {Error} If `roomId` does not exist in `GAME_MANIFEST` for `difficulty`.
  */
 export function getRoomInitialRelPath(difficulty: GameDifficulty, roomId: string, lang: SupportedLang): string {
   if (!roomId) return "";
@@ -532,8 +569,8 @@ export function getRoomInitialRelPath(difficulty: GameDifficulty, roomId: string
 }
 
 /**
- * Deriva el mapa de segmento localizado (sin punto líder) -> segmento canónico ES
- * usado para normalizar rutas de salas en `dungeonMap.ts`.
+ * Builds a lookup table mapping localized room path segments (with any leading dot
+ * stripped) to their canonical Spanish-based segment IDs for path normalization in `dungeonMap.ts`.
  */
 export function buildSegmentToCanonicalMap(): Readonly<Record<string, string>> {
   const map: Record<string, string> = {};
@@ -553,7 +590,8 @@ export function buildSegmentToCanonicalMap(): Readonly<Record<string, string>> {
 }
 
 /**
- * Deriva los nombres visibles en el mapa de mazmorra por idioma y ID canónico.
+ * Builds a per-locale map from canonical room ID to the label displayed on the dungeon map,
+ * preferring `displayName` over `diskName` when defined.
  */
 export function buildLocalizedRoomNamesMap(): Readonly<Record<SupportedLang, Readonly<Record<string, string>>>> {
   const result: Record<SupportedLang, Record<string, string>> = { es: {}, en: {}, fr: {} };

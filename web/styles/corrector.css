@@ -1,3 +1,11 @@
+/**
+ * Terminales y Mazmorras — Batch Submission Grader Stylesheet (`/corrector`).
+ * Layered on top of `main.css`; styles the ZIP dropzone, KPI summary strip,
+ * filter/export toolbar, submissions table, expandable milestone/CE detail rows,
+ * and competency legend mapping accordions.
+ */
+
+/* === Base Overrides & Screen-Reader Utility === */
 .corrector-body {
   overflow-y: auto;
 }
@@ -14,6 +22,7 @@
   border: 0;
 }
 
+/* === Grader Header & Main Workspace === */
 .corrector-header-inner {
   max-width: 1440px;
   margin: 0 auto;
@@ -74,6 +83,7 @@
   flex: 1;
 }
 
+/* === ZIP Dropzone & KPI Summary Strip === */
 .corrector-dropzone {
   display: flex;
   align-items: center;
@@ -158,6 +168,7 @@
   color: var(--text-muted);
 }
 
+/* === Filter Toolbar, Search/Sort Controls & Status Toast === */
 .corrector-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -236,6 +247,7 @@
   color: #fecaca;
 }
 
+/* === Submissions Table, Badges, Progress Bars & Alerts === */
 .corrector-table-card {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
@@ -461,6 +473,7 @@
   white-space: nowrap;
 }
 
+/* === Expandable Submission Detail Rows & Checklists === */
 .detail-row td {
   background: rgba(11, 15, 25, 0.92);
   padding: 1rem 1.25rem;
@@ -588,6 +601,7 @@
   display: none !important;
 }
 
+/* === Competency Rubric Selector & Legend Card === */
 .toolbar-label {
   font-size: 0.82rem;
   font-weight: 600;
@@ -739,6 +753,7 @@
   color: var(--text-muted);
 }
 
+/* === Competency Grade Columns & Detail Breakdown === */
 .col-comp {
   text-align: center !important;
   padding-left: 0.45rem !important;
@@ -868,6 +883,7 @@
   margin-right: auto;
 }
 
+/* === Milestone-to-CE Mapping Accordions & Tables === */
 .legend-accordions {
   display: flex;
   flex-direction: column;
@@ -991,6 +1007,7 @@
   white-space: nowrap;
 }
 
+/* === Responsive Breakpoints === */
 @media (max-width: 860px) {
   .detail-grid {
     grid-template-columns: 1fr;

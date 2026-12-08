@@ -1,3 +1,10 @@
+/**
+ * Main browser entry point for the interactive POSIX terminal dungeon simulator.
+ *
+ * Composes the top-level UI components, `xterm.js` terminal controller, `v86` VM bridge,
+ * in-memory i18n store, and `GameSessionController`, then preloads VM assets in the background.
+ */
+
 import { I18nStore } from "./i18n/i18nStore";
 import { GameSessionController } from "./session/gameSessionController";
 import { TerminalController } from "./terminal/terminalController";
@@ -11,6 +18,11 @@ import { mountTopBar } from "./ui/topBar";
 import { mountVictoryModal } from "./ui/victoryModal";
 import { V86Bridge } from "./vm/v86Bridge";
 
+/**
+ * Triggers a local browser file download from an in-memory byte buffer.
+ * Copies the bytes into a fresh `Uint8Array` so callers can safely reuse or detach the source buffer,
+ * and revokes the temporary object URL after a grace period so slow downloads are not interrupted.
+ */
 function triggerLocalBlobDownload(bytes: Uint8Array, filename: string, mimeType: string): void {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
@@ -25,6 +37,10 @@ function triggerLocalBlobDownload(bytes: Uint8Array, filename: string, mimeType:
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/**
+ * Mounts all simulator UI regions, wires callbacks into `GameSessionController`,
+ * applies initial document translations, and starts background VM asset preloading.
+ */
 function bootstrap(): void {
   const headerEl = document.getElementById("appHeader")!;
   const mainStageEl = document.getElementById("mainStage")!;
@@ -79,7 +95,7 @@ function bootstrap(): void {
   i18n.applyToDocument(false);
   controller.preloadVmAssets();
 
-  // Aviso nativo antes de cerrar/recargar pestaña si la partida está activa (cero localStorage)
+  // Prompt before closing/reloading the tab while a session is active (all progress lives solely in RAM).
   window.addEventListener("beforeunload", (event) => {
     if (controller.isSessionActive()) {
       event.preventDefault();

@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/domain/reportFormatter.ts`.
+ *
+ * Covers ASCII-safe delivery base filename normalization with localized prefixes,
+ * transcript merging across resumed sessions, and full plain-text report formatting
+ * for both easy and hard modes across ES, EN, and FR.
+ */
+
 import { describe, expect, test } from "bun:test";
 import {
   buildDeliveryBaseName,

@@ -1,3 +1,12 @@
+/**
+ * Save/restore `.zip` archive codec, anti-zip-bomb extractor, and integrity verifier.
+ *
+ * Encodes Alpine VM `.tar.gz` checkpoints into human-browsable student `.zip`
+ * submissions (`<Prefix>_<First>_<Last>.zip`) with a plain-text report and a
+ * SHA-256-signed POSIX manifest (`partida/estado.json`), and decodes/validates
+ * them back into POSIX `.tar.gz` archives for VM restoration or offline grading.
+ */
+
 import {
   gunzipSync,
   gzipSync,
@@ -28,11 +37,16 @@ import type {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8");
 
+/** Maximum accepted compressed `.zip` file size (16 MiB). */
 export const MAX_SAVE_ZIP_BYTES = 16 * 1024 * 1024;
+/** Maximum cumulative uncompressed byte budget across all extracted entries (64 MiB). */
 export const MAX_ZIP_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
+/** Maximum uncompressed size allowed for a single `partida/*` entry (32 MiB). */
 export const MAX_ZIP_ENTRY_BYTES = 32 * 1024 * 1024;
+/** Maximum total number of entries scanned in a `.zip` archive before aborting. */
 export const MAX_ZIP_ENTRIES = 1000;
 
+/** Machine-readable i18n error keys emitted by `SaveZipError`. */
 export type SaveZipErrorCode =
   | "zip_err_invalid_zip"
   | "zip_err_missing_state"
@@ -43,6 +57,7 @@ export type SaveZipErrorCode =
   | "zip_err_sha_mismatch"
   | "zip_err_too_large";
 
+/** Domain error raised when reading, validating, or verifying a student save `.zip` fails. */
 export class SaveZipError extends Error {
   constructor(
     public readonly code: SaveZipErrorCode,
@@ -84,6 +99,11 @@ async function sha256Hex(chunks: readonly Uint8Array[]): Promise<string> {
   return toHex(new Uint8Array(digest));
 }
 
+/**
+ * Computes the deterministic SHA-256 tamper-detection digest stored in `estado.json`,
+ * covering canonicalized metadata, `.bash_history`, session env, optional visited rooms,
+ * and every game file sorted lexicographically by relative path.
+ */
 async function computeSaveIntegrityHash(params: {
   student: StudentProfile;
   posixUsername?: string;
@@ -137,6 +157,7 @@ async function computeSaveIntegrityHash(params: {
   return sha256Hex(parts);
 }
 
+/** Strips any recognized canonical or legacy `<gameDir>/<entradaDir>` prefix from a tar entry path. */
 function extractEntradaRelPath(tarEntryName: string): { isRoot: boolean; relPath: string | null } {
   for (const prefix of ENTRADA_TAR_PREFIXES) {
     if (tarEntryName === prefix) {
@@ -149,6 +170,7 @@ function extractEntradaRelPath(tarEntryName: string): { isRoot: boolean; relPath
   return { isRoot: false, relPath: null };
 }
 
+/** Input payload required to package a session snapshot into a downloadable `.zip` archive. */
 export interface BuildSaveZipParams {
   readonly student: StudentProfile;
   readonly posixUsername?: string;
@@ -162,6 +184,7 @@ export interface BuildSaveZipParams {
   readonly currentRawTranscript: string;
 }
 
+/** Resulting filenames, plain-text report body, and compressed `.zip` bytes produced by `buildSaveZip`. */
 export interface BuiltSaveZip {
   readonly filename: string;
   readonly reportFilename: string;
@@ -170,10 +193,10 @@ export interface BuiltSaveZip {
 }
 
 /**
- * Construye `<PrefijoIdioma>_Nombre_Apellidos.zip` (p. ej. `Terminales_Y_Mazmorras_Nombre_Apellidos.zip`) en RAM:
- * - `<PrefijoIdioma>_Nombre_Apellidos.txt` en la raíz (informe + árbol final + historial + transcripción)
- * - `partida/entrada/...` navegable en Windows
- * - `partida/bash_history`, `partida/sesion.env` y `partida/estado.json` (manifiesto POSIX + SHA-256)
+ * Builds `<LocalePrefix>_First_Last.zip` (e.g., `Terminales_Y_Mazmorras_Nombre_Apellidos.zip`) in memory:
+ * - `<LocalePrefix>_First_Last.txt` at archive root (audit report + final tree + command history + transcript)
+ * - `partida/entrada/...` browsable directly on Windows/macOS/Linux
+ * - `partida/bash_history`, `partida/sesion.env`, `partida/visitadas`, and `partida/estado.json` (POSIX manifest + SHA-256)
  */
 export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSaveZip> {
   const baseName = buildDeliveryBaseName(params.student, params.filePrefix);
@@ -298,8 +321,8 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
 }
 
 /**
- * Valida un `.zip` guardado previamente, comprueba su integridad SHA-256 y reconstruye
- * en RAM un `.tar.gz` POSIX exacto (restaurando permisos `+x` y symlinks desde `estado.json`).
+ * Validates that a manifest path is relative, contains no leading slash, backslashes,
+ * NUL bytes, empty segments, `.` or `..` traversal components. Allows `""` for the root entry.
  */
 export function isSafeManifestRelPath(relPath: string): boolean {
   if (relPath === "") return true;
@@ -310,6 +333,10 @@ export function isSafeManifestRelPath(relPath: string): boolean {
   return segments.every((seg) => seg.length > 0 && seg !== "." && seg !== "..");
 }
 
+/**
+ * Verifies that `linkTarget` is a non-empty relative POSIX path without backslashes
+ * or NUL bytes whose traversal depth from `linkRelPath`'s parent never escapes above `entrada/`.
+ */
 export function isSafeSymlinkTarget(linkRelPath: string, linkTarget: string): boolean {
   if (!linkTarget || linkTarget.startsWith("/") || linkTarget.includes("\\") || linkTarget.includes("\0")) {
     return false;
@@ -329,11 +356,11 @@ export function isSafeSymlinkTarget(linkRelPath: string, linkTarget: string): bo
 }
 
 /**
- * Normaliza el destino de un enlace simbólico al guardar o inspeccionar:
- * - Si ya es relativo y permanece dentro de `entrada/`, lo conserva tal cual.
- * - Si es absoluto y apunta dentro de `/home/<usuario>/<carpeta_juego>/<entrada>/...`,
- *   lo convierte a una ruta relativa segura respecto al enlace.
- * - Si apunta fuera de `entrada/` (p. ej. `/etc/passwd` o `../../../../etc`), devuelve `null`.
+ * Normalizes a symlink target when saving or inspecting a session:
+ * - Relative targets that stay within `entrada/` are preserved verbatim.
+ * - Absolute targets pointing inside `/home/<user>/<gameDir>/<entradaDir>/...` are
+ *   rewritten as safe relative paths anchored at `linkRelPath`'s parent directory.
+ * - Targets pointing outside `entrada/` (e.g., `/etc/passwd` or `../../../../etc`) return `null`.
  */
 export function normalizeSymlinkTargetForSave(linkRelPath: string, rawTarget: string): string | null {
   if (!rawTarget || rawTarget.includes("\\") || rawTarget.includes("\0")) {
@@ -390,6 +417,7 @@ export function normalizeSymlinkTargetForSave(linkRelPath: string, rawTarget: st
   return isSafeSymlinkTarget(linkRelPath, relativeTarget) ? relativeTarget : null;
 }
 
+/** Rejects manifest entries nested beneath a symlink path to block symlink-ancestor write attacks during tar extraction. */
 function hasSymlinkAncestor(relPath: string, symlinkPaths: ReadonlySet<string>): boolean {
   const parts = relPath.split("/");
   let acc = "";
@@ -411,10 +439,12 @@ function hasPkZipSignature(zipBytes: Uint8Array): boolean {
   );
 }
 
+/** Maximum uncompressed size allowed for the optional root `.txt` delivery report (4 MiB). */
 export const MAX_ROOT_REPORT_BYTES = 4 * 1024 * 1024;
 
+/** Options controlling which entries `safeUnzipSaveEntries` extracts from a save archive. */
 export interface SafeUnzipOptions {
-  /** Si es `true`, extrae además una única entrada `.txt` en la raíz (informe de entrega del alumno). */
+  /** When `true`, also extracts at most one root-level `.txt` entry (the student's delivery report). */
   readonly includeRootReport?: boolean;
 }
 
@@ -429,8 +459,13 @@ function isRootReportFilename(name: string): boolean {
 }
 
 /**
- * Descomprime en streaming las entradas `partida/*` (y opcionalmente el informe `.txt` de la raíz)
- * imponiendo topes estrictos de tamaño comprimido, nº de entradas y bytes reales descomprimidos (anti-Zip Bomb).
+ * Streams and decompresses `partida/*` entries (and optionally the root `.txt` report)
+ * from `zipBytes` while enforcing strict anti-zip-bomb caps on compressed size, entry
+ * count, per-entry uncompressed size, and cumulative uncompressed bytes.
+ *
+ * Uses a null-prototype output map to prevent prototype-pollution via crafted entry names.
+ *
+ * @throws {SaveZipError} With `zip_err_too_large` or `zip_err_invalid_zip` on limit or format violations.
  */
 export function safeUnzipSaveEntries(
   zipBytes: Uint8Array,
@@ -554,16 +589,22 @@ export function safeUnzipSaveEntries(
   return extracted;
 }
 
+/** Decoded save archive summary returned by `inspectSaveZipForGrading` for the browser-based teacher grader. */
 export interface InspectedSaveZip {
   readonly state: SavedGameStateJson;
+  /** Sanitized POSIX manifest after normalizing internal absolute symlinks and omitting unsafe external ones. */
   readonly effectivePosixManifest: readonly PosixManifestEntry[];
+  /** Human-readable descriptions (`"<path> -> <target>"`) of unsafe symlinks dropped during lenient inspection. */
   readonly skippedUnsafeSymlinks: readonly string[];
+  /** Whether the recomputed SHA-256 digest matches `state.integritySha256`. */
   readonly integrityValid: boolean;
+  /** SHA-256 hex digest of the raw uploaded `.zip` file bytes (used for duplicate-submission detection). */
   readonly zipSha256: string;
   readonly filesByRelPath: ReadonlyMap<string, Uint8Array>;
   readonly rawHistoryText: string;
   readonly sessionEnvText: string;
   readonly visitedRooms: readonly string[];
+  /** UTF-8 text of the root `.txt` report bundled in the `.zip`, or `null` if absent. */
   readonly embeddedReportText: string | null;
 }
 
@@ -582,8 +623,8 @@ interface ExtractedSaveCore {
 
 interface ExtractCoreOptions extends SafeUnzipOptions {
   /**
-   * Si es `true` (solo inspección en `/corrector`), normaliza symlinks absolutos internos
-   * y omite symlinks externos registrándolos en `skippedUnsafeSymlinks` en lugar de abortar.
+   * When `true` (used only by `/corrector` inspection), normalizes internal absolute
+   * symlinks and skips external symlinks into `skippedUnsafeSymlinks` instead of aborting.
    */
   readonly allowUnsafeSymlinks?: boolean;
 }
@@ -604,8 +645,8 @@ function isValidPosixManifestEntry(value: unknown): value is PosixManifestEntry 
 }
 
 /**
- * Valida en tiempo de ejecución el esquema completo de `partida/estado.json` para
- * rechazar JSONs manipulados con tipos erróneos sin provocar `TypeError` no controlados.
+ * Runtime type guard validating the complete schema of `partida/estado.json` so
+ * tampered or malformed JSON payloads are rejected cleanly without unhandled `TypeError`s.
  */
 export function isValidSavedGameStateJson(raw: unknown): raw is SavedGameStateJson {
   if (!isPlainRecord(raw)) return false;
@@ -630,6 +671,7 @@ export function isValidSavedGameStateJson(raw: unknown): raw is SavedGameStateJs
   return true;
 }
 
+/** Shared extraction, manifest validation, symlink hardening, and SHA-256 verification core. */
 async function extractAndValidateSaveCore(
   zipBytes: Uint8Array,
   options: ExtractCoreOptions = {},
@@ -783,6 +825,13 @@ async function extractAndValidateSaveCore(
   };
 }
 
+/**
+ * Extracts and inspects a student save `.zip` for offline teacher grading (`/corrector`).
+ *
+ * Unlike `parseSaveZip`, this does not throw on SHA-256 mismatch or unsafe symlinks:
+ * it reports `integrityValid` and `skippedUnsafeSymlinks`, hashes the raw archive for
+ * duplicate detection, and extracts the optional root `.txt` report.
+ */
 export async function inspectSaveZipForGrading(zipBytes: Uint8Array): Promise<InspectedSaveZip> {
   const [core, zipSha256] = await Promise.all([
     extractAndValidateSaveCore(zipBytes, { includeRootReport: true, allowUnsafeSymlinks: true }),
@@ -809,6 +858,13 @@ export async function inspectSaveZipForGrading(zipBytes: Uint8Array): Promise<In
   };
 }
 
+/**
+ * Strictly validates a previously saved `.zip`, verifies its SHA-256 integrity hash,
+ * and reconstructs an exact POSIX `.tar.gz` archive in memory (restoring `+x` modes,
+ * symlinks, `.bash_history`, `.bashcrawl_session.env`, and `.bashcrawl_visited`) for VM resume.
+ *
+ * @throws {SaveZipError} On malformed archives, unsafe paths/symlinks, missing files, or SHA-256 mismatch.
+ */
 export async function parseSaveZip(zipBytes: Uint8Array): Promise<ParsedSaveZip> {
   const core = await extractAndValidateSaveCore(zipBytes);
   if (!core.integrityValid) {

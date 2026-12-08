@@ -1,20 +1,28 @@
+/**
+ * Live milestone checklist side panel rendered alongside the terminal.
+ *
+ * Supports both Easy Mode (10 milestones) and Hard Mode (25 milestones), memoizing
+ * DOM renders by language, difficulty, and completion bitstring to avoid redundant redraws.
+ */
+
 import { buildChecklist, buildEmptyChecklist, type ChecklistItem } from "../domain/progressChecklist";
 import type { GameDifficulty, ProgressSnapshot } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
 import type { TranslationKey } from "../i18n/translations";
 
+/** Imperative controller returned by `mountProgressPanel`. */
 export interface ProgressPanelController {
-  /** Ajusta la dificultad mostrada antes de recibir el primer STATUS. */
+  /** Updates the previewed difficulty before the first `STATUS` snapshot arrives. */
   setDifficulty(difficulty: GameDifficulty): void;
-  /** Actualiza los tics con el estado real de la mazmorra. */
+  /** Re-renders milestone marks from the latest guest dungeon `ProgressSnapshot`. */
   update(snapshot: ProgressSnapshot): void;
-  /** Vuelve al estado inicial (todo pendiente, conservando la dificultad indicada). */
+  /** Clears completion state back to all pending while optionally switching difficulty. */
   reset(difficulty?: GameDifficulty): void;
 }
 
 /**
- * Panel lateral de hitos: aspa roja si está pendiente, tic verde si está hecho.
- * Soporta Modo Fácil (10 hitos) y Modo Difícil (25 hitos), 100 % en local.
+ * Mounts the live milestone side panel (red cross when pending, green check when done)
+ * for Easy Mode (10 milestones) and Hard Mode (25 milestones), running 100% locally.
  */
 export function mountProgressPanel(container: HTMLElement, i18n: I18nStore): ProgressPanelController {
   let currentDifficulty: GameDifficulty = "easy";

@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `scripts/build-web.ts` and asset/build invariants.
+ *
+ * Covers deterministic short-hash generation, cache-busted filename rewriting for simple
+ * and compound extensions, `web/index.html` asset reference replacement, fallback asset
+ * paths in `APP_CONFIG`, and single-source-of-truth Alpine guest export wiring.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

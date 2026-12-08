@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `PacedSerialSender` in `web/src/vm/v86Bridge.ts`.
+ *
+ * Verifies immediate delivery for single-chunk payloads, ordered chunked pacing for
+ * larger payloads, cancellation of pending chunks via `clear()`, and no-op handling
+ * for empty buffers.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { PacedSerialSender } from "../../web/src/vm/v86Bridge";
 

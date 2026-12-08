@@ -1,17 +1,30 @@
+/**
+ * Interactive collapsible accordion dungeon-map modal.
+ *
+ * Renders the known dungeon directory tree (`domain/dungeonMap.ts`) showing current,
+ * visited, and unexplored rooms while keeping hidden/secret rooms concealed until discovered.
+ * Preserves collapsed branch state and scroll position across live progress refreshes.
+ */
+
 import { buildVisibleMapTree, type VisibleMapNode } from "../domain/dungeonMap";
 import type { GameDifficulty, SupportedLang } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
 import { escapeHtml } from "./html";
 
+/** Imperative controller returned by `mountMapModal`. */
 export interface MapModalController {
+  /** Renders any pending map state and displays the modal scrolled to the top. */
   open: () => void;
+  /** Hides the dungeon map modal. */
   close: () => void;
+  /** Updates difficulty, current room, visited rooms, and dungeon language; redraws if open. */
   update: (
     difficulty: GameDifficulty,
     currentRoom: string,
     visitedRooms: readonly string[],
     lang?: SupportedLang,
   ) => void;
+  /** Resets visited rooms, expanded state, and render cache for a fresh or reset session. */
   reset: (difficulty: GameDifficulty, lang?: SupportedLang) => void;
 }
 
@@ -24,9 +37,8 @@ function countDescendants(node: VisibleMapNode): number {
 }
 
 /**
- * Modal interactivo del mapa de la mazmorra en formato acordeón.
- * Muestra todo el mapa conocido con carpetas desplegables/plegables y oculta
- * las salas secretas hasta que el alumno haya entrado en ellas.
+ * Mounts the interactive dungeon-map accordion modal into `root`.
+ * Shows expandable/collapsible room folders and reveals hidden rooms only once visited.
  */
 export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalController {
   const overlay = document.createElement("div");
@@ -178,7 +190,7 @@ export function mountMapModal(root: HTMLElement, i18n: I18nStore): MapModalContr
   collapseAllBtn.addEventListener("click", () => {
     treeContainer.querySelectorAll<HTMLDetailsElement>("details.map-accordion").forEach((det) => {
       const id = det.dataset.accordionId ?? "";
-      // Mantener la raíz entrada abierta para que se vean las ramas principales
+      // Keep the root entrance node expanded so top-level branches remain visible.
       if (id === "") {
         det.open = true;
         collapsedIds.delete(id);

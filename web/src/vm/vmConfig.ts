@@ -1,9 +1,15 @@
 /**
- * Configuración hardware única y compartida entre el generador de snapshot
- * (`scripts/generate-snapshot.ts`) y el puente del navegador (`web/src/vm/v86Bridge.ts`).
+ * Shared virtual hardware specification for the `v86` x86 emulator.
  *
- * `v86.restore_state()` exige exactamente la misma topología de memoria y
- * dispositivos que la utilizada al invocar `v86.save_state()`.
+ * Used by both the offline snapshot generator (`scripts/generate-snapshot.ts`)
+ * and the browser runtime bridge (`web/src/vm/v86Bridge.ts`).
+ */
+
+/**
+ * Canonical VM hardware topology for snapshot creation and restoration.
+ *
+ * Invariant: `v86.restore_state()` requires the exact same memory sizes and device
+ * configuration that were active when `v86.save_state()` captured the snapshot.
  */
 export const VM_HARDWARE_CONFIG = {
   memory_size: 128 * 1024 * 1024,

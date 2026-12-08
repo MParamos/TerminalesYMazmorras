@@ -1,8 +1,12 @@
+# Docker Compose stack for the static Terminales y Mazmorras web application.
+# Exposed only on the shared external reverse-proxy network (`proxy_network`),
+# with TLS termination and subpath routing handled upstream by SWAG/Nginx.
 services:
   bashcrawl_web:
     build: .
     container_name: bashcrawl_web
     restart: unless-stopped
+    # Internal HTTP port consumed by the reverse proxy (not published to host).
     expose:
       - "80"
     networks:

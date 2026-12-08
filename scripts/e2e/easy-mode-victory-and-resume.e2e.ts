@@ -1,13 +1,20 @@
+/**
+ * @file E2E specification covering the full Easy Mode playthrough, victory modal,
+ * `.zip` save download, and automatic mode/language detection on resume.
+ */
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { assert, runStandaloneSpec, type E2eSpec } from "./helpers";
 
+/** Plays Easy Mode to 10/10 completion, exports the save ZIP, and resumes it from an EN page. */
 export const easyModeVictoryAndResumeSpec: E2eSpec = {
   name: "easy-mode-victory-and-resume",
   async run(env) {
     const easyZipPath = join(env.tempDownloadDir, "Terminales_Y_Mazmorras_Helen_Chufe.zip");
 
+    // Phase 1: Boot Easy Mode in Spanish, complete all 10 milestones, verify victory modal, and download ZIP.
     await env.withTrackedPage(async (page) => {
       await page.goto(env.baseUrl, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(
@@ -78,6 +85,7 @@ export const easyModeVictoryAndResumeSpec: E2eSpec = {
       assert(easyTxt.includes("[OK] 10. Completar el reto final ejecutando ./guardian"), "Falta OK del hito 10 en .txt");
     });
 
+    // Phase 2: Open the simulator in English, load the Spanish Easy Mode ZIP, and verify auto-detection + restore.
     await env.withTrackedPage(async (page) => {
       await page.goto(`${env.baseUrl}?lang=en`, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(

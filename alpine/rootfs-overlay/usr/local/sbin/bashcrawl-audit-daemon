@@ -1,4 +1,17 @@
 #!/bin/bash
+# Out-of-band root control and audit daemon listening on serial port `ttyS1` (FD 3).
+# Keeps all host-to-guest orchestration invisible to the student's `ttyS0` terminal.
+#
+# Line-oriented protocol commands:
+#   PING                                             -> PONG
+#   SET_HOST <hostname>                              -> SET_HOST_OK <host> | SET_HOST_ERR ...
+#   SET_USER <user> [mode] [host] [diff] [lang]      -> SET_USER_OK <user> | SET_USER_ERR ...
+#   RESIZE <cols> <rows>                             -> RESIZE_OK | RESIZE_ERR ...
+#   STATUS                                           -> <<<BASHCRAWL_STATUS_START>>> ... <<<BASHCRAWL_STATUS_END>>>
+#   AUDIT                                            -> <<<BASHCRAWL_AUDIT_START>>>  ... <<<BASHCRAWL_AUDIT_END>>>
+#   RESTORE_BEGIN <chunks> <sha256>                  -> RESTORE_READY | RESTORE_ERR ...
+#   RESTORE_CHUNK <seq> <b64_slice>                  -> RESTORE_OK <seq> | RESTORE_ERR ...
+#   RESTORE_COMMIT                                   -> RESTORE_OK | RESTORE_ERR ...
 set -u
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
@@ -21,14 +34,17 @@ source "$LIB_DIR/restore.sh"
 
 update_user_paths
 
+# Open `/dev/ttyS1` bidirectionally on FD 3 in raw non-echo mode for binary-safe framing.
 exec 3<>/dev/ttyS1
 /bin/stty -F /dev/ttyS1 115200 raw -echo -icrnl -onlcr -ixon -ixoff 2>/dev/null || true
 
+# Sends a signal (default `KILL`) to all processes owned by player UID 1000.
 kill_player_processes() {
     local sig="${1:-KILL}"
     /usr/bin/pkill "-$sig" -u 1000 2>/dev/null || true
 }
 
+# Validates and applies a lowercase RFC-1123 hostname to the kernel and `/etc/hostname`.
 apply_hostname() {
     local new_host="$1"
     if ! [[ "$new_host" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]]; then
@@ -39,6 +55,7 @@ apply_hostname() {
     return 0
 }
 
+# Handles `SET_HOST <hostname>` and replies with `SET_HOST_OK` or `SET_HOST_ERR`.
 handle_set_host() {
     local new_host="$1"
     if apply_hostname "$new_host"; then
@@ -48,6 +65,7 @@ handle_set_host() {
     fi
 }
 
+# Replaces the player's dungeon directory with a fresh template matching `ACTIVE_LANG` and `ACTIVE_DIFFICULTY`.
 install_template_for_active_mode() {
     local tpl="$TEMPLATE_ROOT/$ACTIVE_LANG/$ACTIVE_DIFFICULTY/$ENTRADA_NAME"
     if [ -d "$tpl" ]; then
@@ -58,6 +76,7 @@ install_template_for_active_mode() {
     fi
 }
 
+# Ensures a requested POSIX username does not collide with system accounts in `/etc/passwd` or `/etc/group`.
 resolve_available_username() {
     local requested="$1"
     if [ "$requested" = "$ACTIVE_USER" ]; then
@@ -87,6 +106,7 @@ resolve_available_username() {
     return 1
 }
 
+# Renames UID/GID 1000 in place, updates hostname/difficulty/language, and optionally resets & respawns the shell.
 handle_set_user() {
     local new_user="$1"
     local mode="${2:-respawn}"
@@ -155,6 +175,7 @@ handle_set_user() {
     printf 'SET_USER_OK %s\n' "$ACTIVE_USER" >&3
 }
 
+# Updates `ttyS0` terminal geometry and sends `SIGWINCH` so interactive programs (e.g. `nano`) reflow cleanly.
 handle_resize() {
     local cols="$1"
     local rows="$2"
@@ -169,6 +190,7 @@ handle_resize() {
     printf 'RESIZE_ERR invalid_dimensions\n' >&3
 }
 
+# Main blocking command dispatch loop over serial port `ttyS1` (FD 3).
 while IFS= read -r -u 3 line; do
     line="${line%$'\r'}"
     [ -z "$line" ] && continue

@@ -1,3 +1,12 @@
+/**
+ * Unit tests for the guest audit daemon and its modular Bash libraries under
+ * `alpine/rootfs-overlay/usr/local/lib/bashcrawl/` (`locales.sh`, `progress.sh`, `restore.sh`).
+ *
+ * Verifies `bash -n` syntax validity, locale path resolution and unpacked `entrada/`
+ * detection, JSON progress serialization with control characters in room names, and
+ * restore sequence validation plus symlink escape detection.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";

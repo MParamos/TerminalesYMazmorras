@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/i18n/correctorTranslations.ts` and localized batch-grader output.
+ *
+ * Verifies full ES/EN/FR translation key parity, variable interpolation, forensic warning
+ * formatting, localized CSV/TSV export headers, ZIP and labels-JSON error formatting,
+ * and localized competency framework metadata.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { gzipSync } from "fflate";
 import { buildBatchCsv, buildBatchTsv, gradeSubmissionZip, type SubmissionWarning } from "../../web/src/domain/batchGrader";

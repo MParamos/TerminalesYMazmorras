@@ -1,12 +1,21 @@
+/**
+ * JSON persistence codec for teacher-assigned submission labels and notes.
+ *
+ * Annotations are keyed by submission SHA-256 digest so teacher edits can be
+ * exported and re-imported across grading sessions even if ZIP files are renamed.
+ */
 import type { GradedSubmission, TeacherLabelMap } from "./batchTypes";
 
+/** Maximum permitted size (2 MiB) for an imported teacher-labels JSON file. */
 export const MAX_LABELS_JSON_BYTES = 2 * 1024 * 1024;
 
+/** Machine-readable validation error codes thrown by {@link parseTeacherLabelsJson}. */
 export type TeacherLabelsErrorCode =
   | "labels_err_invalid_json"
   | "labels_err_missing_field"
   | "labels_err_invalid_format";
 
+/** Structured error raised when a teacher-labels JSON payload fails validation. */
 export class TeacherLabelsError extends Error {
   constructor(
     public readonly code: TeacherLabelsErrorCode,
@@ -17,6 +26,10 @@ export class TeacherLabelsError extends Error {
   }
 }
 
+/**
+ * Serializes all current submissions' `teacherLabel` and `teacherNotes` into a
+ * pretty-printed versioned JSON document keyed by `zipSha256`.
+ */
 export function exportTeacherLabelsJson(submissions: readonly GradedSubmission[]): string {
   const labels: TeacherLabelMap = {};
   for (const sub of submissions) {
@@ -37,6 +50,14 @@ export function exportTeacherLabelsJson(submissions: readonly GradedSubmission[]
   );
 }
 
+/**
+ * Parses and validates an exported teacher-labels JSON string.
+ *
+ * Silently ignores entries whose keys are not 64-character hexadecimal SHA-256
+ * hashes or whose values are non-objects, and normalizes valid keys to lowercase.
+ *
+ * @throws {TeacherLabelsError} When the JSON syntax or top-level `labels` field is invalid.
+ */
 export function parseTeacherLabelsJson(rawJson: string): TeacherLabelMap {
   let parsed: unknown;
   try {

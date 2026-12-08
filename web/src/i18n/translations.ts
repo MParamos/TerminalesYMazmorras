@@ -1,5 +1,13 @@
+/**
+ * Master UI translation catalog and lookup helpers for the main dungeon simulator.
+ *
+ * Defines Spanish (`es`, canonical key source), English (`en`), and French (`fr`)
+ * dictionaries, URL language detection, and `{placeholder}` string interpolation.
+ */
+
 import type { SupportedLang } from "../domain/types";
 
+/** Ordered list of UI languages supported by the simulator and batch grader. */
 export const SUPPORTED_LANGS: readonly SupportedLang[] = ["es", "en", "fr"];
 
 const es = {
@@ -230,7 +238,10 @@ const es = {
   milestone_easy_guardian: "Completar el reto del guardián final",
 } as const;
 
+/** Union of all valid simulator translation keys, derived from the canonical Spanish dictionary. */
 export type TranslationKey = keyof typeof es;
+
+/** Complete simulator translation dictionary mapping every `TranslationKey` to a localized string. */
 export type TranslationDictionary = Record<TranslationKey, string>;
 
 const en: TranslationDictionary = {
@@ -689,22 +700,29 @@ const fr: TranslationDictionary = {
   milestone_easy_guardian: "Accomplir le défi du gardien final",
 };
 
+/** Complete map of simulator translation dictionaries indexed by `SupportedLang`. */
 export const TRANSLATIONS: Readonly<Record<SupportedLang, TranslationDictionary>> = {
   es,
   en,
   fr,
 };
 
+/** Type guard verifying whether an arbitrary string is one of the supported language codes (`es`, `en`, `fr`). */
 export function isSupportedLang(value: string | null | undefined): value is SupportedLang {
   return value === "es" || value === "en" || value === "fr";
 }
 
+/** Extracts the initial UI language from a URL query string (`?lang=es|en|fr`), defaulting to `"es"`. */
 export function detectInitialLang(search = ""): SupportedLang {
   const params = new URLSearchParams(search);
   const langParam = params.get("lang")?.toLowerCase();
   return isSupportedLang(langParam) ? langParam : "es";
 }
 
+/**
+ * Looks up a translation string for `lang` and `key` (falling back to Spanish if missing)
+ * and replaces any `{varName}` tokens with values from `vars`.
+ */
 export function t(
   lang: SupportedLang,
   key: TranslationKey,

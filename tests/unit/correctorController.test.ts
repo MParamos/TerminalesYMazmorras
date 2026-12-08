@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/corrector/correctorController.ts`.
+ *
+ * Exercises headless batch-grader orchestration: mixed easy/hard ZIP ingestion,
+ * pre-read file-size guards, filtering and search, teacher label/note persistence
+ * across clear/re-import cycles, competency framework activation, and localized CSV export.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { gzipSync } from "fflate";
 import { CorrectorController, type IncomingZipFile } from "../../web/src/corrector/correctorController";
@@ -115,7 +123,7 @@ describe("CorrectorController (orquestación del corrector sin navegador)", () =
     expect(res).toEqual({ added: 3, total: 3, validCount: 2 });
     expect(ctrl.getFilterCounts()).toEqual({ all: 2, easy: 1, hard: 1, warnings: 0, errors: 1 });
 
-    // Filtrado y búsqueda
+    // Filtering and search
     ctrl.setFilter("hard");
     expect(ctrl.getVisibleSubmissions("es").length).toBe(1);
     ctrl.setFilter("all");
@@ -123,7 +131,7 @@ describe("CorrectorController (orquestación del corrector sin navegador)", () =
     expect(ctrl.getVisibleSubmissions("es").length).toBe(1);
     ctrl.setSearchQuery("");
 
-    // Edición de nombre + notas y exportación/importación JSON
+    // Label/notes editing and JSON export/import
     const firstId = ctrl.getSubmissions()[0]!.id;
     ctrl.updateTeacherLabel(firstId, "Crónica, Ana (Lista Real)");
     ctrl.updateTeacherNotes(firstId, "Excelente trabajo");
@@ -139,7 +147,7 @@ describe("CorrectorController (orquestación del corrector sin navegador)", () =
     expect(csvEn).toContain(";CE1;1.2;1.3;CE2;2.2;2.3;");
     expect(csvEn).toContain("Crónica, Ana (Lista Real)");
 
-    // Limpiar, reimportar etiquetas y volver a subir el ZIP aplica el nombre guardado automáticamente
+    // Clearing, re-importing labels, and re-uploading the ZIP reapplies the saved name automatically
     ctrl.clear();
     expect(ctrl.hasSubmissions()).toBe(false);
     const imp = ctrl.importLabels(exportedLabels);

@@ -1,3 +1,10 @@
+/**
+ * Unit tests for `web/src/terminal/transcriptBuffer.ts`.
+ *
+ * Verifies raw terminal output accumulation, immediate and reactive ANSI-cleaned
+ * regex matching scoped to a starting offset, timeout expiry, and state clearing on `reset()`.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { TranscriptBuffer } from "../../web/src/terminal/transcriptBuffer";
 

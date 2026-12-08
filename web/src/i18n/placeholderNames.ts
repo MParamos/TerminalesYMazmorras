@@ -1,13 +1,21 @@
+/**
+ * Localized humorous placeholder identities for the student sign-in form.
+ *
+ * Supplies classroom-safe pun names in Spanish, English, and French so the first/last name
+ * inputs display playful examples without ever suggesting real personal data.
+ */
+
 import type { SupportedLang } from "../domain/types";
 
+/** Pair of first and last name used as an example placeholder in the session modal. */
 export interface PlaceholderIdentity {
   readonly firstName: string;
   readonly lastName: string;
 }
 
 /**
- * 30 nombres ficticios humorísticos (juegos de palabras aptos para aula) por idioma
- * para los placeholders aleatorios de Nombre y Apellidos.
+ * Thirty classroom-safe humorous pun names per supported language for randomized
+ * first-name and last-name input placeholders.
  */
 export const PLACEHOLDER_NAMES: Readonly<Record<SupportedLang, readonly PlaceholderIdentity[]>> = {
   es: [
@@ -108,6 +116,11 @@ export const PLACEHOLDER_NAMES: Readonly<Record<SupportedLang, readonly Placehol
   ],
 };
 
+/**
+ * Picks a placeholder identity for `lang`, optionally excluding the previously shown
+ * identity so consecutive refreshes always vary. Safely clamps non-finite or out-of-range
+ * values returned by a custom `rng`.
+ */
 export function pickRandomPlaceholderName(
   lang: SupportedLang,
   rng: () => number = Math.random,

@@ -1,3 +1,9 @@
+/**
+ * Pure HTML template renderers for the corrector KPI summary strip, results
+ * table headers, submission rows, and expandable detail inspection panels.
+ *
+ * All dynamic student and archive content is escaped via {@link escapeHtml}.
+ */
 import {
   allWarnings,
   formatDuration,
@@ -22,12 +28,14 @@ import {
   renderMilestoneCriteriaBadges,
 } from "./competencyView";
 
+/** Maps a 0–10 score to its semantic pill modifier class (`>= 8.5` high, `>= 5` mid, else low). */
 function scoreClass(score: number): string {
   if (score >= 8.5) return "score-pill--high";
   if (score >= 5) return "score-pill--mid";
   return "score-pill--low";
 }
 
+/** Renders the four top-level KPI summary cards (loaded files, mean score, 100% completions, alerts/errors). */
 export function renderSummaryCards(summary: BatchSummary, lang: SupportedLang): string {
   const avgText = summary.avgScoreAll !== null ? summary.avgScoreAll.toFixed(2) : "—";
   const avgBreakdownParts: string[] = [];
@@ -65,6 +73,10 @@ export function renderSummaryCards(summary: BatchSummary, lang: SupportedLang): 
   `;
 }
 
+/**
+ * Renders the `<th>` cells for the results table header, inserting dynamic
+ * competency/criterion columns between the overall score and activity columns.
+ */
 export function renderTableHeaderRow(framework: CompetencyFramework | null, lang: SupportedLang): string {
   return `
     <th class="col-label">${escapeHtml(tc(lang, "col_label"))}</th>
@@ -78,10 +90,18 @@ export function renderTableHeaderRow(framework: CompetencyFramework | null, lang
   `;
 }
 
+/** Renders a full-width placeholder row when active filters or search match zero submissions. */
 export function renderEmptyFilteredRow(totalCols: number, lang: SupportedLang): string {
   return `<tr><td colspan="${totalCols}" class="corrector-empty">${escapeHtml(tc(lang, "empty_filtered"))}</td></tr>`;
 }
 
+/**
+ * Renders the expanded inspection panel for a submission:
+ * - Error rows display the localized failure reason and a teacher notes textarea.
+ * - Valid rows display the milestone checklist (with criterion badges), competency
+ *   breakdown card, warnings, dungeon signatures, teacher notes, numbered command
+ *   history, and optional embedded report.
+ */
 function renderDetailPanel(
   sub: GradedSubmission,
   framework: CompetencyFramework | null,
@@ -171,12 +191,17 @@ function renderDetailPanel(
   `;
 }
 
+/** Options controlling how a submission table row is rendered. */
 export interface RenderRowOptions {
   readonly framework: CompetencyFramework | null;
   readonly lang: SupportedLang;
   readonly isExpanded: boolean;
 }
 
+/**
+ * Renders the primary `<tr>` for a graded submission, plus its full-width
+ * companion detail `<tr>` when `opts.isExpanded` is `true`.
+ */
 export function renderSubmissionRow(sub: GradedSubmission, opts: RenderRowOptions): string {
   const { framework, lang, isExpanded } = opts;
   const warnings = allWarnings(sub);

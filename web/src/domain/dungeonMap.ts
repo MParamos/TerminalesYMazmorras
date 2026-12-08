@@ -1,3 +1,11 @@
+/**
+ * Dungeon map tree builder and localized room-path normalizer.
+ *
+ * Translates raw room paths reported by the VM (in ES, EN, or FR, with or without
+ * leading dots) into canonical room IDs and builds the fog-of-war map tree rendered
+ * in the UI.
+ */
+
 import {
   GAME_MANIFEST,
   buildLocalizedRoomNamesMap,
@@ -6,6 +14,7 @@ import {
 } from "../../../shared/gameManifest";
 import type { GameDifficulty, SupportedLang } from "./types";
 
+/** Internal room hierarchy node projected from `GAME_MANIFEST`. */
 export interface DungeonRoomDef {
   readonly id: string;
   readonly name: string;
@@ -13,12 +22,17 @@ export interface DungeonRoomDef {
   readonly children: readonly DungeonRoomDef[];
 }
 
+/** UI-ready dungeon map node reflecting discovery state, current room, and localized labels. */
 export interface VisibleMapNode {
+  /** Canonical Spanish-based room ID (`""` for the entrance root). */
   readonly id: string;
+  /** Localized display label for the room (e.g., `".secret / secret"`). */
   readonly name: string;
+  /** Localized path relative to the entrance directory for tooltip/navigation hints. */
   readonly pathFromEntrada: string;
   readonly isCurrent: boolean;
   readonly isVisited: boolean;
+  /** True if this room started hidden behind fog-of-war and was revealed through exploration. */
   readonly wasHidden: boolean;
   readonly children: readonly VisibleMapNode[];
 }
@@ -40,8 +54,8 @@ const EASY_MAP_ROOT: DungeonRoomDef = toRoomDef(GAME_MANIFEST.rooms.easy);
 const HARD_MAP_ROOT: DungeonRoomDef = toRoomDef(GAME_MANIFEST.rooms.hard);
 
 /**
- * Normaliza una ruta relativa a `entrada/` (en ES, EN o FR) a su ID canónico,
- * quitando barras sobrantes y puntos líderes.
+ * Normalizes an entrance-relative room path (in ES, EN, or FR) into its canonical
+ * room ID by stripping outer slashes, `.` segments, and leading dots on hidden folders.
  */
 export function normalizeRoomPath(rawPath: string): string {
   const trimmed = rawPath.trim().replace(/^\/+|\/+$/g, "");
@@ -56,6 +70,7 @@ export function normalizeRoomPath(rawPath: string): string {
     .join("/");
 }
 
+/** Inserts `normalizedId` and every ancestor prefix (including `""`) into `target`. */
 function collectAncestors(normalizedId: string, target: Set<string>): void {
   target.add("");
   if (!normalizedId) return;
@@ -68,9 +83,11 @@ function collectAncestors(normalizedId: string, target: Set<string>): void {
 }
 
 /**
- * Construye el árbol visible del mapa de la mazmorra localizado al idioma del juego.
- * Las habitaciones ocultas (`hidden: true`) NO se muestran hasta que el alumno
- * haya entrado en ellas (o en alguna subhabitación suya).
+ * Builds the localized visible dungeon map tree for the active difficulty.
+ *
+ * Fog-of-war invariant: rooms marked `hidden: true` are omitted until the student
+ * has entered that room or any descendant room within its subtree. The entrance
+ * root (`""`) is always visible and marked visited.
  */
 export function buildVisibleMapTree(
   difficulty: GameDifficulty,

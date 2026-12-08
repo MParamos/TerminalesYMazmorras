@@ -1,3 +1,14 @@
+/**
+ * @file Headless v86 VM state snapshot generator.
+ *
+ * Cold-boots the Alpine Linux i386 kernel and initramfs inside v86 using the
+ * exact hardware configuration shared with the browser (`VM_HARDWARE_CONFIG`),
+ * waits for both the interactive shell prompt (`ttyS0`) and the audit daemon
+ * (`ttyS1` `PING`/`PONG`), and writes a gzip-compressed memory snapshot
+ * (`web/assets/vm/initial_state.bin.gz`) plus a metadata manifest
+ * (`web/assets/vm/snapshot.meta.json`).
+ */
+
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -9,11 +20,13 @@ const V86_DIR = join(PROJECT_ROOT, "web/assets/v86");
 const ALPINE_BUILD_DIR = join(PROJECT_ROOT, "alpine/build");
 const VM_ASSETS_OUT_DIR = join(PROJECT_ROOT, "web/assets/vm");
 
+/** Reads a file from disk into a tightly sliced standalone `ArrayBuffer` for v86. */
 function toArrayBuffer(filePath: string): ArrayBuffer {
   const buf = readFileSync(filePath);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 }
 
+/** Verifies that all required v86 binaries and Alpine guest build artifacts exist. */
 function assertRequiredBuildFiles(): void {
   const required = [
     join(V86_DIR, "libv86.mjs"),
@@ -30,6 +43,7 @@ function assertRequiredBuildFiles(): void {
   }
 }
 
+/** Boots the Alpine guest headlessly, waits for readiness, and persists the compressed VM state. */
 async function generateSnapshot(): Promise<void> {
   assertRequiredBuildFiles();
   mkdirSync(VM_ASSETS_OUT_DIR, { recursive: true });
@@ -64,6 +78,7 @@ async function generateSnapshot(): Promise<void> {
     tty1Text += tty1Decoder.decode(new Uint8Array([byte]), { stream: true });
   });
 
+  // Wait until the autologin shell on ttyS0 prints the initial dungeon prompt.
   const waitForTty0Prompt = (timeoutMs = 120000): Promise<void> =>
     new Promise((resolveWait, rejectWait) => {
       const promptPattern = /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /;
@@ -86,6 +101,7 @@ async function generateSnapshot(): Promise<void> {
       }, 50);
     });
 
+  // Probe the out-of-band audit daemon on ttyS1 until it answers PING with PONG.
   const waitForTty1Pong = (timeoutMs = 30000): Promise<void> =>
     new Promise((resolveWait, rejectWait) => {
       const deadline = setTimeout(() => {
@@ -118,6 +134,7 @@ async function generateSnapshot(): Promise<void> {
 
     await waitForTty1Pong();
     console.log(`Demonio ttyS1 operativo (${Date.now() - startMs} ms). Esperando estabilización de IRQ serie...`);
+    // Allow pending UART interrupts and kernel buffers to drain cleanly before freezing VM RAM.
     await new Promise((r) => setTimeout(r, 800));
 
     await emulator.stop();

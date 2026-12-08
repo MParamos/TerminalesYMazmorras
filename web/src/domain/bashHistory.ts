@@ -1,6 +1,14 @@
 /**
- * Extrae la secuencia de comandos de `.bash_history` omitiendo líneas vacías
- * y marcas de tiempo UNIX de `HISTTIMEFORMAT` (`#<timestamp>`).
+ * Parser for Bash command history files (`.bash_history`) captured from the VM.
+ *
+ * Used by both the audit pipeline and the grading view to display a clean,
+ * ordered list of student commands without timestamp metadata lines.
+ */
+
+/**
+ * Extracts the ordered list of executed commands from raw `.bash_history` content,
+ * stripping blank lines and UNIX epoch timestamp comments emitted by `HISTTIMEFORMAT`
+ * (`#<9+ digits>`).
  */
 export function parseBashHistoryCommands(rawHistory: string): string[] {
   const commands: string[] = [];

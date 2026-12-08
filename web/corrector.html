@@ -1,15 +1,22 @@
 <!DOCTYPE html>
+<!--
+  Terminales y Mazmorras — Local Batch Submission Grader (`/corrector` and `/corrector/`).
+  Note: Keep `./assets/...` and `href="./"` literal; `scripts/build-web.ts` rewrites them
+  to content-hashed paths for both `dist/corrector.html` and `dist/corrector/index.html`.
+-->
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Corrector Masivo — Terminales y Mazmorras</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0f19'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='16' font-weight='bold' fill='%2310b981'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <!-- Fingerprinted by scripts/build-web.ts -->
   <link rel="stylesheet" href="./assets/main.css" />
   <link rel="stylesheet" href="./assets/corrector.css" />
   <script type="module" src="./assets/corrector.js"></script>
 </head>
 <body class="corrector-body">
+  <!-- Decorative ambient background video shared with miguelparamos.com -->
   <div class="video-container" aria-hidden="true">
     <video id="bg-video" autoplay muted loop playsinline>
       <source src="/video/fondowebcomprimido.mp4" type="video/mp4" />
@@ -17,6 +24,7 @@
   </div>
 
   <div class="app-shell">
+    <!-- Top header bar: brand identity, language selector, local-only privacy pill, and back link -->
     <header class="site-header">
       <div class="header-inner corrector-header-inner">
         <div class="corrector-brand">
@@ -36,7 +44,9 @@
       </div>
     </header>
 
+    <!-- Main grader workspace -->
     <main id="correctorRoot" class="corrector-main">
+      <!-- Multi-file drag-and-drop / file-picker zone for student .zip archives -->
       <section id="dropZone" class="corrector-dropzone" tabindex="0" role="button" data-ci18n-aria-label="dropzone_aria" aria-label="Seleccionar o arrastrar archivos .zip de alumnos">
         <input id="zipFilesInput" type="file" accept=".zip,application/zip" multiple class="sr-only" />
         <div class="dropzone-icon" aria-hidden="true">📦</div>
@@ -46,8 +56,10 @@
         </div>
       </section>
 
+      <!-- Live batch KPI cards populated dynamically -->
       <section id="summaryStrip" class="corrector-summary" data-ci18n-aria-label="summary_aria" aria-label="Resumen del lote"></section>
 
+      <!-- Filter chips, search/sort controls, competency rubric selector, and export/import actions -->
       <section class="corrector-toolbar" data-ci18n-aria-label="toolbar_aria" aria-label="Controles del lote">
         <div class="toolbar-group toolbar-filters" role="group" data-ci18n-aria-label="filter_group_aria" aria-label="Filtrar por tipo">
           <button type="button" class="filter-chip is-active" data-filter="all">Todos (0)</button>
@@ -86,10 +98,13 @@
         </div>
       </section>
 
+      <!-- Live status/error toast notifications -->
       <div id="statusToast" class="corrector-toast is-hidden" role="status" aria-live="polite"></div>
 
+      <!-- Optional competency rubric legend & milestone-to-CE mapping accordions -->
       <section id="competencyLegend" class="corrector-legend is-hidden" data-ci18n-aria-label="legend_aria" aria-label="Leyenda de competencias específicas y criterios de evaluación"></section>
 
+      <!-- Submissions grading table with expandable per-student detail rows -->
       <section class="corrector-table-card" data-ci18n-aria-label="table_aria" aria-label="Resultados de corrección">
         <div id="emptyState" class="corrector-empty" data-ci18n-html="empty_state_html">
           Aún no hay entregas cargadas. Suelta arriba uno o varios archivos <code>.zip</code> para corregirlos al instante.
@@ -113,6 +128,7 @@
       </section>
     </main>
 
+    <!-- Shared attribution, privacy, and language switcher footer -->
     <footer id="correctorFooter" class="site-footer"></footer>
   </div>
 </body>

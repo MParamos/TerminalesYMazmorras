@@ -1,3 +1,12 @@
+# Interactive Bash configuration for the in-browser Alpine Linux guest player.
+# Responsibilities:
+#   - Configures UTF-8 locale and timestamped append-only command history.
+#   - Refreshes localized dungeon paths and live hostname on every prompt.
+#   - Enforces fair HP respawn penalties and pending-damage reminders.
+#   - Syncs `PWD`, `$I`, `$HP`, and visited rooms to dotfiles for `bashcrawl-audit-daemon`.
+#   - Safely parses `.bashcrawl_resume.env` (without `eval`/`source`) when resuming a saved ZIP.
+
+# Bail out immediately for non-interactive shells (e.g. `su -c` or scripts).
 [[ $- != *i* ]] && return
 
 export LANG=C.UTF-8
@@ -17,6 +26,7 @@ if [ -r /usr/local/lib/bashcrawl/locales.generated.sh ]; then
     source /usr/local/lib/bashcrawl/locales.generated.sh
 fi
 
+# Refreshes `__BASHCRAWL_LANG` and `__BASHCRAWL_ENTRADA` from `/run/bashcrawl_lang`.
 __bashcrawl_refresh_lang_paths() {
     local current_lang="es"
     local game_dir_name="terminales y mazmorras"
@@ -32,6 +42,7 @@ __bashcrawl_refresh_lang_paths() {
     __BASHCRAWL_ENTRADA="$HOME/$game_dir_name/$entrada_name"
 }
 
+# Refreshes `__BASHCRAWL_HOST` dynamically so PS1 updates immediately after `SET_HOST`.
 __bashcrawl_refresh_host() {
     local current_host=""
     if [ -r /proc/sys/kernel/hostname ]; then
@@ -42,6 +53,7 @@ __bashcrawl_refresh_host() {
     fi
 }
 
+# Rescues a fallen player (HP <= 0) back to `entrada/` with 10 HP and drops one inventory item.
 __bashcrawl_do_respawn() {
     local reason="${1:-combate}"
     rm -f "$HOME/.bashcrawl_respawn_needed" "$HOME/.bashcrawl_hp_pending"
@@ -103,6 +115,7 @@ __bashcrawl_do_respawn() {
     esac
 }
 
+# Evaluates respawn flags and pending HP damage markers written by `bashcrawl-hp`.
 __bashcrawl_handle_hp_state() {
     if [ -f "$HOME/.bashcrawl_respawn_needed" ]; then
         local reason="combate"
@@ -138,6 +151,7 @@ __bashcrawl_handle_hp_state() {
     fi
 }
 
+# PROMPT_COMMAND hook: flushes history, checks HP/respawn, and persists session dotfiles.
 __bashcrawl_sync_state() {
     history -a
     __bashcrawl_refresh_lang_paths
@@ -167,6 +181,7 @@ __bashcrawl_refresh_host
 PROMPT_COMMAND='__bashcrawl_sync_state'
 PS1='\[\e[1;32m\]\u@${__BASHCRAWL_HOST}\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
 
+# Decodes Bash `printf %q`, single-quoted, or ANSI-C `$'...'` values without executing shell code.
 __bashcrawl_unquote_env_val() {
     local raw="$1"
     if [[ "$raw" == \'*\' ]] && [ "${#raw}" -ge 2 ]; then
@@ -195,6 +210,7 @@ __bashcrawl_unquote_env_val() {
     printf '%s' "$out"
 }
 
+# Safely parses whitelisted session variables (`SAVED_PWD`, `I`, `HP`) from a restored env file.
 __bashcrawl_load_resume_env() {
     local env_file="$1"
     local line="" key="" raw_val="" val=""
@@ -223,6 +239,7 @@ __bashcrawl_load_resume_env() {
     done < "$env_file"
 }
 
+# One-shot session restore: consume `.bashcrawl_resume.env` (rejecting symlinks and traversal) or enter `entrada/`.
 if [ -f "$HOME/.bashcrawl_resume.env" ] && [ ! -L "$HOME/.bashcrawl_resume.env" ]; then
     __bashcrawl_load_resume_env "$HOME/.bashcrawl_resume.env"
     export I HP

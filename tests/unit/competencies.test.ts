@@ -1,3 +1,12 @@
+/**
+ * Unit tests for `web/src/domain/competencies/` (`evaluator.ts`, `registry.ts`, and
+ * `frameworks/dig4EsoAndalucia.ts`) and its integration with CSV/TSV batch exports.
+ *
+ * Verifies orphan-free milestone-to-criterion mappings for easy (10) and hard (25) modes,
+ * exact empty/partial/full criterion and competency scoring, framework-agnostic evaluation,
+ * dynamic CSV/TSV column emission, and 100% weight conservation in `computeMilestoneWeights`.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { buildBatchCsv, buildBatchTsv, gradeSubmissionZip } from "../../web/src/domain/batchGrader";
 import {
@@ -45,7 +54,7 @@ describe("Motor de evaluación competencial y marco 4º ESO Digitalización Anda
   });
 
   test("calcula 0.00 en vacío, 10.00 al 100 % y notas parciales coherentes por criterio y CE en Fácil y Difícil", () => {
-    // 0 % Fácil
+    // 0% Easy
     const easyZero = evaluateCompetencies(
       DIG_4ESO_ANDALUCIA_FRAMEWORK,
       "easy",
@@ -56,7 +65,7 @@ describe("Motor de evaluación competencial y marco 4º ESO Digitalización Anda
     expect(easyZero.byCriterionCode["1.2"]!.scoreOutOf10).toBe(0);
     expect(easyZero.byCriterionCode["2.3"]!.scoreOutOf10).toBe(0);
 
-    // 100 % Fácil
+    // 100% Easy
     const easyFull = evaluateCompetencies(
       DIG_4ESO_ANDALUCIA_FRAMEWORK,
       "easy",
@@ -69,7 +78,7 @@ describe("Motor de evaluación competencial y marco 4º ESO Digitalización Anda
       expect(c.doneCount).toBe(c.totalCount);
     }
 
-    // Parcial Fácil: alumno solo hace los hitos de creación de archivos (easy_clave y easy_firma -> 2.3 = 10.00, 2.2 = 1/5 = 2.00, CE2 = 6.00, CE1 = 0.00)
+    // Partial Easy: student only completes the file-creation milestones (easy_clave and easy_firma -> 2.3 = 10.00, 2.2 = 1/5 = 2.00, CE2 = 6.00, CE1 = 0.00)
     const easyPartial = evaluateCompetencies(
       DIG_4ESO_ANDALUCIA_FRAMEWORK,
       "easy",
@@ -82,7 +91,7 @@ describe("Motor de evaluación competencial y marco 4º ESO Digitalización Anda
     expect(easyPartial.byCriterionCode["2.3"]!.scoreOutOf10).toBe(10);
     expect(easyPartial.byCompetencyCode.CE2!.scoreOutOf10).toBe(6);
 
-    // 100 % Difícil
+    // 100% Hard
     const hardFull = evaluateCompetencies(
       DIG_4ESO_ANDALUCIA_FRAMEWORK,
       "hard",
@@ -220,7 +229,7 @@ describe("Motor de evaluación competencial y marco 4º ESO Digitalización Anda
       }
     }
 
-    // Comprobación puntual de valores exactos en Fácil y coherencia con evaluateCompetencies
+    // Spot-check exact Easy values and consistency with evaluateCompetencies
     const easyRows = computeMilestoneWeights(DIG_4ESO_ANDALUCIA_FRAMEWORK, "easy");
     const trampa = easyRows.find((r) => r.milestoneId === "easy_trampa")!;
     const clave = easyRows.find((r) => r.milestoneId === "easy_clave")!;
@@ -231,7 +240,7 @@ describe("Motor de evaluación competencial y marco 4º ESO Digitalización Anda
     expect(clave.competencyContributions).toEqual([{ competencyCode: "CE2", percentOfCompetency: 35 }]);
     expect(firma.competencyContributions).toEqual([{ competencyCode: "CE2", percentOfCompetency: 25 }]);
 
-    // La suma de aportes de un subconjunto de hitos dividido entre 10 coincide con la nota CE de evaluateCompetencies
+    // The sum of contributions for a milestone subset divided by 10 matches the CE score from evaluateCompetencies
     const subset = new Set(["easy_clave", "easy_firma"]);
     const sumCe2Pct = easyRows
       .filter((r) => subset.has(r.milestoneId))

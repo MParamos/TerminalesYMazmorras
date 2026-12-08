@@ -1,3 +1,11 @@
+/**
+ * Application-wide configuration, project metadata, and static asset URL resolution.
+ *
+ * Asset paths default to relative local paths for development and can be overridden
+ * at build time via the injected `__BUILD_ASSETS__` global (e.g., content-hashed filenames).
+ */
+
+/** Paths to static runtime assets required by the web shell and v86 emulator. */
 export interface BuiltAssetPaths {
   readonly headerLogo: string;
   readonly v86Wasm: string;
@@ -8,6 +16,7 @@ export interface BuiltAssetPaths {
   readonly thirdPartyLicenses: string;
 }
 
+/** Optional build-time asset map injected by the bundler to override `DEFAULT_ASSETS`. */
 declare const __BUILD_ASSETS__: Partial<BuiltAssetPaths> | undefined;
 
 const DEFAULT_ASSETS: BuiltAssetPaths = {
@@ -25,6 +34,7 @@ const RESOLVED_ASSETS: BuiltAssetPaths =
     ? { ...DEFAULT_ASSETS, ...__BUILD_ASSETS__ }
     : DEFAULT_ASSETS;
 
+/** Static branding, authorship, licensing, and resolved runtime asset configuration. */
 export const APP_CONFIG = {
   title: "Terminales y Mazmorras",
   subtitle: "Aventura interactiva en terminal POSIX · 4º ESO Digitalización",
@@ -46,6 +56,10 @@ export const APP_CONFIG = {
   assets: RESOLVED_ASSETS,
 } as const;
 
+/**
+ * Resolves an asset path against `document.baseURI` so assets load reliably
+ * regardless of whether the app is hosted at a domain root or a nested subpath.
+ */
 export function resolveRelativeAsset(relativePath: string): string {
   return new URL(relativePath, document.baseURI).toString();
 }

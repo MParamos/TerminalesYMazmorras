@@ -1,3 +1,12 @@
+/**
+ * @file Generates `alpine/rootfs-overlay/usr/local/lib/bashcrawl/locales.generated.sh`
+ * from the single source of truth in `shared/gameManifest.ts`.
+ *
+ * Keeping guest Bash localization tables generated from TypeScript guarantees
+ * 100% parity between the in-VM audit daemon (`progress.sh` / `restore.sh`)
+ * and the browser-side progress evaluator (`web/src/domain/progressEvaluator.ts`).
+ */
+
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -9,16 +18,20 @@ import {
   type SupportedLang,
 } from "../shared/gameManifest";
 
+/** Absolute path to the repository root. */
 export const PROJECT_ROOT = resolve(import.meta.dir, "..");
+/** Output path for the auto-generated Bash localization helper library. */
 export const GENERATED_LOCALES_PATH = join(
   PROJECT_ROOT,
   "alpine/rootfs-overlay/usr/local/lib/bashcrawl/locales.generated.sh",
 );
 
+/** Safely single-quotes an arbitrary string for POSIX/Bash shell emission. */
 function shQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
+/** Emits `bashcrawl_resolve_lang_names()` mapping a language code to canonical directory names. */
 function renderResolveLangNames(): string {
   const lines: string[] = [
     "bashcrawl_resolve_lang_names() {",
@@ -50,6 +63,7 @@ function renderResolveLangNames(): string {
   return lines.join("\n");
 }
 
+/** Emits `bashcrawl_clean_all_game_dirs()` removing every known localized game root folder. */
 function renderCleanAllGameDirs(): string {
   const dirs = getAllGameDirNames();
   const args = dirs.map((d) => `        "$home_dir/"${shQuote(d)}`).join(" \\\n");
@@ -62,6 +76,7 @@ function renderCleanAllGameDirs(): string {
   ].join("\n");
 }
 
+/** Emits `bashcrawl_detect_unpacked_entrada()` detecting canonical or legacy entry directories in an unpacked save. */
 function renderDetectUnpackedEntrada(): string {
   const prefixes = getAllEntradaPrefixes();
   const lines: string[] = [
@@ -86,6 +101,7 @@ function renderDetectUnpackedEntrada(): string {
   return lines.join("\n");
 }
 
+/** Emits `bashcrawl_remap_saved_pwd()` rewriting a saved working directory onto the active user's entry path. */
 function renderRemapSavedPwd(): string {
   const prefixes = getAllEntradaPrefixes();
   const exactPattern = prefixes
@@ -116,6 +132,7 @@ function renderRemapSavedPwd(): string {
   return lines.join("\n");
 }
 
+/** Formats the variable assignments for a single language branch of Easy Mode. */
 function renderEasyCaseBody(lang: SupportedLang): string {
   const f = GAME_MANIFEST.easyFiles[lang];
   const pasillo = getRoomDiskName("easy", "pasillo", lang);
@@ -130,6 +147,7 @@ function renderEasyCaseBody(lang: SupportedLang): string {
   ].join("\n");
 }
 
+/** Emits `bashcrawl_load_easy_locale_names()` populating localized Easy Mode filenames and rooms. */
 function renderLoadEasyLocaleNames(): string {
   const lines: string[] = [
     "bashcrawl_load_easy_locale_names() {",
@@ -152,6 +170,7 @@ function renderLoadEasyLocaleNames(): string {
   return lines.join("\n");
 }
 
+/** Formats the variable assignments for a single language branch of Hard Mode. */
 function renderHardCaseBody(lang: SupportedLang): string {
   const f = GAME_MANIFEST.hardFiles[lang];
   const inv = GAME_MANIFEST.hardInventory[lang];
@@ -171,6 +190,7 @@ function renderHardCaseBody(lang: SupportedLang): string {
   ].join("\n");
 }
 
+/** Emits `bashcrawl_load_hard_locale_names()` populating localized Hard Mode filenames, rooms, and items. */
 function renderLoadHardLocaleNames(): string {
   const lines: string[] = [
     "bashcrawl_load_hard_locale_names() {",
@@ -193,12 +213,13 @@ function renderLoadHardLocaleNames(): string {
   return lines.join("\n");
 }
 
+/** Renders the complete contents of `locales.generated.sh` deterministically from `GAME_MANIFEST`. */
 export function renderGuestLocalesScript(): string {
   return [
     "#!/bin/bash",
-    "# ARCHIVO GENERADO AUTOMÁTICAMENTE — NO EDITAR A MANO.",
-    "# Fuente única de verdad: shared/gameManifest.ts",
-    "# Regenerar con: bun run generate:locales",
+    "# AUTO-GENERATED FILE — DO NOT EDIT MANUALLY.",
+    "# Single source of truth: shared/gameManifest.ts",
+    "# Regenerate with: bun run generate:locales",
     "",
     renderResolveLangNames(),
     "",

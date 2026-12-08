@@ -1,8 +1,15 @@
+/**
+ * Auxiliary simulator dialogs: spoiler-free POSIX command quick help and dungeon reset confirmation.
+ *
+ * Both dialogs use fixed headers/footers with scrollable bodies for mobile screens and support
+ * backdrop click and Escape-key dismissal.
+ */
+
 import type { I18nStore } from "../i18n/i18nStore";
 
 /**
- * Modales auxiliares: Ayuda rápida sin spoilers y Confirmación de reinicio.
- * Diseñados con cabecera y acciones fijas + cuerpo desplazable para pantallas móviles.
+ * Mounts the quick-help modal and the Promise-based reset confirmation dialog into `root`.
+ * Returns imperative `openHelp` and `confirmReset` handles for `GameSessionController` and `topBar`.
  */
 export function mountAuxModals(
   root: HTMLElement,

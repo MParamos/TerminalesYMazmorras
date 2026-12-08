@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/ui/footer.ts`.
+ *
+ * Verifies that both the main game footer and the local teacher-grader footer render
+ * required authorship, license, third-party credits, language selector, contact links,
+ * and ES/EN/FR localized copy.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { APP_CONFIG } from "../../web/src/config";
 import { I18nStore } from "../../web/src/i18n/i18nStore";

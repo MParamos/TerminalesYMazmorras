@@ -1,3 +1,12 @@
+/**
+ * Unit tests for `web/src/domain/batchGrader.ts`.
+ *
+ * Covers mixed easy/hard/corrupt batch grading and summary statistics, cross-submission
+ * forensic warnings (duplicate ZIPs, duplicate command histories, unusually fast runs,
+ * mismatched signature names, SHA-256 tampering, legacy unsafe symlinks), oversized file
+ * error rows, CSV/TSV export with spreadsheet formula sanitization, and teacher labels JSON.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { gzipSync, unzipSync, zipSync } from "fflate";
 import {
@@ -208,7 +217,7 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
       errors: 1,
     });
 
-    // Segunda tanda añadida después de la primera: suma Fácil + Difícil y refleja alertas cruzadas
+    // Second batch appended after the first: sums Easy + Hard and reflects cross-submission warnings
     const batch2 = analyzeBatchForensics([
       ...batch,
       await gradeSubmissionZip("esther_facil_copia.zip", easyZip, 4),
@@ -243,7 +252,7 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
       "secreto/victoria.txt": "ok\n",
     };
 
-    // Alumno 1: completado en 10 segundos (ritmo inusual) con firma de Zacaría Flores
+    // Student 1: completed in 10 seconds (unusual pace) with Zacaría Flores's signature
     const zip1 = await makeSyntheticSaveZip({
       student: { firstName: "Lola", lastName: "Mento", group: "4ESO-A" },
       difficulty: "easy",
@@ -255,7 +264,7 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
       savedAtIso: "2026-12-08T10:00:10.000Z",
     });
 
-    // Alumno 2: distinto nombre y fecha, pero exactamente el mismo historial de comandos
+    // Student 2: different name and timestamp, but identical command history
     const zip2 = await makeSyntheticSaveZip({
       student: { firstName: "Aitor", lastName: "Tilla", group: "4ESO-A" },
       difficulty: "easy",
@@ -267,7 +276,7 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
       savedAtIso: "2026-12-08T11:20:00.000Z",
     });
 
-    // Alumno 3: ZIP manipulado tras el guardado (rompe integritySha256)
+    // Student 3: ZIP tampered with after saving (breaks integritySha256)
     const tamperedEntries = unzipSync(zip2);
     tamperedEntries["partida/entrada/secreto/firma.txt"] = enc.encode("Armando Bronca\n");
     const tamperedZip = zipSync(tamperedEntries);
@@ -347,7 +356,7 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
     expect(oversized.errorMessage).toContain("16 MiB");
     expect(oversized.errorMessage).toContain("50.0 MiB");
 
-    // ZIP legado con symlink externo -> /corrector sigue calificando y emite alerta unsafe_symlink
+    // Legacy ZIP with an external symlink -> /corrector still grades it and emits an unsafe_symlink warning
     const baseZip = await makeSyntheticSaveZip({
       student: { firstName: "Elba", lastName: "Lazo", group: "4ESO-A" },
       difficulty: "easy",

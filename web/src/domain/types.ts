@@ -1,27 +1,37 @@
+/**
+ * Core domain types shared across the VM audit bridge, offline save evaluator,
+ * progress checklist, submission report formatter, and `.zip` persistence codec.
+ */
+
 import type { GameDifficulty, SupportedLang } from "../../../shared/gameManifest";
 export type { GameDifficulty, SupportedLang };
 
+/** Student identification entered at session start and embedded in save/report artifacts. */
 export interface StudentProfile {
   readonly firstName: string;
   readonly lastName: string;
   readonly group: string;
 }
 
+/** Location flags for a Hard-mode loot file (completed only when moved: `inEntrada && !inOrigin`). */
 export interface LootItemStatus {
   readonly inEntrada: boolean;
   readonly inOrigin: boolean;
 }
 
+/** Location flags for the Hard-mode wall message (completed only when copied: `inEntrada && inOrigin`). */
 export interface MuralStatus {
   readonly inEntrada: boolean;
   readonly inOrigin: boolean;
 }
 
+/** Discovered student signature file with its entrance-relative path and decoded UTF-8 body. */
 export interface SignatureEntry {
   readonly path: string;
   readonly content: string;
 }
 
+/** Completion flags for the 10 guided Easy-mode objectives. */
 export interface EasyMilestoneStatus {
   readonly trampaEliminada: boolean;
   readonly refugioCreado: boolean;
@@ -35,6 +45,7 @@ export interface EasyMilestoneStatus {
   readonly guardianCompletado: boolean;
 }
 
+/** Completion flags for exploration, combat, inventory, portal, signature, and robot milestones in Hard mode. */
 export interface MilestoneStatus {
   readonly capillaVisible: boolean;
   readonly bovedaVisible: boolean;
@@ -61,11 +72,16 @@ export interface MilestoneStatus {
   readonly robotMataAlumno: boolean;
 }
 
+/** Base64-encoded signature payload transmitted over the serial control channel (`ttyS1`). */
 export interface RawAuditSignature {
   readonly pathBase64: string;
   readonly contentBase64: string;
 }
 
+/**
+ * Wire-format JSON payload emitted by the guest VM audit daemon before base64 decoding.
+ * Supports both base64-encoded and plain room fields for backward compatibility across VM images.
+ */
 export interface RawAuditReport {
   readonly difficulty?: GameDifficulty;
   readonly lang?: SupportedLang;
@@ -90,7 +106,7 @@ export interface RawAuditReport {
   readonly checkpointTarGzBase64: string;
 }
 
-/** Subconjunto ligero del informe usado para el panel de hitos (comando STATUS, sin tar ni historial). */
+/** Lightweight subset of the audit report used by the live progress HUD (`STATUS` command, without tar or history). */
 export interface ProgressSnapshot {
   readonly difficulty?: GameDifficulty;
   readonly lang?: SupportedLang;
@@ -104,6 +120,7 @@ export interface ProgressSnapshot {
   readonly easyMilestones?: EasyMilestoneStatus;
 }
 
+/** Fully decoded VM audit report including directory tree, command history, session env, and `.tar.gz` checkpoint. */
 export interface AuditReport {
   readonly difficulty?: GameDifficulty;
   readonly lang?: SupportedLang;
@@ -122,13 +139,17 @@ export interface AuditReport {
   readonly checkpointTarGzBytes: Uint8Array;
 }
 
+/** Single filesystem metadata record stored in `partida/estado.json` to preserve POSIX modes and symlinks across ZIP round-trips. */
 export interface PosixManifestEntry {
+  /** Path relative to the entrance directory (`""` for the entrance root itself). */
   readonly path: string;
   readonly type: "file" | "dir" | "symlink";
+  /** POSIX permission bits (e.g., `0o755`, `0o644`). */
   readonly mode: number;
   readonly linkTarget?: string;
 }
 
+/** Schema of `partida/estado.json` stored inside every saved `.zip` archive. */
 export interface SavedGameStateJson {
   readonly formatVersion: 1;
   readonly app: "Terminales y Mazmorras";
@@ -140,10 +161,13 @@ export interface SavedGameStateJson {
   readonly savedAtIso: string;
   readonly priorTranscript: string;
   readonly posixManifest: readonly PosixManifestEntry[];
+  /** SHA-256 hex digest covering metadata, history, session env, visited rooms, and all game file contents. */
   readonly integritySha256: string;
 }
 
+/** Validated save archive ready to be restored into the Alpine Linux VM. */
 export interface ParsedSaveZip {
   readonly state: SavedGameStateJson;
+  /** Reconstructed POSIX `.tar.gz` payload preserving executable bits and symlinks for `ttyS1` restoration. */
   readonly restoredTarGzBytes: Uint8Array;
 }

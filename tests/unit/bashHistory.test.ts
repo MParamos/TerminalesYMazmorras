@@ -1,3 +1,10 @@
+/**
+ * Unit tests for `web/src/domain/bashHistory.ts`.
+ *
+ * Verifies filtering of empty lines and `HISTTIMEFORMAT` epoch timestamp markers
+ * while preserving user commands and regular `#` comments from `.bash_history`.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { parseBashHistoryCommands } from "../../web/src/domain/bashHistory";
 

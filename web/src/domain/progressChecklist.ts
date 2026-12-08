@@ -1,5 +1,14 @@
+/**
+ * Ordered milestone checklist projection from a raw `ProgressSnapshot`.
+ *
+ * Maps low-level audit flags into the canonical narrative sequence displayed
+ * in the live progress HUD and the teacher grading panel (10 items in Easy mode,
+ * 25 items in Hard mode).
+ */
+
 import type { EasyMilestoneStatus, GameDifficulty, ProgressSnapshot } from "./types";
 
+/** Identifier for each of the 25 Hard-mode milestones. */
 export type HardChecklistItemId =
   | "loot_armeria"
   | "loot_aviario"
@@ -27,6 +36,7 @@ export type HardChecklistItemId =
   | "portal_grieta"
   | "robot";
 
+/** Identifier for each of the 10 Easy-mode milestones. */
 export type EasyChecklistItemId =
   | "easy_trampa"
   | "easy_refugio"
@@ -39,14 +49,16 @@ export type EasyChecklistItemId =
   | "easy_firma"
   | "easy_guardian";
 
+/** Union of all Easy- and Hard-mode checklist item identifiers. */
 export type ChecklistItemId = HardChecklistItemId | EasyChecklistItemId;
 
+/** Single evaluated milestone entry for UI rendering and completion checks. */
 export interface ChecklistItem {
   readonly id: ChecklistItemId;
   readonly done: boolean;
 }
 
-/** Orden narrativo de los 25 hitos del Modo Difícil. */
+/** Narrative ordering of the 25 Hard-mode milestones. */
 export const CHECKLIST_ORDER: readonly HardChecklistItemId[] = [
   "loot_armeria",
   "mural",
@@ -75,7 +87,7 @@ export const CHECKLIST_ORDER: readonly HardChecklistItemId[] = [
   "robot",
 ];
 
-/** Orden narrativo de los 10 hitos del Modo Fácil. */
+/** Narrative ordering of the 10 Easy-mode milestones. */
 export const EASY_CHECKLIST_ORDER: readonly EasyChecklistItemId[] = [
   "easy_trampa",
   "easy_refugio",
@@ -102,11 +114,12 @@ const EMPTY_EASY_MILESTONES: EasyMilestoneStatus = {
   guardianCompletado: false,
 };
 
-/** Un botín cuenta como hecho solo si está en entrada/ y ya no queda en su origen (mv, no cp). */
+/** A loot item counts as completed only if it was moved (`mv`, not `cp`): present in `entrada/` and absent from origin. */
 function lootMoved(status: { readonly inEntrada: boolean; readonly inOrigin: boolean }): boolean {
   return status.inEntrada && !status.inOrigin;
 }
 
+/** Creates an initial all-pending checklist for `difficulty` before the first VM status snapshot arrives. */
 export function buildEmptyChecklist(difficulty: GameDifficulty = "hard"): ChecklistItem[] {
   if (difficulty === "easy") {
     return EASY_CHECKLIST_ORDER.map((id) => ({ id, done: false }));
@@ -115,9 +128,9 @@ export function buildEmptyChecklist(difficulty: GameDifficulty = "hard"): Checkl
 }
 
 /**
- * Traduce el estado de la mazmorra a la lista de hitos según el modo activo:
- * - Modo fácil: 10 hitos básicos (rm, mkdir, rmdir, ./, cp, mv, ls -a, cat + crear ficheros).
- * - Modo difícil: 25 hitos completos de Bashcrawl-ES (con firmas separadas por sala, inventario en vivo y robot).
+ * Projects a dungeon `ProgressSnapshot` into the ordered milestone checklist for the active mode:
+ * - Easy mode: 10 introductory milestones (`rm`, `mkdir`, `rmdir`, `./`, `cp`, `mv`, `ls -a`, `cat` + file creation).
+ * - Hard mode: 25 full Bashcrawl milestones (per-room signatures, live `$I` inventory checks, portals, and robot encounter).
  */
 export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
   if (progress.difficulty === "easy") {
@@ -168,6 +181,7 @@ export function buildChecklist(progress: ProgressSnapshot): ChecklistItem[] {
   return CHECKLIST_ORDER.map((id) => ({ id, done: doneById[id] }));
 }
 
+/** Returns `true` when `items` is non-empty and every milestone has `done === true`. */
 export function isChecklistComplete(items: readonly ChecklistItem[]): boolean {
   return items.length > 0 && items.every((item) => item.done);
 }

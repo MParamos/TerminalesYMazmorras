@@ -1,3 +1,10 @@
+/**
+ * @file E2E specification for resuming a Hard Mode `.zip` checkpoint:
+ * verifies the loading modal progress markers, automatic milestone ticks,
+ * preserved dungeon map visited rooms, restored POSIX user/`PWD`/`$I`/`$HP`,
+ * localized French re-export filename, and accumulated multi-session transcript.
+ */
+
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,6 +14,7 @@ import { buildSaveZip } from "../../web/src/domain/zipArchiveCodec";
 import type { AuditReport } from "../../web/src/domain/types";
 import { assert, PROJECT_ROOT, runStandaloneSpec, type E2eSpec } from "./helpers";
 
+/** Builds a realistic Day-1 Hard Mode save `.zip` fixture from `game-src/entrada`. */
 async function buildHardResumeFixtureZip(destZipPath: string): Promise<void> {
   const workDir = mkdtempSync(join(tmpdir(), "bashcrawl-e2e-fixture-"));
   try {
@@ -165,7 +173,7 @@ export const hardModeResumeSpec: E2eSpec = {
           );
         }
 
-        // Mapa tras reanudar conserva salas visitadas
+        // Verify the dungeon map retains previously visited rooms after resuming.
         await page.click("#mapBtn");
         await page.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
         await page.waitForSelector('#mapModal .map-item[data-room-id="sotano"] > details > summary.map-node--current', {

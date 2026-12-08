@@ -1,3 +1,11 @@
+/**
+ * Pure TypeScript offline progress evaluator for saved student `.zip` archives.
+ *
+ * Mirrors the audit rules implemented by the Alpine VM Bash daemon against the
+ * shared `GAME_MANIFEST`, enabling instant teacher grading in the browser without
+ * booting the emulator.
+ */
+
 import { GAME_MANIFEST, getRoomDiskName } from "../../../shared/gameManifest";
 import type {
   EasyMilestoneStatus,
@@ -9,17 +17,19 @@ import type {
   SupportedLang,
 } from "./types";
 
+/** Input bundle extracted from a saved `.zip` archive for offline milestone evaluation. */
 export interface ExtractedGameFiles {
   readonly difficulty: GameDifficulty;
   readonly lang: SupportedLang;
   readonly currentRoom?: string;
   readonly visitedRooms?: readonly string[];
-  /** Contenido UTF-8 o bytes de los archivos bajo `entrada/` (clave = ruta relativa sin barra inicial). */
+  /** Raw UTF-8 or binary contents of files under `entrada/` keyed by entrance-relative path (no leading slash). */
   readonly files: ReadonlyMap<string, Uint8Array>;
-  /** Entradas POSIX (incluye directorios, permisos ejecutables y enlaces simbólicos). */
+  /** POSIX manifest entries preserving directories, executable bits, and symlinks. */
   readonly posixManifest: readonly PosixManifestEntry[];
-  /** Contenido de `.bashcrawl_session.env` o valor crudo de `$I` para evaluar inventario. */
+  /** Raw `.bashcrawl_session.env` text used to parse `$I` when `inventoryRaw` is omitted. */
   readonly sessionEnvText?: string;
+  /** Optional pre-parsed `$I` inventory string overriding `sessionEnvText`. */
   readonly inventoryRaw?: string;
 }
 
@@ -32,6 +42,7 @@ function wildcardToRegExp(pattern: string): RegExp {
 
 const UTF8_ENCODER = new TextEncoder();
 
+/** Decodes the body of a Bash ANSI-C quoted string (`$'...'`), accumulating raw bytes so multi-byte UTF-8 hex/octal escapes stay intact. */
 function decodeAnsiCQuoted(inner: string): string {
   const bytes: number[] = [];
   const pushUtf8 = (str: string) => {
@@ -111,8 +122,8 @@ function decodeAnsiCQuoted(inner: string): string {
 }
 
 /**
- * Desescapa un valor serializado por Bash (`printf '%q'`, comillas simples, dobles o `$'...'`),
- * en paridad con `__bashcrawl_unquote_env_val` de `.bashrc`.
+ * Unescapes a value serialized by Bash (`printf '%q'`, single quotes, double quotes,
+ * or ANSI-C `$'...'` syntax), maintaining parity with `__bashcrawl_unquote_env_val` in `.bashrc`.
  */
 export function unquoteBashEnvValue(raw: string): string {
   if (raw.startsWith("$'") && raw.endsWith("'") && raw.length >= 3) {
@@ -139,6 +150,7 @@ export function unquoteBashEnvValue(raw: string): string {
   return out;
 }
 
+/** Extracts and unquotes the `$I` inventory variable from raw `.bashcrawl_session.env` content (or `""` if absent). */
 export function parseInventoryFromSessionEnv(sessionEnvText: string): string {
   for (const line of sessionEnvText.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -148,6 +160,7 @@ export function parseInventoryFromSessionEnv(sessionEnvText: string): string {
   return "";
 }
 
+/** Checks whether comma-delimited inventory `invRaw` contains exact token `needle` (ignoring whitespace). */
 function invHas(invRaw: string, needle: string): boolean {
   const clean = invRaw.replace(/\s+/g, "");
   return `,${clean},`.includes(`,${needle},`);
@@ -157,6 +170,10 @@ function normalizeRelPath(path: string): string {
   return path.replace(/^\/+|\/+$/g, "");
 }
 
+/**
+ * Resolves a relative symlink target against `linkPath`'s parent directory.
+ * Returns `null` if `linkTarget` is empty, absolute, or escapes above the entrance root.
+ */
 function resolveSymlinkTarget(linkPath: string, linkTarget: string): string | null {
   if (!linkTarget || linkTarget.startsWith("/")) return null;
   const baseParts = linkPath.includes("/") ? linkPath.split("/").slice(0, -1) : [];
@@ -174,9 +191,13 @@ function resolveSymlinkTarget(linkPath: string, linkTarget: string): string | nu
 }
 
 /**
- * Evalúa el progreso completo de una partida (`ProgressSnapshot`) directamente en TypeScript
- * a partir de los archivos extraídos de un `.zip` guardado, usando el mismo manifiesto único
- * (`GAME_MANIFEST`) que consume el daemon Bash dentro de Alpine.
+ * Evaluates full dungeon progress (`ProgressSnapshot`) purely in TypeScript from
+ * files extracted out of a saved `.zip`, using the same canonical `GAME_MANIFEST`
+ * consumed by the Alpine VM Bash daemon.
+ *
+ * Handles both Easy (10 milestones) and Hard (25 milestones) modes, checking
+ * both hidden (`.dir`) and revealed (`dir`) paths for rooms with `initialDotDir`,
+ * verifying symlink portals via relative resolution, and evaluating `$I` inventory items.
  */
 export function evaluateProgressFromExtractedFiles(input: ExtractedGameFiles): ProgressSnapshot {
   const { difficulty, lang } = input;

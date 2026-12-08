@@ -1,10 +1,17 @@
+/**
+ * Student identity normalization and POSIX username derivation for the Alpine Linux VM.
+ *
+ * Ensures every student profile maps deterministically to a valid, non-colliding
+ * POSIX account name used to rename the UID 1000 user inside the guest session.
+ */
+
 import type { StudentProfile } from "./types";
 
 const MAX_POSIX_USERNAME_LEN = 32;
 
 /**
- * Cuentas y grupos de sistema presentes por defecto en Alpine Linux / POSIX
- * para evitar colisiones al renombrar la cuenta UID 1000 en la VM.
+ * Default Alpine Linux / POSIX system accounts and groups reserved to prevent
+ * collisions when renaming the UID 1000 account inside the VM.
  */
 const RESERVED_POSIX_NAMES = new Set([
   "root",
@@ -82,8 +89,15 @@ function normalizeGroupPart(raw: string): string {
 }
 
 /**
- * Deriva un nombre de usuario POSIX determinístico y seguro (`^[a-z_][a-z0-9_-]{0,31}$`)
- * a partir del nombre, apellidos y curso introducidos por el alumno.
+ * Derives a deterministic, POSIX-safe username (`^[a-z_][a-z0-9_-]{0,31}$`)
+ * from the student's first name, last name, and class/group.
+ *
+ * Invariants:
+ * - Strips ordinal indicators (`º`/`ª`) and diacritics before ASCII folding.
+ * - Falls back to `"aventurero"` if all fields normalize to empty strings.
+ * - Prefixes `"u_"` when the candidate starts with a digit or matches a reserved
+ *   system account in `RESERVED_POSIX_NAMES`.
+ * - Truncates to `MAX_POSIX_USERNAME_LEN` (32) and trims trailing underscores/hyphens.
  */
 export function buildPosixUsername(student: StudentProfile): string {
   const parts = [
@@ -110,6 +124,7 @@ export function buildPosixUsername(student: StudentProfile): string {
   return candidate;
 }
 
+/** Escapes all `RegExp` metacharacters so `literal` matches verbatim. */
 export function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

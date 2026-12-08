@@ -1,3 +1,12 @@
+/**
+ * Integration tests for fast cold restoration from the pre-built v86 state snapshot.
+ *
+ * Verifies sub-5s snapshot boot (`initial_state.bin.gz`), clean initial shell history,
+ * Base64-safe `STATUS` encoding of control characters in directory names, `SET_USER`
+ * collision resolution for existing Alpine accounts, and `RESTORE` security hardening
+ * (rejecting escaping symlinks and preventing command execution from `.bashcrawl_session.env`).
+ */
+
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -91,7 +100,7 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
       const readyMs = Date.now() - t0;
       expect(readyMs).toBeLessThan(5000);
 
-      // Comprobar que el snapshot arranca con historial limpio antes de nuestros comandos
+      // Verify that the snapshot starts with a clean history prior to our commands
       tty1Text = "";
       emulator.serial_send_bytes(1, new TextEncoder().encode("AUDIT\n"));
       await waitUntil(() => /<<<BASHCRAWL_AUDIT_END>>>\n/.test(tty1Text), "AUDIT tras restore", 35000);
@@ -107,7 +116,7 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
       expect(historyText.split("\n").filter((l) => l && !l.startsWith("#"))).toEqual(["pwd"]);
       expect(audit.checkpointTarGzBase64.length).toBeGreaterThan(1000);
 
-      // Crear un directorio con tabulador y carácter de control para verificar que STATUS no rompe JSON
+      // Create a directory containing a tab and control character to verify STATUS emits valid JSON
       const ctrlCmd = "mkdir $'dir\\t\\x1bctrl' && cd $'dir\\t\\x1bctrl' && echo CTRL_DIR_OK\n";
       const ctrlBytes = new TextEncoder().encode(ctrlCmd);
       for (let i = 0; i < ctrlBytes.byteLength; i += 8) {
@@ -133,8 +142,8 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
         statusObj.visitedRoomsBase64.map((b: string) => Buffer.from(b, "base64").toString("utf8")),
       ).toContain("dir\t\x1bctrl");
 
-      // Comprobar que incluso si llega un usuario existente en Alpine (/etc/passwd o /etc/group),
-      // el demonio resuelve la colisión con sufijo en lugar de devolver SET_USER_ERR user_exists
+      // Verify that even when a requested username already exists in Alpine (/etc/passwd or /etc/group),
+      // the daemon resolves the collision with a numeric suffix instead of returning SET_USER_ERR user_exists
       tty1Text = "";
       emulator.serial_send_bytes(1, new TextEncoder().encode("SET_USER klogd norespawn\n"));
       await waitUntil(() => /SET_USER_OK [a-z_][a-z0-9_-]*\n/.test(tty1Text), "SET_USER_OK para klogd", 10000);
@@ -145,9 +154,9 @@ describe("Fase 2 Gate: Restauración rápida desde State Snapshot", () => {
       await waitUntil(() => /SET_USER_OK [a-z_][a-z0-9_-]*\n/.test(tty1Text), "SET_USER_OK para abuild", 10000);
       expect(tty1Text).toContain("SET_USER_OK abuild_2");
 
-      // Volver a aventurero y comprobar:
-      // 1) RESTORE con symlink que escapa fuera de entrada/ debe ser rechazado con RESTORE_ERR unsafe_symlink
-      // 2) RESTORE con sesion.env que contiene $(touch /tmp/pwned) NO debe ejecutar comandos al hacer respawn
+      // Switch back to aventurero and verify:
+      // 1) RESTORE with a symlink escaping outside entrada/ must be rejected with RESTORE_ERR unsafe_symlink
+      // 2) RESTORE with sesion.env containing $(touch /tmp/pwned) must NOT execute commands on respawn
       tty1Text = "";
       emulator.serial_send_bytes(1, new TextEncoder().encode("SET_USER aventurero norespawn\n"));
       await waitUntil(() => /SET_USER_OK aventurero\n/.test(tty1Text), "SET_USER_OK aventurero", 10000);

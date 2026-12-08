@@ -1,3 +1,10 @@
+/**
+ * Unit tests for `web/src/ui/html.ts`.
+ *
+ * Verifies HTML entity escaping for `&`, `<`, `>`, `"`, and `'` to prevent XSS
+ * while leaving benign Unicode text untouched.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { escapeHtml } from "../../web/src/ui/html";
 

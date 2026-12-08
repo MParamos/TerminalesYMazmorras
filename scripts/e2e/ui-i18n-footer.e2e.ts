@@ -1,13 +1,20 @@
+/**
+ * @file E2E specification for UI chrome, security headers, footer attributions,
+ * reactive ES/EN/FR internationalization, humorous placeholder names, zero
+ * browser storage usage, and responsive mobile modal layouts (360x640 / 360x480).
+ */
+
 import { PLACEHOLDER_NAMES } from "../../web/src/i18n/placeholderNames";
 import { assert, runStandaloneSpec, type E2eSpec } from "./helpers";
 
+/** Validates HTTP security headers, footer license links, stage modal isolation, i18n, and mobile help modal scrolling. */
 export const uiI18nFooterSpec: E2eSpec = {
   name: "ui-i18n-footer",
   async run(env) {
     await env.withTrackedPage(async (page, tracker) => {
       await page.goto(env.baseUrl, { waitUntil: "domcontentloaded" });
 
-      // Cabeceras de seguridad presentes en el documento principal y assets
+      // Security headers must be present on the main HTML document.
       const mainDocRes = tracker.responses.find((r) => r.url().split("?")[0] === env.baseUrl);
       assert(mainDocRes, "No se registró la respuesta del documento principal");
       const docHeaders = await mainDocRes.allHeaders();
@@ -24,7 +31,7 @@ export const uiI18nFooterSpec: E2eSpec = {
         `Falta Content-Security-Policy con wasm-unsafe-eval: ${JSON.stringify(docHeaders)}`,
       );
 
-      // Comprobar estética y pie con enlaces directos a todas las licencias y sin modal de licencias
+      // Verify footer attributions, direct license links, and absence of legacy licenses modal.
       const footerText = await page.locator("#appFooter").textContent();
       assert(footerText?.includes("Miguel Páramos"), "Falta autoría Miguel Páramos en footer");
       assert(footerText?.includes("Bashcrawl"), "Falta atribución a Bashcrawl en footer");
@@ -66,7 +73,7 @@ export const uiI18nFooterSpec: E2eSpec = {
       assert((await page.locator("#licensesModal").count()) === 0, "El modal de licencias no debería existir");
       assert((await page.locator("#footerLicensesBtn").count()) === 0, "El botón de modal de licencias no debería existir");
 
-      // Verificar que #sessionModal bloquea solo .stage-layout dejando cabecera y pie visibles y clicables
+      // Verify #sessionModal covers only .stage-layout, keeping header and footer visible and clickable.
       const stageModalMetrics = await page.evaluate(() => {
         const header = document.getElementById("appHeader")!.getBoundingClientRect();
         const footer = document.getElementById("appFooter")!.getBoundingClientRect();
@@ -93,7 +100,7 @@ export const uiI18nFooterSpec: E2eSpec = {
       await page.click("#helpModal [data-close-help]");
       await page.waitForSelector("#helpModal", { state: "hidden", timeout: 3000 });
 
-      // Selector de idioma ES -> EN (desde el pie visible) -> FR -> ES y placeholders humorísticos
+      // Switch language ES -> EN (via the visible footer) -> FR -> ES and verify humorous placeholders.
       await page.click('#appFooter .flag-btn[data-lang="en"]');
       const enTitle = (await page.locator("#sessionModalTitle").textContent())?.trim();
       const enFirstPh = (await page.locator("#studentFirstName").getAttribute("placeholder")) ?? "";
@@ -126,7 +133,7 @@ export const uiI18nFooterSpec: E2eSpec = {
         `El placeholder ES no pertenece a la lista de 30 nombres en español: ${esFirstPh} / ${esLastPh}`,
       );
 
-      // Esperar precarga para validar assets y comprobar almacenamiento vacío
+      // Wait for VM asset preloading and assert zero localStorage/sessionStorage usage.
       await page.waitForFunction(
         () => document.getElementById("vmStatusBadge")?.textContent?.includes("Entorno listo"),
         undefined,
@@ -139,7 +146,7 @@ export const uiI18nFooterSpec: E2eSpec = {
       assert(storageCounts.local === 0, `localStorage no está vacío: ${storageCounts.local}`);
       assert(storageCounts.session === 0, `sessionStorage no está vacío: ${storageCounts.session}`);
 
-      // Verificar descripción de Modo fácil, 4 tarjetas informativas y cambio 10 <-> 25 hitos
+      // Verify Easy Mode description, 4 info cards, and live 10 <-> 25 milestone list switching.
       const easyDescText =
         (await page.locator('.difficulty-card[data-difficulty="easy"] .difficulty-card-desc').textContent()) ?? "";
       assert(
@@ -160,7 +167,7 @@ export const uiI18nFooterSpec: E2eSpec = {
         "Al elegir Modo difícil #progressPanel debería mostrar 25 hitos",
       );
 
-      // Logos y estilos unificados del pie + efecto hover sin saltos
+      // Verify header/footer logos, unified link styling, and layout-stable hover gradient animation.
       const headerLogoInfo = await page.locator("#appHeader img.brand-logo").evaluate((img: HTMLImageElement) => ({
         src: img.getAttribute("src") ?? "",
         complete: img.complete,
@@ -232,7 +239,7 @@ export const uiI18nFooterSpec: E2eSpec = {
         `Estilo hover inesperado en enlaces del pie: ${JSON.stringify(hoverStyle)}`,
       );
 
-      // Verificación móvil (360x640 y 360x480) del modal de Ayuda rápida
+      // Mobile viewport check (360x640 and 360x480) for the Quick Help modal.
       await page.setViewportSize({ width: 360, height: 640 });
       await page.click("#helpBtn");
       await page.waitForSelector("#helpModal:not(.is-hidden)", { timeout: 5000 });

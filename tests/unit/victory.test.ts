@@ -1,3 +1,8 @@
+/**
+ * Unit tests for victory completion checks (`progressChecklist.ts`), localized victory
+ * messages (`translations.ts`), and graceful headless degradation of `playVictoryFanfare`.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { isChecklistComplete } from "../../web/src/domain/progressChecklist";
 import { t, TRANSLATIONS } from "../../web/src/i18n/translations";

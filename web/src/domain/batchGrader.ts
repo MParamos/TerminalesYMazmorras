@@ -1,3 +1,10 @@
+/**
+ * Batch grading and forensic analysis domain module.
+ *
+ * Inspects student submission ZIPs, evaluates milestone progress and scores,
+ * detects single-submission and cross-batch integrity anomalies, summarizes
+ * batch statistics, and re-exports the batch type, export, and label codecs.
+ */
 import { parseBashHistoryCommands } from "./bashHistory";
 import {
   allWarnings,
@@ -41,11 +48,16 @@ export {
 
 const encoder = new TextEncoder();
 
+/** Computes the lowercase hex SHA-256 digest of a UTF-8 string. */
 async function sha256HexString(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Computes the lowercase hex SHA-256 digest of raw bytes.
+ * Copies into a fresh `Uint8Array` so `crypto.subtle.digest` receives an exact `ArrayBuffer`-backed view.
+ */
 async function sha256HexBytes(bytes: Uint8Array): Promise<string> {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
@@ -53,6 +65,7 @@ async function sha256HexBytes(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** Strips combining diacritics and lowercases text for accent-insensitive token comparison. */
 function normalizeForTokenMatch(value: string): string {
   return value
     .normalize("NFD")
@@ -60,16 +73,19 @@ function normalizeForTokenMatch(value: string): string {
     .toLowerCase();
 }
 
+/** Extracts normalized alphanumeric name tokens of length >= 3 for signature ownership checks. */
 function extractNameTokens(student: StudentProfile): string[] {
   return normalizeForTokenMatch(`${student.firstName} ${student.lastName}`)
     .split(/[^a-z0-9]+/)
     .filter((token) => token.length >= 3);
 }
 
+/** Derives a readable fallback teacher label from a submission filename. */
 function defaultLabelFromFilename(fileName: string): string {
   return fileName.replace(/\.zip$/i, "").replace(/[_-]+/g, " ").trim() || fileName;
 }
 
+/** Formats a default teacher label as `"Last, First"`, falling back to the filename if blank. */
 function defaultLabelFromStudent(student: StudentProfile, fileName: string): string {
   const last = student.lastName.trim();
   const first = student.firstName.trim();
@@ -77,6 +93,7 @@ function defaultLabelFromStudent(student: StudentProfile, fileName: string): str
   return first || last || defaultLabelFromFilename(fileName);
 }
 
+/** Computes rounded elapsed session seconds, returning `null` if either timestamp is invalid or inverted. */
 function computeDurationSeconds(startedIso: string, savedIso: string): number | null {
   const startMs = Date.parse(startedIso);
   const endMs = Date.parse(savedIso);
@@ -86,6 +103,16 @@ function computeDurationSeconds(startedIso: string, savedIso: string): number | 
   return Math.round((endMs - startMs) / 1000);
 }
 
+/**
+ * Constructs a preflight error entry for a ZIP that exceeds the safe size limit,
+ * avoiding loading its bytes into memory. Assigns a synthetic `zipSha256` placeholder.
+ *
+ * @param fileName - Original filename of the rejected archive.
+ * @param fileSizeBytes - Reported byte size of the archive.
+ * @param maxBytes - Maximum allowed byte size threshold.
+ * @param loadedAtOrder - Monotonic ingestion order for stable sorting.
+ * @param customMessage - Optional pre-localized error message override.
+ */
 export function createOversizedSubmissionError(
   fileName: string,
   fileSizeBytes: number,
@@ -115,6 +142,17 @@ export function createOversizedSubmissionError(
   };
 }
 
+/**
+ * Inspects and grades a single student submission ZIP archive.
+ *
+ * Evaluates all game milestones, computes completion percentage and 0–10 score,
+ * hashes `.bash_history` when at least 4 commands are present, and records
+ * local integrity/plausibility warnings (tampered hash, unsafe symlinks, empty
+ * history with progress, abnormally fast completion, and signature/name mismatch).
+ *
+ * Never throws on malformed archives; instead returns a {@link GradedSubmissionError}
+ * with the raw ZIP SHA-256 and structured {@link SaveZipError} metadata when available.
+ */
 export async function gradeSubmissionZip(
   fileName: string,
   zipBytes: Uint8Array,
@@ -271,9 +309,13 @@ export async function gradeSubmissionZip(
 }
 
 /**
- * Cruza todas las entregas del lote para detectar posibles copias entre alumnos:
- * - ZIP idéntico bit a bit (aunque renombrado)
- * - Secuencia exacta de comandos en `.bash_history` idéntica (independiente de timestamps/nombre)
+ * Cross-checks all submissions in a batch to flag potential student copying:
+ * - Bit-for-bit identical ZIP archives (even when renamed).
+ * - Identical normalized `.bash_history` command sequences within the same
+ *   difficulty (independent of timestamps or student names), excluding pairs
+ *   already flagged as identical ZIPs.
+ *
+ * Returns a new array with freshly computed `batchWarnings` on every entry.
  */
 export function analyzeBatchForensics(submissions: readonly GradedSubmission[]): GradedSubmission[] {
   const byZipHash = new Map<string, GradedSubmission[]>();
@@ -326,6 +368,10 @@ export function analyzeBatchForensics(submissions: readonly GradedSubmission[]):
   });
 }
 
+/**
+ * Aggregates counts, completion totals, warning totals, and rounded 0–10 mean
+ * scores across valid, Easy, and Hard subsets of a batch.
+ */
 export function summarizeBatch(submissions: readonly GradedSubmission[]): BatchSummary {
   const valid = submissions.filter((s): s is GradedSubmissionOk => s.status === "ok");
   const easy = valid.filter((s) => s.difficulty === "easy");
@@ -352,8 +398,9 @@ export function summarizeBatch(submissions: readonly GradedSubmission[]): BatchS
 }
 
 /**
- * Calcula los contadores dinámicos de los filtros de la barra del corrector:
- * `all` es siempre la suma de entregas de Modo Fácil y Modo Difícil.
+ * Computes dynamic counts for the corrector filter chips.
+ *
+ * Invariant: `all` is always the sum of valid Easy and Hard submissions (excluding errored files).
  */
 export function getFilterCounts(submissions: readonly GradedSubmission[]): FilterCounts {
   const summary = summarizeBatch(submissions);

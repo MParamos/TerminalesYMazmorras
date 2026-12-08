@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/audit/auditClient.ts` (`ttyS1` host-guest serial protocol).
+ *
+ * Verifies byte-by-byte frame assembly and Base64 UTF-8 decoding for `AUDIT` and `STATUS`,
+ * chunked 2048-byte `RESTORE` transfers with progress callbacks and commit handshakes,
+ * `SET_USER`/`SET_HOST` command formatting and error handling, and explicit timeouts.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { AuditClient, encodeBytesToBase64, type SerialChannel } from "../../web/src/audit/auditClient";
 
@@ -10,7 +18,7 @@ function createMockSerialChannel(onHostLine: (line: string, emitBytes: (text: st
 
   const emitBytes = (text: string) => {
     const bytes = enc.encode(text);
-    // Emitir byte a byte simulando fragmentación real de UART 16550
+    // Emit byte-by-byte to simulate real 16550 UART fragmentation
     for (const byte of bytes) {
       for (const fn of listeners) fn(byte);
     }

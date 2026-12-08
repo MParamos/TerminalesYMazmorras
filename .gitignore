@@ -1,4 +1,4 @@
-# Artefactos compilados y binarios pesados (no versionar en Git)
+# Compiled build artifacts and heavy binary assets (not tracked in Git)
 dist/
 alpine/build/
 web/assets/v86/
@@ -6,7 +6,7 @@ web/assets/vm/
 web/dist/
 node_modules/
 
-# Imágenes, snapshots y binarios emulados
+# Emulated disk images, VM snapshots, and firmware binaries
 *.bin
 *.bin.gz
 *.bin.zst
@@ -25,7 +25,7 @@ initrd*
 seabios.bin
 vgabios.bin
 
-# Entorno y logs
+# Local environment files, logs, and OS metadata
 .env
 *.log
 .DS_Store

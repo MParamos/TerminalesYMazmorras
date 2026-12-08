@@ -1,3 +1,13 @@
+/**
+ * Unit tests for `shared/gameManifest.ts`, `scripts/generate-guest-locales.ts`,
+ * and `web/src/domain/progressEvaluator.ts`.
+ *
+ * Enforces exact synchronization between the generated `locales.generated.sh` script
+ * and the manifest, legacy/canonical `SAVED_PWD` remapping, 100% evaluation parity
+ * between TypeScript and Bash (`progress.sh`) across ES/EN/FR in easy and hard modes,
+ * and faithful unquoting of Bash `printf %q` / ANSI-C `$'...'` inventory strings.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, chmodSync } from "node:fs";
@@ -272,16 +282,16 @@ describe("Manifiesto único (shared/gameManifest.ts) y generación de locales.ge
   });
 
   test("parseInventoryFromSessionEnv decodifica fielmente printf %q de Bash (comas, espacios, $'...' y falsos positivos)", () => {
-    // 1) Formato real de Bash printf %q con comas y espacios escapados
+    // 1) Actual Bash printf %q format with escaped commas and spaces
     expect(parseInventoryFromSessionEnv("SAVED_PWD=/home/x\nI=harapos\\,pescado\\,armadura\nHP=15\n")).toBe(
       "harapos,pescado,armadura",
     );
     expect(parseInventoryFromSessionEnv("I=espada\\,\\ pescado\\,armadura\n")).toBe("espada, pescado,armadura");
     expect(parseInventoryFromSessionEnv("I=''\n")).toBe("");
-    // 2) Formato ANSI-C $'...' con octales UTF-8 (p. ej. épée en locale C) y saltos de línea
+    // 2) ANSI-C $'...' format with UTF-8 octals (e.g., épée under C locale) and newlines
     expect(unquoteBashEnvValue("$'cristal,\\303\\251p\\303\\251e,armure'")).toBe("cristal,épée,armure");
     expect(unquoteBashEnvValue("$'harapos,armadura\\n'")).toBe("harapos,armadura\n");
-    // 3) Verifica que si el alumno AÚN conserva pescado o cristal (escapados con \,), NO da falso positivo en pingüino/vidrio
+    // 3) Verify that if the student STILL holds pescado or cristal (escaped with \,), penguin/glass milestones do not false-positive
     const hf = GAME_MANIFEST.hardFiles.es;
     const dCap = getRoomDiskName("hard", "capilla", "es");
     const dPat = getRoomDiskName("hard", "capilla/patio", "es");

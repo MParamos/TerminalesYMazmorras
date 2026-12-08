@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/i18n/translations.ts` and `web/src/i18n/placeholderNames.ts`.
+ *
+ * Verifies 30 unique humorous placeholder names per language (ES/EN/FR) with exclusion
+ * support, complete translation key parity across locales, URL query language detection
+ * with safe fallback, and template variable interpolation.
+ */
+
 import { describe, expect, test } from "bun:test";
 import type { SupportedLang } from "../../web/src/domain/types";
 import {

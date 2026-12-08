@@ -1,3 +1,11 @@
+/**
+ * Integration tests for cold-booting the Alpine Linux i386 guest image inside v86.
+ *
+ * Covers kernel/initramfs boot, automatic login into `entrada/`, UTF-8 I/O over `ttyS0`,
+ * and the `ttyS1` audit daemon protocol (`PING`, `SET_USER`, `AUDIT`, and chunked
+ * `RESTORE` with full session recovery).
+ */
+
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -102,10 +110,10 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
       });
 
       try {
-        // 1. Esperar al prompt automático de aventurero en entrada
+        // 1. Wait for the automatic aventurero shell prompt inside entrada
         await waitForTty0After(0, /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
 
-        // Verificar entorno inicial + nano disponible + ausencia de /ALPINE_PACKAGES.txt en raíz
+        // Verify initial environment, nano availability, and absence of /ALPINE_PACKAGES.txt at root
         let mark = tty0Text.length;
         await sendTty0("pwd && echo USER=$USER LANG=$LANG && command -v nano && test ! -e /ALPINE_PACKAGES.txt && echo ROOT_CLEAN\n");
         await waitForTty0After(
@@ -114,7 +122,7 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
         );
         await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
 
-        // 2. Verificar PING -> PONG y SET_USER en ttyS1
+        // 2. Verify PING -> PONG and SET_USER over ttyS1
         tty1Text = "";
         sendTty1("PING\n");
         await waitForTty1(/PONG\n/);
@@ -129,7 +137,7 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
           /esther_colero_4esoa@simulador(?:\x1b\[[0-9;]*m)*:(?:\x1b\[[0-9;]*m)*~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /,
         );
 
-        // 3. Cambiar a sotano, establecer inventario/HP y crear firma UTF-8 con ñ y tildes
+        // 3. Enter sotano, set inventory/HP, and create a UTF-8 signature file with ñ and accents
         mark = tty0Text.length;
         await sendTty0("export I=espada,amuleto HP=15 && cd sotano\n");
         await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
@@ -142,7 +150,7 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
         await sendTty0("\x04"); // Ctrl+D
         await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
 
-        // 4. Ejecutar AUDIT por ttyS1 y validar JSON + treeBase64 + firma
+        // 4. Run AUDIT over ttyS1 and validate the JSON payload, treeBase64, and signature
         tty1Text = "";
         sendTty1("AUDIT\n");
         await waitForTty1(/<<<BASHCRAWL_AUDIT_END>>>\n/);
@@ -170,7 +178,7 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
         expect(sessionEnv).toMatch(/I=espada\\?,amuleto/);
         expect(sessionEnv).toContain("HP=15");
 
-        // 5. Mutar el estado actual (borrar firma y volver a entrada sin inventario) y probar RESTORE por chunks
+        // 5. Mutate live state (delete signature, return to entrada without inventory) and test chunked RESTORE
         mark = tty0Text.length;
         await sendTty0('rm "Esther Colero estuvo aquí" && cd .. && unset I HP\n');
         await waitForTty0After(mark, /~\/terminales y mazmorras\/entrada(?:\x1b\[[0-9;]*m)*\$ /);
@@ -197,7 +205,7 @@ describe("Fase 1 Gate: Arranque real de Alpine i386 en v86 + ttyS0/ttyS1", () =>
         sendTty1("RESTORE_COMMIT\n");
         await waitForTty1(/RESTORE_OK\n/);
 
-        // Esperar al nuevo prompt tras el reinicio de sesión ttyS0 en sotano
+        // Wait for the respawned ttyS0 shell prompt back in sotano
         await waitForTty0After(tty0BeforeRestore, /~\/terminales y mazmorras\/entrada\/sotano(?:\x1b\[[0-9;]*m)*\$ /);
 
         mark = tty0Text.length;

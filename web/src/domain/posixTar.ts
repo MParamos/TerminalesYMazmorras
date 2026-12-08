@@ -1,6 +1,16 @@
+/**
+ * Pure in-memory POSIX tar (USTAR, GNU LongLink, and PAX) reader and writer.
+ *
+ * Bridges Alpine Linux VM checkpoints (`.tar.gz` transferred over `ttyS1`) and
+ * browser-side `.zip` save archives while faithfully preserving POSIX executable
+ * permissions (`+x`), dotfiles, UTF-8 paths, and symbolic links.
+ */
+
+/** In-memory representation of a single regular file, directory, or symlink tar entry. */
 export interface TarEntry {
   readonly name: string;
   readonly type: "file" | "dir" | "symlink";
+  /** POSIX permission mode bits (e.g., `0o755`, `0o644`). */
   readonly mode: number;
   readonly content: Uint8Array;
   readonly linkTarget?: string;
@@ -47,6 +57,7 @@ function normalizeTarPath(path: string): string {
   return path.replace(/^\.\//, "").replace(/\/+$/, "");
 }
 
+/** Parses POSIX PAX extended header records formatted as `<byte-length> <key>=<value>\n`. */
 function parsePaxRecords(data: Uint8Array): Map<string, string> {
   const result = new Map<string, string>();
   const text = decoder.decode(data);
@@ -67,8 +78,11 @@ function parsePaxRecords(data: Uint8Array): Map<string, string> {
 }
 
 /**
- * Lee un archivo POSIX tar (ustar / GNU LongLink / PAX) en memoria preservando
- * permisos POSIX (+x), archivos ocultos y enlaces simbólicos.
+ * Parses an uncompressed POSIX tar archive (`ustar`, GNU LongName/LongLink `L`/`K`,
+ * and PAX `x` extended headers) in memory, preserving POSIX permissions (`+x`),
+ * hidden dotfiles, and symbolic links.
+ *
+ * Stops at the first all-zero 512-byte EOF block and ignores unsupported entry types.
  */
 export function parsePosixTar(tarBytes: Uint8Array): TarEntry[] {
   const entries: TarEntry[] = [];
@@ -158,6 +172,10 @@ export function parsePosixTar(tarBytes: Uint8Array): TarEntry[] {
   return entries;
 }
 
+/**
+ * Attempts to split `name` on a `/` boundary into USTAR `prefix` (<=155 UTF-8 bytes)
+ * and `shortName` (<=100 UTF-8 bytes). Returns `null` when a PAX `path` header is required.
+ */
 function splitUstarName(name: string): { prefix: string; shortName: string } | null {
   const bytes = encoder.encode(name);
   if (bytes.byteLength <= 100) {
@@ -177,6 +195,7 @@ function splitUstarName(name: string): { prefix: string; shortName: string } | n
   return null;
 }
 
+/** Encodes a 512-byte USTAR header block with UID/GID 1000 (`aventurero`) and octal checksum. */
 function buildHeaderBlock(params: {
   name: string;
   prefix?: string;
@@ -217,6 +236,7 @@ function buildHeaderBlock(params: {
   return header;
 }
 
+/** Builds a length-prefixed POSIX PAX record (`<len> <key>=<value>\n`) by fixed-point iteration on UTF-8 byte length. */
 function buildPaxRecord(key: string, value: string): Uint8Array {
   const body = ` ${key}=${value}\n`;
   let len = encoder.encode(body).byteLength + 1;
@@ -231,8 +251,9 @@ function buildPaxRecord(key: string, value: string): Uint8Array {
 }
 
 /**
- * Construye un archivo POSIX tar (ustar + extensión PAX para rutas UTF-8 largas)
- * en memoria, listo para comprimirse con gzip y enviarse a Alpine por ttyS1.
+ * Serializes `entries` into an uncompressed POSIX tar archive (`ustar` plus PAX
+ * extended headers whenever UTF-8 paths or symlink targets exceed USTAR field limits),
+ * ready to be gzip-compressed and streamed to the Alpine VM over `ttyS1`.
  */
 export function buildPosixTar(entries: readonly TarEntry[]): Uint8Array {
   const chunks: Uint8Array[] = [];
@@ -289,7 +310,7 @@ export function buildPosixTar(entries: readonly TarEntry[]): Uint8Array {
     }
   }
 
-  // Dos bloques vacíos de 512 bytes marcan EOF en tar POSIX
+  // Two zero-filled 512-byte blocks mark EOF in POSIX tar
   chunks.push(new Uint8Array(BLOCK_SIZE * 2));
 
   const totalSize = chunks.reduce((acc, c) => acc + c.byteLength, 0);

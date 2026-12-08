@@ -1,3 +1,13 @@
+/**
+ * Unit tests for `web/src/domain/zipArchiveCodec.ts`.
+ *
+ * Covers Windows-browsable save ZIP construction and round-trip POSIX restoration
+ * (`+x` permissions, symlinks, `posixUsername`, `.bashcrawl_visited`, localized prefixes),
+ * backward compatibility with legacy archives, SHA-256 tamper detection, symlink escape
+ * and zip-bomb defenses, root `.txt` report extraction limits, and strict `estado.json`
+ * runtime schema validation.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { gunzipSync, gzipSync, unzipSync, zipSync } from "fflate";
 import { buildPosixTar, parsePosixTar } from "../../web/src/domain/posixTar";
@@ -102,7 +112,7 @@ describe("zipArchiveCodec", () => {
     expect(built.filename).toBe("Terminales_Y_Mazmorras_Lola_Mento.zip");
     expect(built.reportFilename).toBe("Terminales_Y_Mazmorras_Lola_Mento.txt");
 
-    // Verificar estructura interna visible desde Windows
+    // Verify internal layout browsable from Windows
     const unzipped = unzipSync(built.zipBytes);
     expect(unzipped["Terminales_Y_Mazmorras_Lola_Mento.txt"]).toBeDefined();
     expect(unzipped["partida/estado.json"]).toBeDefined();
@@ -118,7 +128,7 @@ describe("zipArchiveCodec", () => {
     expect(txtContent).toContain("2. ÁRBOL FINAL DE DIRECTORIOS (entrada/)");
     expect(txtContent).toContain("Lola Mento estuvo aquí");
 
-    // Reimportar ZIP y verificar restauración exacta de permisos POSIX y symlinks
+    // Re-import ZIP and verify exact restoration of POSIX permissions and symlinks
     const parsed = await parseSaveZip(built.zipBytes);
     expect(parsed.state.student.firstName).toBe("Lola");
     expect(parsed.state.student.lastName).toBe("Mento");
@@ -269,7 +279,7 @@ describe("zipArchiveCodec", () => {
     expect(restoredVisited).toBeDefined();
     expect(dec.decode(restoredVisited!.content)).toBe(".\nsotano\nsotano/armeria\n.grieta\n");
 
-    // Manipular partida/visitadas debe invalidar el SHA-256
+    // Tampering with partida/visitadas must invalidate the SHA-256 checksum
     entries["partida/visitadas"] = enc.encode(".\nsotano\n.grieta/aguja/entresuelo/ascensor/satelite\n");
     await expect(parseSaveZip(zipSync(entries))).rejects.toThrow(/integridad SHA-256/);
   });
@@ -285,7 +295,7 @@ describe("zipArchiveCodec", () => {
       currentRawTranscript: "",
     });
 
-    // Simulamos un .zip generado antes de introducir partida/visitadas: recalcular el hash legado sin visitedBytes
+    // Simulate a .zip generated before partida/visitadas existed: recompute legacy hash without visitedBytes
     const entries = unzipSync(built.zipBytes);
     const oldState = JSON.parse(dec.decode(entries["partida/estado.json"]!));
     delete entries["partida/visitadas"];
@@ -387,7 +397,7 @@ describe("zipArchiveCodec", () => {
       const entries = unzipSync(built.zipBytes);
       const state = JSON.parse(dec.decode(entries["partida/estado.json"]!));
       manifestMutator(state, entries);
-      // Recalcular SHA-256 como haría un atacante para verificar que la validación estructural bloquea igual
+      // Recompute SHA-256 as an attacker would, verifying structural validation still blocks it
       const meta: Record<string, unknown> = {
         v: 1,
         student: state.student,
@@ -428,21 +438,21 @@ describe("zipArchiveCodec", () => {
       return zipSync(entries);
     };
 
-    // 1. Symlink relativo escapando de entrada/
+    // 1. Relative symlink escaping outside entrada/
     const zipRelEscape = await buildZipWithCustomManifest((state) => {
       const portal = state.posixManifest.find((m: any) => m.path === "sotano/portal");
       portal.linkTarget = "../../../../etc/passwd";
     });
     await expect(parseSaveZip(zipRelEscape)).rejects.toMatchObject({ code: "zip_err_invalid_manifest_path" });
 
-    // 2. Symlink absoluto
+    // 2. Absolute symlink
     const zipAbsEscape = await buildZipWithCustomManifest((state) => {
       const portal = state.posixManifest.find((m: any) => m.path === "sotano/portal");
       portal.linkTarget = "/etc/shadow";
     });
     await expect(parseSaveZip(zipAbsEscape)).rejects.toMatchObject({ code: "zip_err_invalid_manifest_path" });
 
-    // 3. Archivo cuya ruta atraviesa un symlink padre
+    // 3. File whose path traverses a symlink parent directory
     const zipSymlinkParent = await buildZipWithCustomManifest((state, entries) => {
       state.posixManifest.push({ path: "sotano/portal/evil.txt", type: "file", mode: 0o644 });
       entries["partida/entrada/sotano/portal/evil.txt"] = enc.encode("evil");
@@ -458,17 +468,17 @@ describe("zipArchiveCodec", () => {
       safeUnzipSaveEntries,
     } = await import("../../web/src/domain/zipArchiveCodec");
 
-    // 1. Archivo comprimido > MAX_SAVE_ZIP_BYTES (16 MiB)
+    // 1. Compressed archive > MAX_SAVE_ZIP_BYTES (16 MiB)
     const hugeFakeZip = new Uint8Array(MAX_SAVE_ZIP_BYTES + 1);
     hugeFakeZip.set([0x50, 0x4b, 0x03, 0x04], 0);
     await expect(parseSaveZip(hugeFakeZip)).rejects.toMatchObject({ code: "zip_err_too_large" });
 
-    // 2. Entrada individual comprimida (33 MiB de ceros -> <200 KB en ZIP, > MAX_ZIP_ENTRY_BYTES=32 MiB)
+    // 2. Single compressed entry (33 MiB of zeros -> <200 KB in ZIP, > MAX_ZIP_ENTRY_BYTES=32 MiB)
     const entryBomb = zipSync({ "partida/bomba.bin": new Uint8Array(MAX_ZIP_ENTRY_BYTES + 1024) }, { level: 6 });
     expect(entryBomb.byteLength).toBeLessThan(200_000);
     await expect(parseSaveZip(entryBomb)).rejects.toMatchObject({ code: "zip_err_too_large" });
 
-    // 3. Varias entradas válidas individualmente (25 MiB x 3 = 75 MiB > MAX_ZIP_UNCOMPRESSED_BYTES=64 MiB)
+    // 3. Multiple individually valid entries (25 MiB x 3 = 75 MiB > MAX_ZIP_UNCOMPRESSED_BYTES=64 MiB)
     const chunk25 = new Uint8Array(25 * 1024 * 1024);
     const totalBomb = zipSync(
       {
@@ -481,7 +491,7 @@ describe("zipArchiveCodec", () => {
     expect(totalBomb.byteLength).toBeLessThan(400_000);
     expect(() => safeUnzipSaveEntries(totalBomb)).toThrow(/tamaño máximo/);
 
-    // 4. Exceso de entradas (> MAX_ZIP_ENTRIES = 1000)
+    // 4. Excessive entry count (> MAX_ZIP_ENTRIES = 1000)
     const manyEntries: Record<string, Uint8Array> = {};
     for (let i = 0; i <= MAX_ZIP_ENTRIES; i++) {
       manyEntries[`partida/f_${i}`] = new Uint8Array(0);
@@ -504,17 +514,17 @@ describe("zipArchiveCodec", () => {
       currentRawTranscript: "ls\n",
     });
 
-    // Por defecto (reanudar partida), NO se extrae ningún .txt raíz
+    // By default (game resume), no root .txt file is extracted
     const defaultEntries = safeUnzipSaveEntries(built.zipBytes);
     expect(Object.keys(defaultEntries).every((k) => k.startsWith("partida/"))).toBe(true);
     expect(Object.getPrototypeOf(defaultEntries)).toBeNull();
 
-    // Con includeRootReport (corrector), sí se extrae exactamente el informe .txt raíz
+    // With includeRootReport (grader), the root .txt report is extracted
     const inspected = await inspectSaveZipForGrading(built.zipBytes);
     expect(inspected.embeddedReportText).not.toBeNull();
     expect(inspected.embeddedReportText).toContain("Teresa Caojos");
 
-    // No extrae ficheros raíz que no sean .txt ni un segundo .txt raíz
+    // Does not extract non-.txt root files or a second root .txt file
     const multiRootZip = zipSync({
       "informe1.txt": enc.encode("uno"),
       "informe2.txt": enc.encode("dos"),
@@ -524,7 +534,7 @@ describe("zipArchiveCodec", () => {
     const withReport = safeUnzipSaveEntries(multiRootZip, { includeRootReport: true });
     expect(Object.keys(withReport).sort()).toEqual(["informe1.txt", "partida/estado.json"]);
 
-    // Rechaza bomba de compresión en el .txt raíz (> MAX_ROOT_REPORT_BYTES = 4 MiB)
+    // Rejects a compression bomb in the root .txt file (> MAX_ROOT_REPORT_BYTES = 4 MiB)
     const rootBomb = zipSync(
       {
         "bomba.txt": new Uint8Array(MAX_ROOT_REPORT_BYTES + 1024),
@@ -562,7 +572,7 @@ describe("zipArchiveCodec", () => {
       ),
     ).toBeNull();
 
-    // buildSaveZip convierte symlink absoluto interno en relativo y descarta el externo (/etc/passwd)
+    // buildSaveZip converts internal absolute symlinks to relative ones and drops external ones (/etc/passwd)
     const tar = buildPosixTar([
       { name: "terminales y mazmorras", type: "dir", mode: 0o755, content: new Uint8Array(0) },
       { name: "terminales y mazmorras/entrada", type: "dir", mode: 0o755, content: new Uint8Array(0) },
@@ -596,14 +606,14 @@ describe("zipArchiveCodec", () => {
       currentRawTranscript: "ls\n",
     });
 
-    // Tanto parseSaveZip (reanudar) como inspectSaveZipForGrading (corrector) aceptan el .zip resultante
+    // Both parseSaveZip (resume) and inspectSaveZipForGrading (grader) accept the resulting .zip
     const resumed = await parseSaveZip(built.zipBytes);
     const portalEntry = resumed.state.posixManifest.find((m) => m.path === "sotano/armeria/camara/portal");
     expect(portalEntry?.linkTarget).toBe("../../../capilla/patio/aviario/salon");
     expect(resumed.state.posixManifest.some((m) => m.path === "malo")).toBe(false);
 
-    // Y en un .zip legado que sí traiga un symlink externo en estado.json:
-    // parseSaveZip sigue rechazándolo (estricto), pero inspectSaveZipForGrading lo omite con aviso sin romper la nota
+    // For a legacy .zip that still contains an external symlink in estado.json:
+    // parseSaveZip keeps rejecting it (strict), whereas inspectSaveZipForGrading skips it with a warning without breaking grading
     const legacyEntries = unzipSync(built.zipBytes);
     const legacyState = JSON.parse(dec.decode(legacyEntries["partida/estado.json"]!));
     legacyState.posixManifest.push({ path: "escape", type: "symlink", mode: 0o777, linkTarget: "/etc/hosts" });

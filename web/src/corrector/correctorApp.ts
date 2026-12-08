@@ -1,3 +1,10 @@
+/**
+ * Browser entrypoint for the standalone batch corrector application.
+ *
+ * Wires DOM controls, drag-and-drop/file-picker ZIP ingestion, delegated table
+ * editing, i18n reactivity, transient toast feedback, and CSV/TSV/JSON export
+ * actions to {@link CorrectorController} and the HTML view renderers.
+ */
 import { MAX_LABELS_JSON_BYTES } from "../domain/batchGrader";
 import { COMPETENCY_FRAMEWORKS } from "../domain/competencies/registry";
 import { resolveLocalizedText } from "../domain/competencies/types";
@@ -19,6 +26,7 @@ import {
   renderTableHeaderRow,
 } from "./correctorTableView";
 
+/** Triggers a client-side file download from an in-memory string and revokes its blob URL after 10 s. */
 function triggerDownload(content: string, filename: string, mimeType: string): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
@@ -31,10 +39,12 @@ function triggerDownload(content: string, filename: string, mimeType: string): v
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** Returns the current UTC date formatted as `YYYY-MM-DD` for export filenames. */
 function todaySlug(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Maps each filter chip mode to its localized label translation key. */
 const FILTER_LABEL_KEYS: Readonly<Record<FilterMode, CorrectorTranslationKey>> = {
   all: "filter_all",
   easy: "filter_easy",
@@ -43,6 +53,11 @@ const FILTER_LABEL_KEYS: Readonly<Record<FilterMode, CorrectorTranslationKey>> =
   errors: "filter_errors",
 };
 
+/**
+ * Bootstraps the corrector UI once the DOM is ready: initializes i18n, mounts
+ * shared chrome, populates competency frameworks, binds event listeners, and
+ * performs the initial render.
+ */
 function bootstrapCorrector(): void {
   const i18n = new I18nStore(window.location.search, {
     pageTitle: (lang) => tc(lang, "page_title"),
@@ -92,6 +107,7 @@ function bootstrapCorrector(): void {
     frameworkOptions.push({ option: opt, id: fw.id });
   }
 
+  /** Updates framework `<option>` labels and simulator navigation links when the active language changes. */
   function syncLanguageDependentChrome(lang: SupportedLang): void {
     for (const { option, id } of frameworkOptions) {
       const fw = COMPETENCY_FRAMEWORKS.find((f) => f.id === id);
@@ -103,6 +119,7 @@ function bootstrapCorrector(): void {
   }
 
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Displays a transient toast notification and auto-hides it after 4.5 seconds. */
   function showToast(message: string, isError = false): void {
     statusToast.textContent = message;
     statusToast.classList.toggle("is-error", isError);
@@ -114,6 +131,10 @@ function bootstrapCorrector(): void {
   }
 
   let lastLegendKey = "";
+  /**
+   * Re-renders the competency legend only when the active framework or language
+   * changes, preserving the open/closed state of the outer card and difficulty accordions.
+   */
   function renderLegendPreservingOpenState(lang: SupportedLang): void {
     const framework = controller.getActiveFramework();
     const nextKey = `${framework?.id ?? ""}|${lang}`;
@@ -150,6 +171,7 @@ function bootstrapCorrector(): void {
       });
   }
 
+  /** Synchronizes all DOM regions (KPIs, filter chips, legend, table, and toolbar buttons) with controller state. */
   function renderAll(): void {
     const lang = i18n.getLang();
     const framework = controller.getActiveFramework();
@@ -192,6 +214,7 @@ function bootstrapCorrector(): void {
       .join("");
   }
 
+  /** Ingests dropped or picker-selected ZIP files, re-renders the UI, and announces the result. */
   async function handleFiles(fileList: FileList | readonly File[]): Promise<void> {
     const files = Array.from(fileList);
     if (files.length === 0) return;
@@ -257,7 +280,7 @@ function bootstrapCorrector(): void {
     renderAll();
   });
 
-  // Delegación de eventos en la tabla (edición sin perder foco)
+  // Event delegation on the table body so inline label/notes edits preserve input focus.
   resultsBody.addEventListener("input", (e) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;

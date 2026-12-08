@@ -1,3 +1,11 @@
+/**
+ * Out-of-band serial RPC client communicating with the VM's internal audit daemon over `ttyS1`.
+ *
+ * Isolates control traffic (`PING`, `SET_USER`, `SET_HOST`, `RESIZE`, `STATUS`, `AUDIT`,
+ * and chunked `RESTORE_*` transfers) from the student's interactive shell on `ttyS0`,
+ * and parses base64-encoded JSON payloads into typed domain snapshots and reports.
+ */
+
 import { parseBashHistoryCommands } from "../domain/bashHistory";
 import type {
   AuditReport,
@@ -7,6 +15,7 @@ import type {
   SupportedLang,
 } from "../domain/types";
 
+/** Minimal bidirectional byte stream abstraction for a VM serial port. */
 export interface SerialChannel {
   sendBytes(bytes: Uint8Array): void;
   onOutputByte(listener: (byte: number) => void): () => void;
@@ -20,6 +29,7 @@ const RESTORE_CHUNK_SIZE = 2048;
 
 const encoder = new TextEncoder();
 
+/** Decodes a base64 string (ignoring embedded whitespace) into a raw byte buffer. */
 export function decodeBase64ToBytes(base64: string): Uint8Array {
   const clean = base64.replace(/\s+/g, "");
   if (!clean) return new Uint8Array(0);
@@ -31,11 +41,16 @@ export function decodeBase64ToBytes(base64: string): Uint8Array {
   return out;
 }
 
+/** Decodes a base64 string into a UTF-8 string. */
 export function decodeBase64Utf8(base64: string): string {
   const bytes = decodeBase64ToBytes(base64);
   return new TextDecoder("utf-8").decode(bytes);
 }
 
+/**
+ * Encodes a byte array into base64 in 32 KiB chunks to avoid call-stack limits
+ * when spreading bytes into `String.fromCharCode`.
+ */
 export function encodeBytesToBase64(bytes: Uint8Array): string {
   const chunkSize = 0x8000;
   let binary = "";
@@ -61,6 +76,11 @@ function normalizeLang(value: unknown): SupportedLang {
   return value === "en" || value === "fr" ? value : "es";
 }
 
+/**
+ * Normalizes a raw `STATUS`/`AUDIT` daemon JSON object into a typed `ProgressSnapshot`,
+ * decoding base64-wrapped room names, bomb paths, and signature files while remaining
+ * backward-compatible with unencoded room fields.
+ */
 function parseProgressSnapshot(raw: RawAuditReport): ProgressSnapshot {
   const currentRoom =
     typeof raw.currentRoomBase64 === "string"
@@ -91,6 +111,7 @@ function parseProgressSnapshot(raw: RawAuditReport): ProgressSnapshot {
   };
 }
 
+/** Parses a complete `AUDIT` JSON frame into an `AuditReport` including tree, history, env, and checkpoint tar.gz bytes. */
 export function parseAuditPayload(rawJsonText: string): AuditReport {
   const raw = JSON.parse(rawJsonText) as RawAuditReport;
   const rawHistoryText = decodeBase64Utf8(raw.historyBase64 || "");
@@ -104,14 +125,17 @@ export function parseAuditPayload(rawJsonText: string): AuditReport {
   };
 }
 
+/** Parses a lightweight `STATUS` JSON frame into a `ProgressSnapshot`. */
 export function parseStatusPayload(rawJsonText: string): ProgressSnapshot {
   const raw = JSON.parse(rawJsonText) as RawAuditReport;
   return parseProgressSnapshot(raw);
 }
 
 /**
- * Cliente secuencial sobre el puerto serie secundario (`ttyS1` / `uart1`).
- * Garantiza que PING, RESIZE, AUDIT y RESTORE nunca se solapen ni ensucien `ttyS0`.
+ * Sequential RPC client operating over the secondary serial port (`ttyS1` / `uart1`).
+ *
+ * Serializes all commands through an internal promise queue so `PING`, `SET_USER`,
+ * `SET_HOST`, `RESIZE`, `STATUS`, `AUDIT`, and `RESTORE` never interleave or pollute `ttyS0`.
  */
 export class AuditClient {
   private buffer = "";
@@ -127,11 +151,13 @@ export class AuditClient {
     });
   }
 
+  /** Unsubscribes from serial output notifications and clears any active waiter callback. */
   dispose(): void {
     this.unsubscribe();
     this.onBufferChange = null;
   }
 
+  /** Chains an async RPC operation onto the serial queue so only one command is in flight at a time. */
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
     const next = this.queue.then(task, task);
     this.queue = next.catch(() => {});
@@ -163,6 +189,7 @@ export class AuditClient {
     this.channel.sendBytes(encoder.encode(`${line}\n`));
   }
 
+  /** Verifies that the guest audit daemon on `ttyS1` is alive by expecting a `PONG` reply. */
   ping(timeoutMs = 15000): Promise<void> {
     return this.enqueue(async () => {
       this.buffer = "";
@@ -172,6 +199,11 @@ export class AuditClient {
     });
   }
 
+  /**
+   * Configures the active Linux student account, optional hostname, dungeon difficulty,
+   * and dungeon language in the guest VM, optionally respawning the login shell on `ttyS0`.
+   * Returns the sanitized POSIX username confirmed by the daemon.
+   */
   setUser(
     username: string,
     respawn = true,
@@ -206,6 +238,7 @@ export class AuditClient {
     });
   }
 
+  /** Updates the guest VM hostname (e.g. when switching UI language) and returns the applied hostname. */
   setHostname(hostname: string, timeoutMs = 12000): Promise<string> {
     return this.enqueue(async () => {
       this.buffer = "";
@@ -224,6 +257,10 @@ export class AuditClient {
     });
   }
 
+  /**
+   * Synchronizes the guest `ttyS0` dimensions with `xterm.js`.
+   * Clamps columns to `[20, 300]` and rows to `[10, 200]` before sending `RESIZE`.
+   */
   resize(cols: number, rows: number, timeoutMs = 8000): Promise<void> {
     const safeCols = Math.max(20, Math.min(300, Math.floor(cols)));
     const safeRows = Math.max(10, Math.min(200, Math.floor(rows)));
@@ -239,7 +276,10 @@ export class AuditClient {
     });
   }
 
-  /** Consulta ligera de hitos (sin tar, árbol ni historial) para el panel de progreso. */
+  /**
+   * Lightweight milestone and room-state poll (`STATUS`) for the live progress panel
+   * and dungeon map, omitting the checkpoint archive, directory tree, and bash history.
+   */
   getProgress(timeoutMs = 15000): Promise<ProgressSnapshot> {
     return this.enqueue(async () => {
       this.buffer = "";
@@ -260,6 +300,10 @@ export class AuditClient {
     });
   }
 
+  /**
+   * Requests a full `AUDIT` snapshot from the guest daemon, including milestone states,
+   * directory tree, `.bash_history`, session environment, and the `.tar.gz` checkpoint archive.
+   */
   runAudit(timeoutMs = 35000): Promise<AuditReport> {
     return this.enqueue(async () => {
       this.buffer = "";
@@ -280,6 +324,11 @@ export class AuditClient {
     });
   }
 
+  /**
+   * Transfers a saved `.tar.gz` checkpoint into the guest VM using the chunked,
+   * SHA-256-verified `RESTORE_BEGIN` / `RESTORE_CHUNK` / `RESTORE_COMMIT` protocol.
+   * Reports transfer progress from `0` to `90%` during chunk uploads and `100%` on commit.
+   */
   restoreCheckpoint(tarGzBytes: Uint8Array, onProgress?: (pct: number) => void, timeoutMs = 20000): Promise<void> {
     return this.enqueue(async () => {
       const sha = await sha256HexBytes(tarGzBytes);

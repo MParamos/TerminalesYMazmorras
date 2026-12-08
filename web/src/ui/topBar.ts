@@ -1,10 +1,20 @@
+/**
+ * Top header and session toolbar component for the main simulator page.
+ *
+ * Displays branding, active student/difficulty/VM-status badges, action buttons
+ * (Map, Quick Help, Reset, Save `.zip`), and a live warning banner when the UI language
+ * differs from the language of the currently mounted dungeon filesystem.
+ */
+
 import { APP_CONFIG, resolveRelativeAsset } from "../config";
 import type { GameDifficulty, StudentProfile, SupportedLang } from "../domain/types";
 import type { I18nStore } from "../i18n/i18nStore";
 import type { TranslationKey } from "../i18n/translations";
 
+/** Visual severity state for the VM status pill in the top toolbar. */
 export type TopBarStatusState = "loading" | "ready" | "busy" | "error";
 
+/** Action handlers wired from the top bar buttons into `GameSessionController`. */
 export interface TopBarCallbacks {
   readonly onSaveZip: () => Promise<void>;
   readonly onReset: () => Promise<void>;
@@ -12,16 +22,22 @@ export interface TopBarCallbacks {
   readonly onOpenMap: () => void;
 }
 
+/** Imperative controller returned by `mountTopBar` to update badges, controls, and language notices. */
 export interface TopBarController {
+  /** Shows or clears the active student identity and optional difficulty badge. */
   setStudent(student: StudentProfile | null, difficulty?: GameDifficulty): void;
+  /** Updates the VM status pill with a localized message key and visual state. */
   setStatus(key: TranslationKey, state: TopBarStatusState, vars?: Record<string, string | number>): void;
+  /** Enables or disables session-dependent toolbar actions (`Map`, `Reset`, `Save .zip`). */
   setControlsEnabled(enabled: boolean): void;
+  /** Records the active dungeon filesystem language to drive the mid-session mismatch banner. */
   setGameLang(lang: SupportedLang | null): void;
 }
 
 /**
- * Cabecera inspirada en www.miguelparamos.com con barra discreta de controles,
- * un único botón principal `Guardar partida (.zip)` y aviso fijo si se cambia el idioma a mitad de partida.
+ * Mounts the simulator header styled after www.miguelparamos.com with session controls,
+ * a primary `Save game (.zip)` button, and a persistent alert banner whenever the user
+ * switches UI language mid-session.
  */
 export function mountTopBar(
   headerEl: HTMLElement,

@@ -1,3 +1,9 @@
+/**
+ * Pure HTML template renderers for competency-based grading UI elements:
+ * dynamic table headers/cells, milestone criterion tags, per-submission
+ * competency detail cards, and the expandable curriculum legend with
+ * Easy/Hard milestone weight accordions.
+ */
 import {
   buildCompetencyColumnSpecs,
   computeMilestoneWeights,
@@ -12,11 +18,13 @@ import { tc } from "../i18n/correctorTranslations";
 import { t, type TranslationKey } from "../i18n/translations";
 import { escapeHtml } from "../ui/html";
 
+/** Formats a percentage to 2 decimals using locale-appropriate decimal separator (`.` for EN, `,` for ES/FR). */
 function formatPct(value: number, lang: SupportedLang): string {
   const fixed = value.toFixed(2);
   return lang === "en" ? `${fixed}%` : `${fixed.replace(".", ",")}%`;
 }
 
+/** Maps a nullable 0–10 competency or criterion grade to its semantic CSS tone class. */
 function gradeToneClass(score: number | null): string {
   if (score === null) return "comp-grade--empty";
   if (score >= 8.5) return "comp-grade--high";
@@ -24,6 +32,7 @@ function gradeToneClass(score: number | null): string {
   return "comp-grade--low";
 }
 
+/** Counts how many milestones in the specified difficulty map to `criterionCode`. */
 function countMappedMilestones(
   framework: CompetencyFramework,
   difficulty: GameDifficulty,
@@ -39,10 +48,12 @@ function countMappedMilestones(
   return count;
 }
 
+/** Returns the number of dynamic competency + criterion columns (`0` when no framework is active). */
 export function getCompetencyColumnCount(framework: CompetencyFramework | null): number {
   return framework ? buildCompetencyColumnSpecs(framework).length : 0;
 }
 
+/** Renders the dynamic competency and criterion `<th>` cells with localized description tooltips. */
 export function renderCompetencyHeaderCells(
   framework: CompetencyFramework | null,
   lang: SupportedLang = "es",
@@ -56,6 +67,10 @@ export function renderCompetencyHeaderCells(
     .join("");
 }
 
+/**
+ * Renders the dynamic competency and criterion grade `<td>` cells for one
+ * submission row, emitting em-dash placeholders when the submission errored.
+ */
 export function renderCompetencyRowCells(
   sub: GradedSubmission,
   framework: CompetencyFramework | null,
@@ -100,6 +115,7 @@ export function renderCompetencyRowCells(
     .join("");
 }
 
+/** Renders inline evaluation criterion code badges beside a checklist milestone item. */
 export function renderMilestoneCriteriaBadges(
   framework: CompetencyFramework | null,
   difficulty: GameDifficulty,
@@ -113,6 +129,10 @@ export function renderMilestoneCriteriaBadges(
     .join("")}</span>`;
 }
 
+/**
+ * Renders the grouped specific-competency and child-criterion breakdown card
+ * inside a valid submission's expandable detail panel.
+ */
 export function renderCompetencyDetailCard(
   sub: GradedSubmissionOk,
   framework: CompetencyFramework | null,
@@ -158,6 +178,10 @@ export function renderCompetencyDetailCard(
   `;
 }
 
+/**
+ * Renders a collapsible `<details>` table showing each milestone's exact percentage
+ * contribution to its mapped criteria, specific competencies, and overall mode score.
+ */
 function renderMappingAccordion(
   framework: CompetencyFramework,
   difficulty: GameDifficulty,
@@ -225,6 +249,11 @@ function renderMappingAccordion(
   `;
 }
 
+/**
+ * Renders the collapsible curriculum legend card describing each specific
+ * competency, its exit-profile descriptors, child criteria, basic knowledge,
+ * evidence counts per difficulty, and Easy/Hard milestone weight tables.
+ */
 export function renderCompetencyLegend(
   framework: CompetencyFramework | null,
   lang: SupportedLang = "es",

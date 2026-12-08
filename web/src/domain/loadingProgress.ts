@@ -1,7 +1,37 @@
-import type { TranslationKey } from "../i18n/translations";
+/**
+ * Pure progress-bar state model for VM startup, save restoration, and session reset flows.
+ *
+ * Defines milestone percentage allocations per flow, sub-step interpolation for
+ * chunked transfers, and asymptotic trickle bounds so the loading indicator stays
+ * responsive during long-running steps without prematurely crossing the next milestone.
+ */
 
+/** Semantic modal title identifiers for each loading lifecycle flow. */
+export type LoadingTitleKey =
+  | "loading_title_new"
+  | "loading_title_resume"
+  | "loading_title_reset";
+
+/** Semantic step-description identifiers emitted by the loading progress state machine. */
+export type LoadingDetailKey =
+  | "loading_step_init"
+  | "loading_step_downloading"
+  | "loading_step_decompressing"
+  | "loading_step_booting"
+  | "loading_step_connecting"
+  | "loading_step_user_new"
+  | "loading_step_user_resume"
+  | "loading_step_user_reset"
+  | "loading_step_transferring"
+  | "loading_step_starting_restored"
+  | "loading_step_ready_new"
+  | "loading_step_ready_resume"
+  | "loading_step_ready_reset";
+
+/** Lifecycle flow driving the loading overlay (`new` session, `resume` from `.zip`, or `reset`). */
 export type LoadingFlowMode = "new" | "resume" | "reset";
 
+/** Ordered step identifiers used across the VM boot and restoration flows. */
 export type LoadingMilestoneId =
   | "init"
   | "downloading"
@@ -13,17 +43,20 @@ export type LoadingMilestoneId =
   | "starting_restored"
   | "ready";
 
+/** Single milestone target percentage and semantic status label key. */
 export interface LoadingMilestoneSpec {
   readonly id: LoadingMilestoneId;
   readonly percent: number;
-  readonly detailKey: TranslationKey;
+  readonly detailKey: LoadingDetailKey;
 }
 
+/** Flow-level loading configuration containing the modal title key and ordered milestones. */
 export interface LoadingFlowSpec {
-  readonly titleKey: TranslationKey;
+  readonly titleKey: LoadingTitleKey;
   readonly milestones: readonly LoadingMilestoneSpec[];
 }
 
+/** Milestone percentage schedules for each VM initialization mode (strictly ascending to 100%). */
 export const LOADING_FLOWS: Readonly<Record<LoadingFlowMode, LoadingFlowSpec>> = {
   new: {
     titleKey: "loading_title_new",
@@ -61,14 +94,15 @@ export const LOADING_FLOWS: Readonly<Record<LoadingFlowMode, LoadingFlowSpec>> =
   },
 };
 
+/** Clamps and rounds `value` to an integer in `[0, 100]`, returning `0` for non-finite inputs. */
 export function clampPercent(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
 /**
- * Devuelve las posiciones porcentuales (excluyendo 0 y 100) donde se dibujan
- * los separadores visuales de hitos sobre la barra de progreso.
+ * Returns the interior percentage positions (excluding `0` and `100`) where visual
+ * milestone divider ticks should be rendered along the progress bar.
  */
 export function getMilestoneMarkers(mode: LoadingFlowMode): number[] {
   return LOADING_FLOWS[mode].milestones
@@ -77,15 +111,15 @@ export function getMilestoneMarkers(mode: LoadingFlowMode): number[] {
 }
 
 /**
- * Calcula el porcentaje (0-100) y la clave de texto correspondiente a un hito.
- * Si el hito admite subprogreso (por ejemplo, transferencia por chunks de `.zip`),
- * interpola linealmente entre el hito anterior y el actual.
+ * Resolves the target percentage (`0`–`100`) and semantic detail key for a flow milestone.
+ * When `subProgressPct` is provided (e.g., during chunked `.zip` upload to the VM),
+ * linearly interpolates between the previous milestone's percentage and this milestone's target.
  */
 export function resolveLoadingStep(
   mode: LoadingFlowMode,
   milestoneId: LoadingMilestoneId,
   subProgressPct?: number,
-): { percent: number; detailKey: TranslationKey } {
+): { percent: number; detailKey: LoadingDetailKey } {
   if (milestoneId === "init") {
     return { percent: 0, detailKey: "loading_step_init" };
   }
@@ -111,8 +145,8 @@ export function resolveLoadingStep(
 }
 
 /**
- * Devuelve el porcentaje máximo al que puede acercarse el avance simulado
- * sin cruzar el divisor del siguiente hito (`nextPercent - 1`).
+ * Returns the maximum percentage that simulated trickle progress may approach
+ * without crossing the next milestone's divider (`nextPercent - 1`).
  */
 export function getSegmentCeiling(mode: LoadingFlowMode, milestoneId: LoadingMilestoneId): number {
   const list = LOADING_FLOWS[mode].milestones;
@@ -129,8 +163,8 @@ export function getSegmentCeiling(mode: LoadingFlowMode, milestoneId: LoadingMil
 }
 
 /**
- * Avanza asintóticamente `currentPct` hacia `ceilingPct` para dar sensación
- * de progreso continuo mientras se completa un hito largo, sin cruzarlo nunca.
+ * Advances `currentPct` asymptotically toward `ceilingPct` to provide continuous
+ * visual feedback during slow steps, never exceeding `ceilingPct`.
  */
 export function computeTricklePercent(currentPct: number, ceilingPct: number): number {
   if (!Number.isFinite(currentPct) || !Number.isFinite(ceilingPct)) return 0;

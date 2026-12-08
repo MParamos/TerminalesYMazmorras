@@ -1,8 +1,20 @@
+/**
+ * Plain-text submission report formatter and delivery filename utilities.
+ *
+ * Generates the localized `<Prefix>_<First>_<Last>.txt` report bundled at the root
+ * of every saved `.zip` archive, combining session metadata, automatic audit results,
+ * final directory tree, `.bash_history`, and merged ANSI-cleaned console transcript.
+ */
+
 import { GAME_MANIFEST } from "../../../shared/gameManifest";
 import { cleanAnsiTranscript } from "./ansiCleaner";
 import { buildPosixUsername } from "./studentIdentity";
 import type { AuditReport, StudentProfile, SupportedLang } from "./types";
 
+/**
+ * Strips diacritics and replaces non-alphanumeric runs with underscores to produce
+ * a portable ASCII filename slug, falling back to `"Aventurero"` if empty.
+ */
 export function sanitizeFileSlug(text: string): string {
   const cleaned = text
     .normalize("NFD")
@@ -12,8 +24,10 @@ export function sanitizeFileSlug(text: string): string {
   return cleaned || "Aventurero";
 }
 
+/** Default filename prefix used for delivery `.zip` and `.txt` artifacts when no localized prefix is supplied. */
 export const DEFAULT_DELIVERY_PREFIX = "Terminales_Y_Mazmorras";
 
+/** Builds the extensionless base filename `<filePrefix>_<firstName>_<lastName>` for save and report exports. */
 export function buildDeliveryBaseName(student: StudentProfile, filePrefix = DEFAULT_DELIVERY_PREFIX): string {
   const cleanPrefix = filePrefix.trim() ? sanitizeFileSlug(filePrefix) : DEFAULT_DELIVERY_PREFIX;
   const first = sanitizeFileSlug(student.firstName);
@@ -27,6 +41,10 @@ const RESUME_BANNER_BY_LANG: Readonly<Record<SupportedLang, string>> = {
   fr: "--- SESSION REPRISE ---",
 };
 
+/**
+ * Cleans ANSI sequences from `currentRawTranscript` and appends it to `priorTranscript`
+ * separated by a localized resumed-session banner when both segments are non-empty.
+ */
 export function mergeTranscripts(
   priorTranscript: string,
   currentRawTranscript: string,
@@ -406,6 +424,7 @@ function formatMetaRow(label: string, value: string): string {
   return `${label.padEnd(20, " ")}${value}`;
 }
 
+/** Input payload required to render a localized plain-text student submission report. */
 export interface FormatDeliveryReportParams {
   readonly student: StudentProfile;
   readonly posixUsername?: string;
@@ -417,6 +436,13 @@ export interface FormatDeliveryReportParams {
   readonly mergedTranscript: string;
 }
 
+/**
+ * Formats the complete four-section plain-text delivery report in the resolved game locale (`es`, `en`, or `fr`):
+ * 1. Automatic audit summary (10 Easy milestones or Hard loot/mural/bombs/signatures/milestones)
+ * 2. Final directory tree under the entrance folder
+ * 3. Numbered `.bash_history` command log
+ * 4. Merged ANSI-cleaned console transcript
+ */
 export function formatDeliveryReport(params: FormatDeliveryReportParams): string {
   const { student, audit, sessionStartedAtIso, savedAtIso, mergedTranscript } = params;
   const lang: SupportedLang = params.lang ?? audit.lang ?? "es";

@@ -1,5 +1,9 @@
 #!/bin/bash
-# Helper centralizado del sistema obligatorio de HP y respawn justo para Terminales y Mazmorras.
+# Centralized helper for the mandatory HP tracking and fair respawn system in Terminales y Mazmorras.
+# Invoked by dungeon encounter scripts via three subcommands:
+#   - `check`                     : Blocks combat if prior pending damage was not subtracted from `$HP`.
+#   - `damage <dmg> [hp] [cause]` : Records expected post-hit HP and flags respawn when `expected <= 0`.
+#   - `trigger-respawn [cause]`   : Immediately schedules a rescue back to `entrada/` on the next prompt.
 set -u
 
 PENDING_FILE="$HOME/.bashcrawl_hp_pending"
@@ -11,6 +15,7 @@ fi
 
 cmd="${1:-}"
 case "$cmd" in
+    # Verify that the student subtracted pending damage before starting another encounter.
     check)
         if [ -f "$PENDING_FILE" ]; then
             expected=""
@@ -44,6 +49,7 @@ case "$cmd" in
         fi
         exit 0
         ;;
+    # Record damage dealt during combat and schedule respawn if projected HP drops to <= 0.
     damage)
         dmg="${2:-0}"
         cur_hp="${3:-${HP:-0}}"
@@ -56,6 +62,7 @@ case "$cmd" in
         fi
         exit 0
         ;;
+    # Schedule an immediate respawn on the next shell prompt, clearing any pending HP marker.
     trigger-respawn)
         printf '%s\n' "${2:-combate}" > "$RESPAWN_FILE"
         rm -f "$PENDING_FILE"

@@ -1,8 +1,16 @@
+/**
+ * @file E2E specification for the Hard Mode simulator lifecycle:
+ * snapshot boot time, personalized Linux user creation, UTF-8 signature files,
+ * accordion dungeon map state persistence, partial `.zip` save verification,
+ * dungeon reset modal, live mid-game language switching (ES/EN/FR), and zero PII leaks.
+ */
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { unzipSync } from "fflate";
 import { assert, runStandaloneSpec, type E2eSpec } from "./helpers";
 
+/** End-to-end verification of a Hard Mode session from boot through reset and live i18n. */
 export const hardModeLifecycleSpec: E2eSpec = {
   name: "hard-mode-lifecycle",
   async run(env) {
@@ -70,14 +78,15 @@ export const hardModeLifecycleSpec: E2eSpec = {
         )?.trim();
         assert(capillaMark === "✔", `Se esperaba tic verde ✔ en capilla, encontrado: ${JSON.stringify(capillaMark)}`);
 
-        // Guardar referencia del nodo DOM de capilla para comprobar que #mapBtn (STATUS sin cambios) no lo destruye
+        // Capture the DOM node for the capilla milestone to verify that opening #mapBtn
+        // (an unchanged STATUS poll) does not tear down or rebuild #progressPanel.
         await page.evaluate(() => {
           (window as unknown as Record<string, unknown>).__capillaNodeBefore = document.querySelector(
             '#progressPanel .progress-item[data-milestone="capilla"]',
           );
         });
 
-        // Verificar modal del Mapa acordeón
+        // Verify the accordion dungeon map modal.
         await page.click("#mapBtn");
         await page.waitForSelector("#mapModal:not(.is-hidden)", { timeout: 3000 });
         await page.waitForSelector('#mapModal .map-item[data-room-id="sotano"] > details > summary.map-node--current', {
@@ -103,7 +112,7 @@ export const hardModeLifecycleSpec: E2eSpec = {
           (await page.locator('#mapModal details.map-accordion[data-accordion-id="sotano"][open]').count()) === 1,
           "Expandir todo debería desplegar el acordeón de sotano",
         );
-        // Comprobar delegación de evento toggle en fase de captura
+        // Verify capture-phase toggle event delegation preserves collapsed branches across modal re-opens.
         await page.click('#mapModal details.map-accordion[data-accordion-id="sotano"] > summary');
         assert(
           (await page.locator('#mapModal details.map-accordion[data-accordion-id="sotano"][open]').count()) === 0,
@@ -125,7 +134,7 @@ export const hardModeLifecycleSpec: E2eSpec = {
         await page.click("#mapModal [data-close-map]");
         await page.waitForSelector("#mapModal", { state: "hidden", timeout: 3000 });
 
-        // Guardar partida (.zip) y validar informe + archivos internos
+        // Save the session (.zip) and validate the grading report plus internal checkpoint files.
         const [download1] = await Promise.all([
           page.waitForEvent("download", { timeout: 20000 }),
           page.click("#saveZipBtn"),
@@ -169,7 +178,7 @@ export const hardModeLifecycleSpec: E2eSpec = {
         assert(txt1.includes("Aitor Tilla estuvo aquí"), "Falta la firma UTF-8 en .txt");
         assert(txt1.includes("Saludos desde España con pingüino"), "Falta contenido de firma en .txt");
 
-        // Probar Reiniciar mazmorra con modal de confirmación propio + cambio de idioma en vivo
+        // Test dungeon reset via custom confirmation modal and live mid-game language switching.
         await page.click("#resetBtn");
         await page.click("[data-reset-confirm]");
         await page.waitForFunction(

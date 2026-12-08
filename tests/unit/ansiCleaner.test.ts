@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/domain/ansiCleaner.ts`.
+ *
+ * Covers stripping CSI/OSC ANSI escape sequences while preserving UTF-8 characters,
+ * resolving backspace (`\x08`) and carriage-return (`\r`) overwrites, and normalizing
+ * trailing whitespace and consecutive blank lines.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { cleanAnsiTranscript } from "../../web/src/domain/ansiCleaner";
 

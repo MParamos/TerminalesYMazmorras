@@ -1,21 +1,26 @@
 #!/bin/bash
-# Evaluación de hitos (fácil/difícil), salas visitadas, firma y generación de payload STATUS/AUDIT.
+# Evaluates Easy/Hard Mode milestones, visited rooms, student signatures, and
+# builds JSON payloads for `STATUS` (fast polling) and `AUDIT` (full export).
 
+# Pre-formatted empty JSON fragments reused when emitting the inactive difficulty's fields.
 EMPTY_LOOT_JSON='"loot_1":{"inEntrada":false,"inOrigin":false},"loot_2":{"inEntrada":false,"inOrigin":false},"loot_3":{"inEntrada":false,"inOrigin":false},"loot_4":{"inEntrada":false,"inOrigin":false}'
 EMPTY_MURAL_JSON='"inEntrada":false,"inOrigin":false'
 EMPTY_HARD_MILESTONES_JSON='"capillaVisible":false,"bovedaVisible":false,"notaVisible":false,"estatuaDestruida":false,"monstruoDerrotado":false,"orbe2Creado":false,"orbe3Creado":false,"pocionCopiada":false,"tamborEliminado":false,"magoOscuro":false,"fosoFin":false,"armaduraCreada":false,"portalCamara":false,"portalGrieta":false,"firmaBiblioteca":false,"firmaLaboratorio":false,"firmaFoso":false,"haraposRecogidos":false,"pinguinoAlimentado":false,"vidrioBendecido":false,"robotEnsamblado":false,"robotDerrotado":false,"robotMataAlumno":false'
 EMPTY_EASY_MILESTONES_JSON='"trampaEliminada":false,"refugioCreado":false,"salaVaciaEliminada":false,"cofreAbierto":false,"cuadroCopiado":false,"llaveMovida":false,"secretoVisible":false,"claveCreada":false,"firmaCreada":false,"guardianCompletado":false'
 
+# Base64-encodes a UTF-8 string on a single line for safe JSON transport.
 b64_str() {
     printf '%s' "$1" | /bin/base64 -w 0
 }
 
+# Base64-encodes a regular file's contents on a single line (empty if missing).
 b64_file() {
     if [ -f "$1" ]; then
         /bin/base64 -w 0 "$1" 2>/dev/null || true
     fi
 }
 
+# Runs a test command and assigns JSON boolean `"true"` or `"false"` to variable `$1`.
 bool_var() {
     local _target="$1"
     shift
@@ -26,6 +31,7 @@ bool_var() {
     fi
 }
 
+# Appends `,"key":true|false` to an accumulating JSON object string variable.
 append_bool_kv() {
     local _target="$1"
     local _key="$2"
@@ -38,6 +44,7 @@ append_bool_kv() {
     printf -v "$_target" '%s%s"%s":%s' "${!_target}" "$_sep" "$_key" "$_val"
 }
 
+# Returns 0 if comma-separated inventory string `$1` contains exact item `$2` (ignoring spaces).
 inv_has() {
     local inv_clean="${1// /}"
     local needle="$2"
@@ -47,6 +54,7 @@ inv_has() {
     esac
 }
 
+# Returns 0 if any candidate directory contains a file matching case-insensitive pattern `$1`.
 has_sig_in_dir() {
     local sig_pat="$1"
     shift
@@ -63,6 +71,7 @@ has_sig_in_dir() {
     return 1
 }
 
+# Checks whether the Easy Mode password file exists in an expected room and contains `dragon`.
 check_easy_clave() {
     local sec_name="$1"
     local clave_name="$2"
@@ -75,6 +84,7 @@ check_easy_clave() {
     return 1
 }
 
+# Serializes `.bashcrawl_visited` into a JSON array of base64-encoded relative room paths.
 build_visited_b64_json() {
     local _out_var="$1"
     local _vis_buf="["
@@ -97,6 +107,7 @@ build_visited_b64_json() {
     printf -v "$_out_var" '%s' "$_vis_buf"
 }
 
+# Evaluates the 10 Easy Mode milestones and collects signature files (`fast` vs `full` detail).
 build_easy_progress_section() {
     local detail_mode="$1"
     local ez_trampa ez_refugio ez_pasillo ez_sala_vacia
@@ -142,6 +153,7 @@ build_easy_progress_section() {
     PROGRESS_SECTION="\"loot\":{$EMPTY_LOOT_JSON},\"mural\":{$EMPTY_MURAL_JSON},\"bombsRemainingBase64\":[],\"signatures\":$sigs_json,\"milestones\":{$EMPTY_HARD_MILESTONES_JSON},\"easyMilestones\":$easy_json"
 }
 
+# Evaluates the 25 Hard Mode milestones (loot, mural, bombs, signatures, inventory, portals, robot).
 build_hard_progress_section() {
     local detail_mode="$1"
     local inv_raw="$2"
@@ -253,6 +265,7 @@ build_hard_progress_section() {
     PROGRESS_SECTION="\"loot\":$loot_json,\"mural\":$mural_json,\"bombsRemainingBase64\":$bombs_json,\"signatures\":$sigs_json,\"milestones\":$hard_json,\"easyMilestones\":{$EMPTY_EASY_MILESTONES_JSON}"
 }
 
+# Assembles the core JSON fields (`PROGRESS_JSON`) shared by both `STATUS` and `AUDIT`.
 build_progress_json() {
     local detail_mode="${1:-full}"
     local inv_raw=""
@@ -284,6 +297,7 @@ build_progress_json() {
     PROGRESS_JSON="\"difficulty\":\"$ACTIVE_DIFFICULTY\",\"lang\":\"$ACTIVE_LANG\",\"currentRoomBase64\":\"$cur_room_b64\",\"visitedRoomsBase64\":$visited_b64_json,$PROGRESS_SECTION"
 }
 
+# Emits a lightweight framed `STATUS` snapshot over `ttyS1` (FD 3) for live sidebar/map polling.
 handle_status() {
     build_progress_json fast
     printf '<<<BASHCRAWL_STATUS_START>>>\n' >&3
@@ -291,6 +305,7 @@ handle_status() {
     printf '<<<BASHCRAWL_STATUS_END>>>\n' >&3
 }
 
+# Emits a full framed `AUDIT` report including directory tree, history, session env, and `.tar.gz` checkpoint.
 handle_audit() {
     build_progress_json full
 

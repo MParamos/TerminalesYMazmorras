@@ -1,10 +1,15 @@
+/**
+ * Declarative competency framework definition for 4th-year ESO Digitalisation
+ * in Andalusia, Spain (LOMLOE curriculum).
+ */
 import type { CompetencyFramework } from "../types";
 
 /**
- * Marco competencial: 4º ESO — Digitalización (Andalucía).
+ * Competency framework: 4th-year ESO — Digitalisation (Andalusia).
  *
- * Incluye exclusivamente las competencias específicas (CE1, CE2) y criterios de evaluación
- * (1.2, 1.3, 2.2, 2.3) efectivamente trabajados y evidenciables en Terminales y Mazmorras.
+ * Includes strictly the specific competencies (`CE1`, `CE2`) and evaluation criteria
+ * (`1.2`, `1.3`, `2.2`, `2.3`) that are actively practiced and evidenced inside
+ * Terminales y Mazmorras across Easy (10 milestones) and Hard (25 milestones) modes.
  */
 export const DIG_4ESO_ANDALUCIA_FRAMEWORK: CompetencyFramework = {
   id: "dig-4eso-andalucia",

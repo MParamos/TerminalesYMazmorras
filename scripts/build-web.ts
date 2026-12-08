@@ -1,3 +1,15 @@
+/**
+ * @file Static production web bundler with content-hashed cache busting.
+ *
+ * Pipeline stages:
+ * 1. Copy and fingerprint static assets (logo SVG, CSS, xterm.css, VM state
+ *    snapshot, and the v86 runtime directory) using 10-character SHA-256 hashes.
+ * 2. Compile both browser ESM bundles (`web/src/main.ts` and
+ *    `web/src/corrector/correctorApp.ts`) with Bun, injecting `__BUILD_ASSETS__`.
+ * 3. Rewrite asset references in `index.html`, `corrector.html`, and
+ *    `corrector/index.html`, and copy license/Alpine package manifests to `dist/`.
+ */
+
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -6,9 +18,14 @@ const PROJECT_ROOT = resolve(import.meta.dir, "..");
 const WEB_DIR = join(PROJECT_ROOT, "web");
 const DIST_DIR = join(PROJECT_ROOT, "dist");
 
+/** Number of hex characters kept from SHA-256 digests for cache-busted filenames. */
 const HASH_LENGTH = 10;
+/** v86 emulator and BIOS files copied together under a single content-hashed directory. */
 const V86_RUNTIME_FILES = ["libv86.js", "v86.wasm", "v86-fallback.wasm", "seabios.bin", "vgabios.bin"] as const;
 
+/**
+ * Computes a truncated lowercase hex SHA-256 digest over one or more byte/string chunks.
+ */
 export function computeShortHash(chunks: ReadonlyArray<Uint8Array | string>): string {
   const hash = createHash("sha256");
   for (const chunk of chunks) {
@@ -17,6 +34,10 @@ export function computeShortHash(chunks: ReadonlyArray<Uint8Array | string>): st
   return hash.digest("hex").slice(0, HASH_LENGTH);
 }
 
+/**
+ * Inserts a content hash before the file extension (or before `forcedExt` for
+ * compound extensions such as `.bin.gz`).
+ */
 export function versionedFilename(filename: string, hash: string, forcedExt?: string): string {
   if (forcedExt) {
     if (!filename.endsWith(forcedExt)) {
@@ -32,6 +53,10 @@ export function versionedFilename(filename: string, hash: string, forcedExt?: st
   return `${filename.slice(0, dotIdx)}.${hash}${filename.slice(dotIdx)}`;
 }
 
+/**
+ * Applies exact string replacements to an HTML template to inject hashed asset
+ * paths, throwing if any expected placeholder reference is missing.
+ */
 export function rewriteIndexHtml(
   html: string,
   replacements: ReadonlyArray<readonly [from: string, to: string]>,
@@ -46,6 +71,7 @@ export function rewriteIndexHtml(
   return out;
 }
 
+/** Reads `srcPath`, writes a SHA-256-versioned copy to `destDir`, and returns its filename. */
 function writeHashedFile(srcPath: string, destDir: string, filename: string, forcedExt?: string): string {
   const bytes = readFileSync(srcPath);
   const hash = computeShortHash([bytes]);
@@ -54,6 +80,7 @@ function writeHashedFile(srcPath: string, destDir: string, filename: string, for
   return outName;
 }
 
+/** Locates `@xterm/xterm/css/xterm.css` across workspace and root `node_modules`. */
 function resolveXtermCssPath(): string {
   const candidates = [
     join(WEB_DIR, "node_modules/@xterm/xterm/css/xterm.css"),
@@ -66,6 +93,10 @@ function resolveXtermCssPath(): string {
   return found;
 }
 
+/**
+ * Executes the full static web build into `dist/`, producing cache-busted assets,
+ * browser bundles, rewritten HTML entrypoints, and license files.
+ */
 export async function buildWeb(): Promise<void> {
   rmSync(DIST_DIR, { recursive: true, force: true });
   const distAssetsDir = join(DIST_DIR, "assets");
@@ -163,6 +194,8 @@ export async function buildWeb(): Promise<void> {
   ]);
   writeFileSync(join(DIST_DIR, "index.html"), versionedHtml);
 
+  // Emit both `/corrector.html` (root-relative `./assets/`) and `/corrector/index.html`
+  // (parent-relative `../assets/` and `href="../"`) so Nginx can serve `/corrector` and `/corrector/` cleanly.
   const rawCorrectorHtml = readFileSync(join(WEB_DIR, "corrector.html"), "utf8");
   const correctorRootHtml = rewriteIndexHtml(rawCorrectorHtml, [
     ["./assets/main.css", `./assets/${mainCssFile}`],

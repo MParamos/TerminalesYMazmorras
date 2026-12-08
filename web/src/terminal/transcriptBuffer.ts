@@ -1,14 +1,22 @@
+/**
+ * In-memory terminal transcript store for raw `ttyS0` output.
+ *
+ * Keeps raw decoded text solely in RAM for inclusion in exported `.zip` reports and
+ * provides event-driven matching against ANSI-stripped output without busy polling.
+ */
+
 import { cleanAnsiTranscript } from "../domain/ansiCleaner";
 
 /**
- * Acumulador en RAM de la salida cruda de `ttyS0` con soporte para esperar
- * patrones de texto limpio (sin secuencias ANSI) sin sondeo activo.
+ * In-memory accumulator for raw `ttyS0` output with event-driven waiting for
+ * ANSI-cleaned text patterns (used to detect shell prompts after user switch or restore).
  */
 export class TranscriptBuffer {
   private chunks: string[] = [];
   private totalLength = 0;
   private readonly listeners = new Set<() => void>();
 
+  /** Appends a decoded text chunk and notifies any active pattern waiters. */
   append(text: string): void {
     if (!text) return;
     this.chunks.push(text);
@@ -18,22 +26,25 @@ export class TranscriptBuffer {
     }
   }
 
+  /** Clears all accumulated transcript chunks without removing pending listeners. */
   reset(): void {
     this.chunks = [];
     this.totalLength = 0;
   }
 
+  /** Returns the total UTF-16 character length of the raw transcript accumulated so far. */
   getLength(): number {
     return this.totalLength;
   }
 
+  /** Joins and returns the complete raw transcript, including ANSI escape sequences. */
   getRaw(): string {
     return this.chunks.join("");
   }
 
   /**
-   * Espera a que el texto limpio emitido a partir de `fromRawOffset` cumpla `pattern`.
-   * Devuelve `true` si coincidió antes de `timeoutMs`, o `false` si expiró el plazo.
+   * Waits until the ANSI-stripped output emitted at or after `fromRawOffset` matches `pattern`.
+   * Resolves to `true` if matched before `timeoutMs`, or `false` if the timeout expires.
    */
   waitForCleanMatchAfter(fromRawOffset: number, pattern: RegExp, timeoutMs: number): Promise<boolean> {
     const matchesNow = (): boolean => {
@@ -67,6 +78,7 @@ export class TranscriptBuffer {
     });
   }
 
+  /** Detaches all active update listeners. */
   dispose(): void {
     this.listeners.clear();
   }

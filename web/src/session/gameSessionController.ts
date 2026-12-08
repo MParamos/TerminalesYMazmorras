@@ -1,3 +1,11 @@
+/**
+ * Core application session orchestrator for the browser dungeon simulator.
+ *
+ * Coordinates the VM bridge, `AuditClient`, terminal view, progress panel, map modal,
+ * loading/victory modals, top bar, and `.zip` save export/restore flows through
+ * dependency-injected interfaces so the full lifecycle is unit-testable without a DOM or VM.
+ */
+
 import { AuditClient, type SerialChannel } from "../audit/auditClient";
 import type { LoadingFlowMode, LoadingMilestoneId } from "../domain/loadingProgress";
 import { buildChecklist, isChecklistComplete } from "../domain/progressChecklist";
@@ -14,6 +22,7 @@ import type { TranslationKey } from "../i18n/translations";
 import type { SessionStartResult } from "../ui/sessionModal";
 import type { VictoryDetails } from "../ui/victoryModal";
 
+/** Minimal i18n store contract required by `GameSessionController`. */
 export interface SessionI18nLike {
   getLang(): SupportedLang;
   setLang(lang: SupportedLang, syncToUrl?: boolean): void;
@@ -21,6 +30,7 @@ export interface SessionI18nLike {
   subscribe(listener: (lang: SupportedLang) => void): () => void;
 }
 
+/** Minimal VM bridge contract required by `GameSessionController`. */
 export interface SessionVmBridgeLike {
   preloadAssets(onStage?: (stage: "downloading") => void): Promise<void>;
   bootFromSnapshot(onStage?: (stage: "downloading" | "decompressing" | "booting") => void): Promise<void>;
@@ -29,6 +39,7 @@ export interface SessionVmBridgeLike {
   getSerial1Channel(): SerialChannel;
 }
 
+/** Minimal terminal view contract required by `GameSessionController`. */
 export interface SessionTerminalLike {
   writeByte(byte: number): void;
   writeSystemNotice(msg: string): void;
@@ -41,6 +52,7 @@ export interface SessionTerminalLike {
   waitForCleanOutputAfter(fromRawOffset: number, pattern: RegExp, timeoutMs?: number): Promise<boolean>;
 }
 
+/** Minimal out-of-band audit RPC contract required by `GameSessionController`. */
 export interface SessionAuditClientLike {
   ping(timeoutMs?: number): Promise<void>;
   setUser(
@@ -63,12 +75,14 @@ export interface SessionAuditClientLike {
   dispose(): void;
 }
 
+/** Minimal side progress panel contract required by `GameSessionController`. */
 export interface SessionProgressPanelLike {
   setDifficulty(diff: GameDifficulty): void;
   update(snapshot: ProgressSnapshot): void;
   reset(difficulty?: GameDifficulty): void;
 }
 
+/** Minimal dungeon map modal contract required by `GameSessionController`. */
 export interface SessionMapModalLike {
   open(): void;
   close(): void;
@@ -81,6 +95,7 @@ export interface SessionMapModalLike {
   reset(difficulty: GameDifficulty, lang?: SupportedLang): void;
 }
 
+/** Minimal blocking loading modal contract required by `GameSessionController`. */
 export interface SessionLoadingModalLike {
   open(mode: LoadingFlowMode): void;
   setMilestone(
@@ -93,16 +108,19 @@ export interface SessionLoadingModalLike {
   close(): void;
 }
 
+/** Minimal victory modal contract required by `GameSessionController`. */
 export interface SessionVictoryModalLike {
   open(details: VictoryDetails): void;
   close(): void;
 }
 
+/** Minimal auxiliary modals contract (help and reset confirmation) required by `GameSessionController`. */
 export interface SessionAuxModalsLike {
   openHelp(): void;
   confirmReset(): Promise<boolean>;
 }
 
+/** Minimal top toolbar contract required by `GameSessionController`. */
 export interface SessionTopBarLike {
   setStudent(student: StudentProfile | null, difficulty?: GameDifficulty): void;
   setStatus(
@@ -114,6 +132,7 @@ export interface SessionTopBarLike {
   setGameLang(lang: SupportedLang | null): void;
 }
 
+/** Dependency bundle injected into `GameSessionController`. */
 export interface GameSessionControllerDeps {
   readonly i18n: SessionI18nLike;
   readonly vmBridge: SessionVmBridgeLike;
@@ -131,10 +150,24 @@ export interface GameSessionControllerDeps {
   readonly afterEnterDelayMs?: number;
 }
 
+/**
+ * Builds a regex matching the student's Bash shell prompt (`<user>@<host>:<cwd>$`)
+ * in ANSI-cleaned terminal output so boot and restore flows know when the shell is ready.
+ */
 export function makeUserPromptRegex(username: string): RegExp {
   return new RegExp(`${escapeRegExp(username)}@[a-z0-9-]+:[^\\n]*\\$$`);
 }
 
+/**
+ * Stateful session coordinator managing VM boot, user provisioning, `.zip` save/restore,
+ * live milestone polling, victory detection, and dungeon resets.
+ *
+ * Invariants:
+ * - Only one mutating lifecycle operation (`startSession`, `resetSession`, `saveZip`) can run
+ *   at a time, guarded by `operationBusy`.
+ * - Periodic `STATUS` polling never overlaps with itself (`progressRefreshInFlight`) or with
+ *   mutating lifecycle operations.
+ */
 export class GameSessionController {
   private readonly deps: GameSessionControllerDeps;
   private readonly createAuditClient: (channel: SerialChannel) => SessionAuditClientLike;
@@ -176,24 +209,31 @@ export class GameSessionController {
     this.unsubscribeI18n = deps.i18n.subscribe(() => {
       if (this.sessionActive && !this.operationBusy && this.auditClient) {
         void this.syncVmHostname().catch(() => {
-          // Ignorar errores transitorios de cambio de hostname
+          // Ignore transient hostname-update errors during active gameplay.
         });
       }
     });
   }
 
+  /** Returns `true` once a game session has booted and has not been disposed. */
   public isSessionActive(): boolean {
     return this.sessionActive;
   }
 
+  /** Returns `true` while a blocking lifecycle operation (start, reset, or save) is in progress. */
   public isBusy(): boolean {
     return this.operationBusy;
   }
 
+  /** Returns the POSIX username currently provisioned inside the guest VM. */
   public getActivePosixUser(): string {
     return this.activePosixUser;
   }
 
+  /**
+   * Starts non-blocking background preloading of BIOS and snapshot assets while the student
+   * fills out the identification modal. Failures are swallowed and retried on session start.
+   */
   public preloadVmAssets(): void {
     void this.deps.vmBridge
       .preloadAssets(() => this.deps.topBar.setStatus("status_downloading_vm", "loading"))
@@ -204,11 +244,12 @@ export class GameSessionController {
           }
         },
         () => {
-          // Si falla la precarga en segundo plano, se reintentará al pulsar "Entrar en la mazmorra"
+          // If background preloading fails, bootFromSnapshot() will retry when the student enters.
         },
       );
   }
 
+  /** Forwards user keystrokes to `ttyS0` when active and schedules a debounced progress poll on Enter. */
   public handleTerminalInput(text: string): void {
     if (this.sessionActive && !this.operationBusy) {
       this.deps.vmBridge.sendTty0Text(text);
@@ -218,19 +259,25 @@ export class GameSessionController {
     }
   }
 
+  /** Propagates `xterm.js` dimension changes to the guest `ttyS0` via `AuditClient.resize`. */
   public handleTerminalResize(cols: number, rows: number): void {
     if (this.auditClient && this.sessionActive && !this.operationBusy) {
       void this.auditClient.resize(cols, rows).catch(() => {
-        // Ignorar errores transitorios de resize durante arranque/reinicio
+        // Ignore transient resize failures during boot or reset.
       });
     }
   }
 
+  /** Opens the dungeon map modal and triggers an immediate progress refresh. */
   public openMap(): void {
     this.deps.mapModal.open();
     void this.refreshProgress();
   }
 
+  /**
+   * Queries the guest daemon for the latest `ProgressSnapshot`, updates the checklist
+   * and dungeon map, and opens the victory modal once all milestones are complete.
+   */
   public async refreshProgress(): Promise<void> {
     if (!this.auditClient || !this.sessionActive || this.operationBusy || this.progressRefreshInFlight) {
       return;
@@ -243,12 +290,16 @@ export class GameSessionController {
         this.maybeShowVictory(snapshot);
       }
     } catch {
-      // Un fallo transitorio de STATUS no debe molestar al alumno; se reintenta en el siguiente ciclo
+      // Transient STATUS failures are silently retried on the next polling cycle.
     } finally {
       this.progressRefreshInFlight = false;
     }
   }
 
+  /**
+   * Boots a fresh VM from the cached snapshot and executes either the new-session
+   * or `.zip` checkpoint resume flow, updating the loading modal at each milestone.
+   */
   public async startSession(result: SessionStartResult): Promise<void> {
     if (this.operationBusy) return;
     this.operationBusy = true;
@@ -284,6 +335,11 @@ export class GameSessionController {
     }
   }
 
+  /**
+   * Prompts for user confirmation and, if accepted, reboots the VM cleanly from the cached
+   * snapshot, adopting the current UI language as the new dungeon language while keeping
+   * the active student's identity and difficulty.
+   */
   public async resetSession(): Promise<void> {
     if (!this.sessionActive || this.operationBusy) return;
     const confirmed = await this.deps.auxModals.confirmReset();
@@ -344,6 +400,10 @@ export class GameSessionController {
     }
   }
 
+  /**
+   * Runs a full guest audit, packages the checkpoint, transcript, and signed metadata into
+   * a `.zip` archive via `saveZipBuilder`, and triggers a local browser download.
+   */
   public async saveZip(): Promise<void> {
     if (!this.sessionActive || !this.activeStudent || !this.auditClient || this.operationBusy) {
       return;
@@ -382,6 +442,7 @@ export class GameSessionController {
     }
   }
 
+  /** Stops polling timers, detaches VM/i18n subscriptions, and disposes the active `AuditClient`. */
   public dispose(): void {
     this.stopProgressPolling();
     this.unsubscribeTty0();
@@ -442,6 +503,11 @@ export class GameSessionController {
     this.lastAppliedVmHost = await this.auditClient.setHostname(targetHost);
   }
 
+  /**
+   * Provisions the Linux user and dungeon configuration inside the guest VM.
+   * When `respawn` is `true`, waits until the new user's shell prompt appears on `ttyS0`
+   * and immediately synchronizes terminal dimensions.
+   */
   private async applyStudentLinuxUser(
     username: string,
     respawn: boolean,
@@ -471,6 +537,7 @@ export class GameSessionController {
     return appliedUser;
   }
 
+  /** Reboots the VM from snapshot, attaches a fresh `AuditClient` on `ttyS1`, and confirms liveness via `PING`. */
   private async startFreshVm(
     onMilestone?: (stage: "downloading" | "decompressing" | "booting" | "connecting") => void,
   ): Promise<void> {
@@ -519,6 +586,11 @@ export class GameSessionController {
     this.deps.vmBridge.sendTty0Text("\n");
   }
 
+  /**
+   * Restores a previously saved `.zip` checkpoint: configures the user without respawning,
+   * streams the `.tar.gz` archive over `ttyS1`, waits for `getty`/`login`/Bash to respawn
+   * after `RESTORE_COMMIT`, and suppresses a duplicate victory fanfare if the save was already 100% complete.
+   */
   private async runResumeSessionFlow(
     result: Extract<SessionStartResult, { readonly mode: "resume" }>,
   ): Promise<void> {
@@ -553,7 +625,7 @@ export class GameSessionController {
       this.deps.loadingModal.setMilestone("transferring", { subProgressPct: pct, vars: { pct } });
     });
 
-    // Esperar al respawn real de getty/login/bash tras RESTORE_COMMIT (ya con el usuario del alumno)
+    // Wait for the actual getty/login/bash respawn triggered by RESTORE_COMMIT under the student's user.
     this.deps.topBar.setStatus("status_starting_restored", "busy");
     this.deps.loadingModal.setMilestone("starting_restored");
     const promptRe = makeUserPromptRegex(this.activePosixUser);

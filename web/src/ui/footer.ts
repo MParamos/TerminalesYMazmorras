@@ -1,3 +1,10 @@
+/**
+ * Shared footer renderer for both the main dungeon simulator and the `/corrector` batch grader.
+ *
+ * Preserves a consistent brand identity (author attribution, copyright, license links,
+ * ES/EN/FR language switcher, open-source credits, and local-privacy notice) across pages.
+ */
+
 import { APP_CONFIG, resolveRelativeAsset } from "../config";
 import { tc } from "../i18n/correctorTranslations";
 import { renderFlagSelectorHtml, type I18nStore } from "../i18n/i18nStore";
@@ -47,7 +54,8 @@ function renderFooterShell(opts: FooterShellOptions): string {
 }
 
 /**
- * Construye el HTML del pie de página del simulador principal.
+ * Builds the HTML markup for the main simulator footer, including upstream license links
+ * (Bashcrawl, v86, xterm.js, fflate, and Alpine Linux package inventory).
  */
 export function buildGameFooterHtml(i18n: I18nStore, alpinePackagesUrl: string): string {
   const { licenses } = APP_CONFIG;
@@ -68,9 +76,7 @@ export function buildGameFooterHtml(i18n: I18nStore, alpinePackagesUrl: string):
 }
 
 /**
- * Pie de página fiel a www.miguelparamos.com con autoría exclusiva de Miguel Páramos,
- * selector de idioma ES/EN/FR, enlace al repositorio y enlaces directos al texto
- * de cada licencia utilizada (incluyendo Bashcrawl, v86, xterm.js, fflate y Alpine Linux).
+ * Mounts the main simulator footer into `footerEl` and binds its ES/EN/FR language buttons.
  */
 export function mountFooter(footerEl: HTMLElement, i18n: I18nStore): void {
   const alpinePackagesUrl = resolveRelativeAsset(APP_CONFIG.assets.alpinePackagesTxt);
@@ -80,8 +86,8 @@ export function mountFooter(footerEl: HTMLElement, i18n: I18nStore): void {
 }
 
 /**
- * Construye el HTML del pie de página del corrector masivo con la misma identidad visual,
- * selector de idioma ES/EN/FR, autoría, licencias y aviso de privacidad local que el simulador.
+ * Builds the HTML markup for the batch grader (`/corrector`) footer, sharing visual identity,
+ * ES/EN/FR selector, licensing links, and local-privacy notice with the main simulator.
  */
 export function buildCorrectorFooterHtml(i18n: I18nStore): string {
   const { licenses } = APP_CONFIG;
@@ -102,7 +108,8 @@ export function buildCorrectorFooterHtml(i18n: I18nStore): string {
 }
 
 /**
- * Monta el pie de página homogéneo e internacionalizado en `/corrector`.
+ * Mounts the internationalized batch grader footer into `footerEl` on `/corrector`
+ * and binds its language flag buttons.
  */
 export function mountCorrectorFooter(footerEl: HTMLElement, i18n: I18nStore): void {
   footerEl.className = "site-footer";

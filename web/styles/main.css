@@ -1,3 +1,11 @@
+/**
+ * Terminales y Mazmorras — Primary Stylesheet.
+ * Shared across the main in-browser Linux simulator and the local batch grader.
+ * Defines dark-theme tokens, layout grid, xterm/progress panels, CSS flag icons,
+ * modals (session, map, loading, victory, help), and mobile breakpoints.
+ */
+
+/* === Design Tokens, Base Reset & Scrollbars === */
 :root {
   --bg-color: #0b0f19;
   --card-bg: rgba(13, 17, 23, 0.88);
@@ -42,6 +50,7 @@ body {
   background: #3b82f6;
 }
 
+/* === Ambient Background Video & App Shell === */
 .video-container {
   position: fixed;
   inset: 0;
@@ -67,6 +76,7 @@ body {
   flex-direction: column;
 }
 
+/* === Brand Divider & Animated Gradient Links === */
 .mparamos-line {
   height: 2px;
   width: 100%;
@@ -106,6 +116,7 @@ a.footer-link:hover {
   }
 }
 
+/* === Site Header, Toolbar, Badges & Buttons === */
 .site-header {
   position: relative;
   z-index: 30;
@@ -288,6 +299,7 @@ a.footer-link:hover {
   padding: 0.7rem 1rem;
 }
 
+/* === Main Stage, Terminal Card & Progress Sidebar === */
 .main-stage {
   position: relative;
   flex: 1;
@@ -433,6 +445,7 @@ a.footer-link:hover {
   min-height: 420px;
 }
 
+/* === Site Footer & CSS Flag Language Selector === */
 .site-footer {
   position: relative;
   z-index: 30;
@@ -587,6 +600,7 @@ a.footer-link:hover {
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
+/* === Modal Overlays & Session Identification Modal === */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -677,6 +691,7 @@ a.footer-link:hover {
   gap: 0.85rem;
 }
 
+/* === Interactive Dungeon Map Accordion Modal === */
 #helpModal,
 #mapModal {
   z-index: 110;
@@ -889,6 +904,7 @@ a.footer-link:hover {
   color: var(--text-muted);
 }
 
+/* === Victory Celebration Modal & Animations === */
 .victory-modal-overlay {
   z-index: 115;
   background: rgba(5, 8, 15, 0.88);
@@ -1094,6 +1110,7 @@ a.footer-link:hover {
   }
 }
 
+/* === Mid-Game Language Mismatch Banner === */
 .lang-mismatch-banner {
   background: rgba(153, 27, 27, 0.94);
   border-bottom: 2px solid #ef4444;
@@ -1110,6 +1127,7 @@ a.footer-link:hover {
   color: #fecaca;
 }
 
+/* === Snapshot / Checkpoint Loading Modal === */
 .loading-modal-overlay {
   z-index: 120;
   background: rgba(5, 8, 15, 0.88);

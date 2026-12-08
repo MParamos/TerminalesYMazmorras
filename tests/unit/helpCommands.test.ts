@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/ui/helpModal.ts` command coverage and translations.
+ *
+ * Ensures every shell command required to complete the dungeon is documented in the
+ * quick-help modal across ES, EN, and FR, and that all `data-i18n-html` help entries
+ * have non-empty translations in every supported language.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";

@@ -1,3 +1,12 @@
+/**
+ * Unit tests for `web/src/session/gameSessionController.ts`.
+ *
+ * Exercises browser-free session lifecycle orchestration using stubbed UI, VM, and
+ * `ttyS1` dependencies: starting new sessions, resuming localized saves without
+ * re-triggering victory, saving ZIPs with error recovery, reset confirmation handling,
+ * live hostname sync on language changes, terminal I/O/resize forwarding, and cleanup.
+ */
+
 import { describe, expect, test } from "bun:test";
 import type { SerialChannel } from "../../web/src/audit/auditClient";
 import type {
@@ -423,7 +432,7 @@ describe("GameSessionController (orquestación sin navegador)", () => {
     expect(h.state.tty0Inputs).toContain("\n");
     expect(h.state.victoryOpens).toEqual([]);
 
-    // Entrada con Enter programa refresco rápido y detecta los 10 hitos completos
+    // Pressing Enter schedules a quick refresh and detects all 10 completed milestones
     h.controller.handleTerminalInput("pwd\r");
     expect(h.state.tty0Inputs).toContain("pwd\r");
     await new Promise((r) => setTimeout(r, 30));
@@ -435,7 +444,7 @@ describe("GameSessionController (orquestación sin navegador)", () => {
       completedCount: 10,
     });
 
-    // Un refresco posterior ya completo no reabre el modal de victoria
+    // A subsequent refresh while already complete does not reopen the victory modal
     await h.controller.refreshProgress();
     expect(h.state.victoryOpens.length).toBe(1);
 
@@ -485,7 +494,7 @@ describe("GameSessionController (orquestación sin navegador)", () => {
     expect(h.state.tty0Inputs).toContain("pwd\n");
     expect(h.state.victoryOpens.length).toBe(0);
 
-    // Al refrescar de nuevo con la partida ya ganada al reanudar, tampoco dispara victoria
+    // Refreshing again on a session already won when resumed must still not open victory
     await h.controller.refreshProgress();
     expect(h.state.victoryOpens.length).toBe(0);
 
@@ -563,7 +572,7 @@ describe("GameSessionController (orquestación sin navegador)", () => {
     await Promise.resolve();
     expect(h.state.statusHistory.some((s) => s.key === "status_ready_identify")).toBe(true);
 
-    // Sin sesión activa no reenvía input ni resize
+    // Without an active session, neither input nor resize is forwarded
     h.controller.handleTerminalInput("ls");
     h.controller.handleTerminalResize(80, 24);
     expect(h.state.tty0Inputs).toEqual([]);

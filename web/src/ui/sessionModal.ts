@@ -1,15 +1,25 @@
+/**
+ * Initial session entry modal overlay covering the simulator stage before gameplay begins.
+ *
+ * Provides two flows: starting a new adventure (student profile + Easy/Hard difficulty)
+ * or resuming an existing `.zip` save (validating size and SHA-256 integrity and auto-detecting
+ * the saved difficulty and language).
+ */
+
 import type { GameDifficulty, ParsedSaveZip, StudentProfile, SupportedLang } from "../domain/types";
 import { MAX_SAVE_ZIP_BYTES, parseSaveZip, SaveZipError } from "../domain/zipArchiveCodec";
 import { renderFlagSelectorHtml, type I18nStore } from "../i18n/i18nStore";
 import { pickRandomPlaceholderName, type PlaceholderIdentity } from "../i18n/placeholderNames";
 
+/** Discriminated union describing the user's chosen session launch mode. */
 export type SessionStartResult =
   | { readonly mode: "new"; readonly student: StudentProfile; readonly difficulty: GameDifficulty }
   | { readonly mode: "resume"; readonly saved: ParsedSaveZip };
 
 /**
- * Modal de inicio: permite comenzar una nueva partida (Modo fácil o Modo difícil)
- * o continuar desde un `.zip` guardado otro día, detectando automáticamente su dificultad.
+ * Mounts the startup modal inside `root`, making the underlying `.stage-layout` inert
+ * until a session starts. Supports starting a new game (Easy or Hard mode) or resuming
+ * from a verified `.zip` archive with automatic difficulty and language detection.
  */
 export function mountSessionModal(
   root: HTMLElement,

@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/domain/studentIdentity.ts`.
+ *
+ * Verifies POSIX username derivation from student name and group, diacritic and symbol
+ * normalization, 32-character truncation, and safe prefixing/fallback for reserved
+ * system accounts, leading digits, and empty inputs.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { buildPosixUsername } from "../../web/src/domain/studentIdentity";
 

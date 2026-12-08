@@ -1,69 +1,86 @@
+/**
+ * Declarative domain types for curriculum-aligned competency grading frameworks
+ * and their evaluation outputs.
+ */
 import type { ChecklistItemId } from "../progressChecklist";
 import type { GameDifficulty, SupportedLang } from "../types";
 
+/** Either a single-language string or a localized dictionary keyed by supported language. */
 export type LocalizedText = string | Readonly<Record<SupportedLang, string>>;
 
+/**
+ * Resolves a {@link LocalizedText} entry for the requested language, falling back
+ * to Spanish (`"es"`) when a dictionary entry is unavailable.
+ */
 export function resolveLocalizedText(value: LocalizedText, lang: SupportedLang = "es"): string {
   if (typeof value === "string") return value;
   return value[lang] ?? value.es;
 }
 
+/** Definition of a single curriculum evaluation criterion within a competency framework. */
 export interface EvaluationCriterionDef {
-  /** Código corto mostrado en columnas de tabla y exportación (p. ej. "1.2"). */
+  /** Short code displayed in table headers and exports (e.g., `"1.2"`). */
   readonly code: string;
-  /** Código de la competencia específica a la que pertenece (p. ej. "CE1"). */
+  /** Parent specific competency code (e.g., `"CE1"`). */
   readonly competencyCode: string;
-  /** Texto oficial completo del criterio de evaluación (en 1 idioma o ES/EN/FR). */
+  /** Official full text of the evaluation criterion (single string or ES/EN/FR map). */
   readonly description: LocalizedText;
-  /** Saberes básicos asociados (p. ej. ["DIG.4.A.2."]). */
+  /** Associated basic curriculum knowledge identifiers (e.g., `["DIG.4.A.2."]`). */
   readonly basicKnowledge: readonly string[];
 }
 
+/** Definition of a curriculum specific competency grouping one or more evaluation criteria. */
 export interface SpecificCompetencyDef {
-  /** Código corto (p. ej. "CE1"). */
+  /** Short code (e.g., `"CE1"`). */
   readonly code: string;
-  /** Título breve o número oficial (p. ej. "Competencia específica 1"). */
+  /** Short title or official heading (e.g., `"Specific Competency 1"`). */
   readonly title: LocalizedText;
-  /** Texto oficial completo de la competencia específica. */
+  /** Official full description of the specific competency. */
   readonly description: LocalizedText;
-  /** Descriptores operativos del perfil de salida (p. ej. ["STEM1", "CD4"]). */
+  /** Exit-profile operational descriptors (e.g., `["STEM1", "CD4"]`). */
   readonly descriptors: readonly string[];
 }
 
+/** Declarative specification of a curriculum competency framework and its milestone mapping. */
 export interface CompetencyFramework {
-  /** Identificador único estable para el selector y futuras ampliaciones. */
+  /** Stable unique identifier used by the UI selector and future framework extensions. */
   readonly id: string;
-  /** Nombre legible en el selector "Corrección competencial". */
+  /** Human-readable name displayed in the "Competency grading" selector. */
   readonly label: LocalizedText;
-  /** Subtítulo / referencia normativa opcional mostrada en la leyenda. */
+  /** Optional subtitle or regulatory curriculum reference shown in the legend. */
   readonly subtitle: LocalizedText;
-  /** Competencias específicas trabajadas por la actividad. */
+  /** Specific competencies addressed by this activity, in display order. */
   readonly competencies: readonly SpecificCompetencyDef[];
-  /** Criterios de evaluación trabajados por la actividad (orden de presentación). */
+  /** Evaluation criteria addressed by this activity, in display order. */
   readonly criteria: readonly EvaluationCriterionDef[];
   /**
-   * Asociación declarativa de cada hito de la actividad con uno o varios códigos
-   * de criterio de evaluación, separada por dificultad (Fácil 10 / Difícil 25).
+   * Declarative mapping from each activity milestone to one or more evaluation
+   * criterion codes, separated by difficulty (Easy 10 / Hard 25).
    */
   readonly milestoneCriteriaMap: Readonly<
     Record<GameDifficulty, Readonly<Partial<Record<ChecklistItemId, readonly string[]>>>>
   >;
 }
 
+/** Computed evaluation score and milestone progress for a single evaluation criterion. */
 export interface CriterionGrade {
   readonly code: string;
   readonly competencyCode: string;
   readonly doneCount: number;
   readonly totalCount: number;
+  /** Proportional 0–10 score rounded to 2 decimals, or `null` if no milestones map to this criterion. */
   readonly scoreOutOf10: number | null;
 }
 
+/** Computed evaluation score for a specific competency aggregated from its criteria. */
 export interface CompetencyGrade {
   readonly code: string;
+  /** Arithmetic mean of evaluable child criteria (0–10, rounded to 2 decimals), or `null` if none apply. */
   readonly scoreOutOf10: number | null;
   readonly criteriaCodes: readonly string[];
 }
 
+/** Complete competency evaluation result providing both ordered arrays and O(1) lookup maps. */
 export interface CompetencyEvaluationResult {
   readonly frameworkId: string;
   readonly criteriaGrades: readonly CriterionGrade[];

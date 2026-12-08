@@ -1,3 +1,10 @@
+/**
+ * Localization catalog and domain-error formatters for the local batch grader (`/corrector`).
+ *
+ * Supplies Spanish (`es`), English (`en`), and French (`fr`) strings, warning/error formatters,
+ * localized CSV/TSV export column labels, and declarative `[data-ci18n*]` DOM translation.
+ */
+
 import {
   TeacherLabelsError,
   type BatchExportLabels,
@@ -188,6 +195,7 @@ const CORRECTOR_ES = {
     "Este sitio usa exclusivamente cookies técnicas esenciales y analítica anónima (Umami en servidor propio, sin cookies de rastreo). No almacena datos personales ni cede información a terceros; los archivos .zip y los nombres asignados permanecen solo en la memoria local de tu navegador.",
 } as const;
 
+/** Union of all valid batch-grader translation keys, derived from `CORRECTOR_ES`. */
 export type CorrectorTranslationKey = keyof typeof CORRECTOR_ES;
 
 const CORRECTOR_EN: Record<CorrectorTranslationKey, string> = {
@@ -552,12 +560,17 @@ const CORRECTOR_FR: Record<CorrectorTranslationKey, string> = {
     "Ce site utilise uniquement des cookies techniques essentiels et une analytique anonyme (Umami auto-hébergé, sans cookies de suivi). Aucune donnée personnelle n'est stockée ni transmise à des tiers ; les fichiers .zip et les noms attribués restent uniquement dans la mémoire locale de votre navigateur.",
 };
 
+/** Complete map of batch-grader translation dictionaries indexed by `SupportedLang`. */
 export const CORRECTOR_TRANSLATIONS: Record<SupportedLang, Record<CorrectorTranslationKey, string>> = {
   es: CORRECTOR_ES,
   en: CORRECTOR_EN,
   fr: CORRECTOR_FR,
 };
 
+/**
+ * Looks up a batch-grader translation key in `lang` (falling back to `CORRECTOR_ES`)
+ * and interpolates any `{varKey}` placeholders.
+ */
 export function tc(
   lang: SupportedLang,
   key: CorrectorTranslationKey,
@@ -573,6 +586,7 @@ export function tc(
   return text;
 }
 
+/** Returns the compact localized badge label for a forensic `SubmissionWarning`. */
 export function formatCorrectorWarningShort(warning: SubmissionWarning, lang: SupportedLang): string {
   switch (warning.code) {
     case "integrity_mismatch":
@@ -592,6 +606,7 @@ export function formatCorrectorWarningShort(warning: SubmissionWarning, lang: Su
   }
 }
 
+/** Returns the full localized explanation for a `SubmissionWarning`, falling back to `warning.message` if parameters are absent. */
 export function formatCorrectorWarningMessage(warning: SubmissionWarning, lang: SupportedLang): string {
   const params = warning.params as Record<string, string | number> | undefined;
   switch (warning.code) {
@@ -612,6 +627,7 @@ export function formatCorrectorWarningMessage(warning: SubmissionWarning, lang: 
   }
 }
 
+/** Formats a failed submission's error code and variables in `lang`, routing preflight and `.zip` codec errors appropriately. */
 export function formatSubmissionError(sub: GradedSubmissionError, lang: SupportedLang): string {
   const vars = sub.errorVars as Record<string, string | number> | undefined;
   if (sub.errorCode === "zip_err_too_large_preflight") {
@@ -623,6 +639,7 @@ export function formatSubmissionError(sub: GradedSubmissionError, lang: Supporte
   return sub.errorMessage;
 }
 
+/** Formats a `TeacherLabelsError` (or generic thrown value) into a localized user-facing message. */
 export function formatTeacherLabelsError(err: unknown, lang: SupportedLang): string {
   if (err instanceof TeacherLabelsError) {
     return tc(lang, err.code);
@@ -630,6 +647,7 @@ export function formatTeacherLabelsError(err: unknown, lang: SupportedLang): str
   return err instanceof Error ? err.message : String(err);
 }
 
+/** Builds the localized column headers, status labels, and formatters used by CSV/TSV batch exports. */
 export function getBatchExportLabels(lang: SupportedLang): BatchExportLabels {
   return {
     colLabel: tc(lang, "export_col_label"),
@@ -658,7 +676,8 @@ export function getBatchExportLabels(lang: SupportedLang): BatchExportLabels {
 }
 
 /**
- * Traduce los nodos declarativos del corrector (`[data-ci18n*]`) dentro de un contenedor.
+ * Applies localized batch-grader strings to all declarative `[data-ci18n*]` elements
+ * (text, HTML, placeholder, title, and `aria-label`) within `root`.
  */
 export function applyCorrectorDomTranslations(root: ParentNode, lang: SupportedLang): void {
   root.querySelectorAll<HTMLElement>("[data-ci18n]").forEach((el) => {

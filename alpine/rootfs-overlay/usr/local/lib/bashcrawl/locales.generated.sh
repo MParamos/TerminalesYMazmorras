@@ -1,7 +1,7 @@
 #!/bin/bash
-# ARCHIVO GENERADO AUTOMÁTICAMENTE — NO EDITAR A MANO.
-# Fuente única de verdad: shared/gameManifest.ts
-# Regenerar con: bun run generate:locales
+# AUTO-GENERATED FILE — DO NOT EDIT MANUALLY.
+# Single source of truth: shared/gameManifest.ts
+# Regenerate with: bun run generate:locales
 
 bashcrawl_resolve_lang_names() {
     local _in_lang="${1:-es}"

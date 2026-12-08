@@ -1,3 +1,12 @@
+/**
+ * @file Shared Playwright E2E test harness.
+ *
+ * Provides a local Bun HTTP server mimicking production subpath routing and
+ * security headers (or targets an external `E2E_TARGET_URL`), launches headless
+ * Chromium, and wraps every test page with strict zero-error, zero-4xx/5xx,
+ * and zero-PII-leak assertions.
+ */
+
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
@@ -7,6 +16,7 @@ import { chromium } from "playwright-core";
 export const PROJECT_ROOT = resolve(import.meta.dir, "../..");
 export const DIST_DIR = join(PROJECT_ROOT, "dist");
 export const MPARAMOS_MAIN_DIR = resolve(PROJECT_ROOT, "../Main");
+/** Production subpath prefix simulated by the local static E2E server. */
 export const SUBPATH = "/docencia/4eso/digitalizacion/sistemas-operativos/terminales-y-mazmorras";
 
 const CHROMIUM_CANDIDATES = [
@@ -30,15 +40,18 @@ const MIME_MAP: Record<string, string> = {
   ".mp4": "video/mp4",
 };
 
+/** Mirrors the production Nginx CSP snippet (`docker/snippets/security-headers.conf`). */
 const CSP_HEADER =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://stats.miguelparamos.es; worker-src 'self' blob:; media-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://stats.miguelparamos.es; object-src 'none'; frame-ancestors 'self'; base-uri 'self'";
 
+/** Type-narrowing E2E assertion helper. */
 export function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
     throw new Error(`E2E ASSERTION FAILED: ${message}`);
   }
 }
 
+/** Per-page telemetry collected by `withTrackedPage` to enforce zero-error invariants. */
 export interface E2eTracker {
   readonly consoleErrors: string[];
   readonly pageErrors: string[];
@@ -47,6 +60,7 @@ export interface E2eTracker {
   readonly responses: Response[];
 }
 
+/** Active E2E test environment passed to each specification. */
 export interface E2eEnvironment {
   readonly browser: Browser;
   readonly baseUrl: string;
@@ -57,11 +71,17 @@ export interface E2eEnvironment {
   ): Promise<void>;
 }
 
+/** Contract implemented by every standalone or runner-invoked E2E spec. */
 export interface E2eSpec {
   readonly name: string;
   readonly run: (env: E2eEnvironment) => Promise<void>;
 }
 
+/**
+ * Provisions the local static server (unless `E2E_TARGET_URL` is set), a temp
+ * download directory, and a headless Chromium browser, tearing everything down
+ * reliably in a `finally` block.
+ */
 export async function withE2eEnvironment(fn: (env: E2eEnvironment) => Promise<void>): Promise<void> {
   const executablePath = CHROMIUM_CANDIDATES.find((p) => existsSync(p));
   assert(executablePath, "No se encontró un binario de Chromium para ejecutar las pruebas E2E.");
@@ -179,6 +199,7 @@ export async function withE2eEnvironment(fn: (env: E2eEnvironment) => Promise<vo
   }
 }
 
+/** Convenience wrapper allowing an individual `*.e2e.ts` file to run standalone via Bun. */
 export async function runStandaloneSpec(spec: E2eSpec): Promise<void> {
   await withE2eEnvironment(async (env) => {
     await spec.run(env);

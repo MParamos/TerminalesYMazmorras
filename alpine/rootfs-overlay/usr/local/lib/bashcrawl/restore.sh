@@ -1,10 +1,16 @@
 #!/bin/bash
-# Máquina de estados de restauración por bloques (RESTORE_BEGIN / RESTORE_CHUNK / RESTORE_COMMIT).
+# Chunked checkpoint restore state machine (`RESTORE_BEGIN` / `RESTORE_CHUNK` / `RESTORE_COMMIT`).
+# Security guarantees before touching the player's home directory:
+#   - Verifies chunk sequence order and full SHA-256 checksum of the reassembled `.tar.gz`.
+#   - Rejects absolute paths or `..` traversal in tar headers.
+#   - Extracts as unprivileged UID 1000 (`$ACTIVE_USER`) into a staging directory.
+#   - Rejects any extracted symlink whose target escapes the unpacked `entrada/` root.
 
 expected_chunks=0
 expected_sha256=""
 next_seq=0
 
+# Initializes a chunked restore session after validating total chunk count and SHA-256 hex digest.
 handle_restore_begin() {
     local total="$1"
     local sha="$2"
@@ -25,6 +31,7 @@ handle_restore_begin() {
     printf 'RESTORE_READY\n' >&3
 }
 
+# Appends one strictly ordered base64 slice (`seq == next_seq`) to the staged archive.
 handle_restore_chunk() {
     local seq="$1"
     local payload="$2"
@@ -37,6 +44,7 @@ handle_restore_chunk() {
     printf 'RESTORE_OK %s\n' "$seq" >&3
 }
 
+# Inspects tar archive entries prior to extraction, rejecting absolute paths or `..` segments.
 validate_tar_entries() {
     local archive_path="$1"
     local entry=""
@@ -50,6 +58,7 @@ validate_tar_entries() {
     return 0
 }
 
+# Audits every symlink under `$1` to ensure relative targets stay strictly within `$1`.
 validate_unpacked_symlinks() {
     local base_dir="$1"
     local link_path=""
@@ -89,6 +98,7 @@ validate_unpacked_symlinks() {
     return 0
 }
 
+# Copies a non-symlink optional dotfile from the staging unpack directory, or writes a default fallback.
 restore_optional_file() {
     local src="$1"
     local dest="$2"
@@ -102,6 +112,7 @@ restore_optional_file() {
     fi
 }
 
+# Decodes, verifies, safely unpacks, and swaps in the restored dungeon + dotfiles, then respawns the player shell.
 handle_restore_commit() {
     if [ "$expected_chunks" -eq 0 ] || [ "$next_seq" -ne "$expected_chunks" ]; then
         printf 'RESTORE_ERR incomplete_chunks\n' >&3
@@ -166,6 +177,7 @@ handle_restore_commit() {
     expected_sha256=""
     next_seq=0
 
+    # Terminate UID 1000 shells so BusyBox init respawns `bashcrawl-login` and applies `.bashcrawl_resume.env`.
     kill_player_processes KILL
     printf 'RESTORE_OK\n' >&3
 }

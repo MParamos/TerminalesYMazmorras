@@ -1,3 +1,11 @@
+/**
+ * Unit tests for `web/src/domain/posixTar.ts`.
+ *
+ * Verifies round-trip POSIX ustar serialization and parsing for regular files, hidden
+ * dotfiles, executable permissions (`0755`), UTF-8 paths and contents, symlinks, and
+ * 512-byte block alignment.
+ */
+
 import { describe, expect, test } from "bun:test";
 import { buildPosixTar, parsePosixTar, type TarEntry } from "../../web/src/domain/posixTar";
 

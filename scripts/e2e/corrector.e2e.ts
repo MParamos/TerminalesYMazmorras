@@ -1,3 +1,10 @@
+/**
+ * @file E2E specification for the local batch submission grader (`/corrector` and `/corrector/`):
+ * verifies mixed Easy/Hard/corrupt ZIP ingestion, duplicate detection, custom teacher labels,
+ * Andalusia 4º ESO Digitalization competency grading, CSV export, footer parity, reactive
+ * ES/EN/FR translation with preserved accordion state, and zero browser storage or PII leaks.
+ */
+
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "fflate";
@@ -9,6 +16,7 @@ import { assert, runStandaloneSpec, type E2eSpec } from "./helpers";
 
 const enc = new TextEncoder();
 
+/** Returns a zeroed-out Hard Mode milestone object for synthetic save fixtures. */
 function emptyMilestones(): MilestoneStatus {
   return {
     capillaVisible: false,
@@ -37,6 +45,7 @@ function emptyMilestones(): MilestoneStatus {
   };
 }
 
+/** Synthesizes a valid student submission `.zip` on disk using `buildSaveZip`. */
 async function createSampleZipFile(params: {
   outPath: string;
   student: StudentProfile;
@@ -98,6 +107,7 @@ async function createSampleZipFile(params: {
   writeFileSync(params.outPath, built.zipBytes);
 }
 
+/** End-to-end suite exercising the batch grader UI, competency evaluation, exports, and i18n. */
 export const correctorSpec: E2eSpec = {
   name: "corrector",
   async run(env) {
@@ -155,7 +165,7 @@ export const correctorSpec: E2eSpec = {
 
     await env.withTrackedPage(
       async (page) => {
-        // Comprobar acceso tanto en /corrector como en /corrector/
+        // Verify access at both `/corrector` and `/corrector/`.
         for (const correctorUrl of [`${baseNoSlash}/corrector`, `${baseNoSlash}/corrector/`]) {
           const res = await page.goto(correctorUrl, { waitUntil: "domcontentloaded" });
           assert(res && res.status() === 200, `Estado HTTP inesperado en ${correctorUrl}: ${res?.status()}`);
@@ -174,7 +184,7 @@ export const correctorSpec: E2eSpec = {
           `Contadores iniciales inesperados: ${JSON.stringify(await getFilterTexts())}`,
         );
 
-        // Subir lote mixto (Fácil + Difícil + Corrupto) en un solo paso
+        // Upload a mixed batch (Easy + Hard + corrupt ZIP) in a single operation.
         await page.setInputFiles("#zipFilesInput", [easyZipPath, hardZipPath, corruptZipPath]);
         await page.waitForSelector("#tableWrapper:not(.is-hidden)", { timeout: 5000 });
 
@@ -185,7 +195,7 @@ export const correctorSpec: E2eSpec = {
           `Contadores tras primera tanda inesperados: ${JSON.stringify(await getFilterTexts())}`,
         );
 
-        // Arrastrar una segunda tanda adicional y verificar que los contadores suman en vivo (y detectan ZIP duplicado)
+        // Append a second batch and verify filter counters update live (including duplicate ZIP detection).
         await page.setInputFiles("#zipFilesInput", [easyZipPath]);
         await page.waitForFunction(() => document.querySelectorAll("#resultsBody tr.submission-row").length === 4, undefined, {
           timeout: 5000,
@@ -197,7 +207,7 @@ export const correctorSpec: E2eSpec = {
           `Contadores tras segunda tanda inesperados: ${JSON.stringify(await getFilterTexts())}`,
         );
 
-        // Quitar la copia añadida para continuar con el lote limpio de 3 entregas
+        // Remove the duplicate row to continue with the clean 3-submission batch.
         await page.locator("#resultsBody tr.submission-row").last().locator("[data-remove-id]").click();
         assert(
           (await getFilterTexts()).join(" | ") ===
@@ -211,16 +221,16 @@ export const correctorSpec: E2eSpec = {
           `Resumen mixto inesperado: ${summaryText}`,
         );
 
-        // Asignar nombre personalizado al primer alumno (en local)
+        // Assign a custom local teacher label to the first student row.
         const firstLabelInput = page.locator("#resultsBody tr.submission-row").first().locator(".teacher-label-input");
         await firstLabelInput.fill("Colero, Esther (Real 4A)");
         await firstLabelInput.blur();
 
-        // Por defecto "Nada": sin leyenda competencial ni columnas CE
+        // Default "None" mode: no competency legend and no CE columns.
         assert((await page.locator("#competencyLegend:not(.is-hidden)").count()) === 0, "Con Nada la leyenda debe estar oculta");
         assert((await page.locator("#resultsHeadRow th.col-comp").count()) === 0, "Con Nada no debe haber columnas competenciales");
 
-        // Seleccionar "4º ESO Digitalización Andalucía": aparece leyenda completa, columnas CE/criterios y desglose en detalles
+        // Select "4º ESO Digitalización Andalucía": reveals full legend, CE/criteria columns, and detail breakdown.
         await page.selectOption("#competencySelect", "dig-4eso-andalucia");
         await page.waitForSelector("#competencyLegend:not(.is-hidden)", { timeout: 3000 });
         const legendText = (await page.locator("#competencyLegend").textContent()) ?? "";
@@ -232,7 +242,7 @@ export const correctorSpec: E2eSpec = {
           `Falta texto completo de criterios en #competencyLegend: ${legendText.slice(0, 300)}`,
         );
 
-        // Los dos accordions de correspondencia hitos-CE deben estar presentes y cerrados por defecto
+        // Both milestone-to-CE mapping accordions must exist and start collapsed.
         const easyAccordion = page.locator('#competencyLegend details.legend-mapping-accordion[data-mapping-difficulty="easy"]');
         const hardAccordion = page.locator('#competencyLegend details.legend-mapping-accordion[data-mapping-difficulty="hard"]');
         assert((await easyAccordion.count()) === 1 && (await hardAccordion.count()) === 1, "Faltan los accordions de correspondencia fácil/difícil");
@@ -253,7 +263,7 @@ export const correctorSpec: E2eSpec = {
           `Cabeceras competenciales inesperadas: ${JSON.stringify(compHeaders)}`,
         );
 
-        // El alumno Fácil 10/10 debe tener 10.00 en CE1 y CE2
+        // A 10/10 Easy Mode submission must score 10.00 on both CE1 and CE2.
         const firstRowCe1 = (
           await page.locator('#resultsBody tr.submission-row').first().locator('td[data-comp-code="CE1"]').textContent()
         )?.trim();
@@ -262,7 +272,7 @@ export const correctorSpec: E2eSpec = {
         )?.trim();
         assert(firstRowCe1 === "10.00" && firstRowCe2 === "10.00", `CE esperados 10.00 en Fácil 10/10: CE1=${firstRowCe1} CE2=${firstRowCe2}`);
 
-        // Desplegar detalles del primer alumno y verificar checklist de 10 hitos + desglose competencial + informe .txt incrustado
+        // Expand the first student's detail row: verify 10-milestone checklist, CE breakdown, and embedded .txt report.
         await page.locator("#resultsBody tr.submission-row").first().locator("[data-toggle-detail]").click();
         assert(
           (await page.locator("#resultsBody tr.detail-row .detail-check-item.is-done").count()) === 10,
@@ -283,7 +293,7 @@ export const correctorSpec: E2eSpec = {
           `El informe .txt incrustado no muestra el contenido esperado: ${embeddedReportPre.slice(0, 200)}`,
         );
 
-        // Filtrar por Modo Difícil y volver a Todos
+        // Filter by Hard Mode and return to All.
         await page.click('.filter-chip[data-filter="hard"]');
         assert(
           (await page.locator("#resultsBody tr.submission-row").count()) === 1,
@@ -292,7 +302,7 @@ export const correctorSpec: E2eSpec = {
         await page.click('.filter-chip[data-filter="all"]');
         assert((await page.locator("#resultsBody tr.submission-row").count()) === 3, "El filtro Todos debe mostrar 3 filas");
 
-        // Exportar CSV con evaluación competencial activa y comprobar columnas CE1..2.3
+        // Export CSV with competency rubric enabled and verify CE1..2.3 columns.
         const [csvDownload] = await Promise.all([
           page.waitForEvent("download", { timeout: 10000 }),
           page.click("#exportCsvBtn"),
@@ -306,12 +316,12 @@ export const correctorSpec: E2eSpec = {
         assert(csvText.includes(";Nota /10;CE1;1.2;1.3;CE2;2.2;2.3;"), "Faltan columnas competenciales en el CSV");
         assert(csvText.includes("10.00"), "Falta nota 10.00 en el CSV");
 
-        // Volver a "Nada" oculta leyenda y columnas competenciales
+        // Switching back to "None" hides the legend and competency columns.
         await page.selectOption("#competencySelect", "");
         assert((await page.locator("#competencyLegend:not(.is-hidden)").count()) === 0, "Al volver a Nada debe ocultarse la leyenda");
         assert((await page.locator("#resultsHeadRow th.col-comp").count()) === 0, "Al volver a Nada deben ocultarse las columnas CE");
 
-        // Verificar que el pie de página comparte identidad, logo, licencias y contacto con el simulador
+        // Verify footer shares brand identity, logo, license links, and contact with the simulator.
         const footerText = (await page.locator("#correctorFooter").textContent()) ?? "";
         assert(footerText.includes("Miguel Páramos"), "Falta autoría Miguel Páramos en el pie del corrector");
         assert(footerText.includes("Bashcrawl") && footerText.includes("fflate"), "Faltan atribuciones en el pie del corrector");
@@ -325,9 +335,9 @@ export const correctorSpec: E2eSpec = {
           `Logo del pie inesperado en /corrector: ${JSON.stringify(footerLogo)}`,
         );
 
-        // Probar traducción reactiva ES -> EN -> FR -> ES usando las banderas, preservando accordions abiertos y propagando ?lang=
+        // Test reactive ES -> EN -> FR -> ES translation via flag buttons, preserving open accordions and `?lang=`.
         await page.selectOption("#competencySelect", "dig-4eso-andalucia");
-        // Abrir el accordion de modo fácil antes de cambiar a inglés para comprobar que permanece abierto
+        // Open the Easy Mode accordion before switching to English to assert it stays open across re-renders.
         await page.locator('#competencyLegend details[data-mapping-difficulty="easy"] summary').click();
         assert(
           (await page.locator('#competencyLegend details[data-mapping-difficulty="easy"]').getAttribute("open")) !== null,
@@ -414,7 +424,7 @@ export const correctorSpec: E2eSpec = {
           "El corrector no volvió correctamente a español",
         );
 
-        // Cero almacenamiento persistente en el navegador
+        // Assert zero persistent browser storage usage.
         const storage = await page.evaluate(() => ({
           local: window.localStorage.length,
           session: window.sessionStorage.length,

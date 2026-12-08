@@ -1,4 +1,7 @@
 #!/bin/sh
+# Passwordless autologin wrapper invoked by `/etc/inittab` on `ttyS0`.
+# Reads the active student username written to `/run/bashcrawl_user` by
+# `bashcrawl-audit-daemon` (falling back to `aventurero`) and launches a login shell.
 export TERM=xterm-256color
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
