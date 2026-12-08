@@ -11,6 +11,7 @@ export type SubmissionWarningCode =
   | "fast_completion"
   | "zero_history_with_progress"
   | "signature_name_mismatch"
+  | "unsafe_symlink"
   | "duplicate_zip"
   | "duplicate_history";
 
@@ -147,6 +148,35 @@ export function allWarnings(submission: GradedSubmission): readonly SubmissionWa
   return [...submission.localWarnings, ...submission.batchWarnings];
 }
 
+export const MAX_LABELS_JSON_BYTES = 2 * 1024 * 1024;
+
+export function createOversizedSubmissionError(
+  fileName: string,
+  fileSizeBytes: number,
+  maxBytes: number,
+  loadedAtOrder = 0,
+  customMessage?: string,
+): GradedSubmissionError {
+  const id = `${loadedAtOrder}-${Math.random().toString(36).slice(2, 10)}`;
+  const maxMb = Math.round(maxBytes / (1024 * 1024));
+  const actualMb = (fileSizeBytes / (1024 * 1024)).toFixed(1);
+  return {
+    status: "error",
+    id,
+    fileName,
+    fileSizeBytes,
+    zipSha256: `oversized-${loadedAtOrder}-${fileSizeBytes}`,
+    teacherLabel: defaultLabelFromFilename(fileName),
+    teacherNotes: "",
+    loadedAtOrder,
+    errorMessage:
+      customMessage ??
+      `El archivo supera el límite seguro de ${maxMb} MiB (${actualMb} MiB) y no se cargó en memoria.`,
+    localWarnings: [],
+    batchWarnings: [],
+  };
+}
+
 export async function gradeSubmissionZip(
   fileName: string,
   zipBytes: Uint8Array,
@@ -164,7 +194,7 @@ export async function gradeSubmissionZip(
       lang,
       visitedRooms: inspected.visitedRooms,
       files: inspected.filesByRelPath,
-      posixManifest: inspected.state.posixManifest,
+      posixManifest: inspected.effectivePosixManifest,
       sessionEnvText: inspected.sessionEnvText,
     });
     const checklist = buildChecklist(snapshot);
@@ -191,6 +221,16 @@ export async function gradeSubmissionZip(
         code: "integrity_mismatch",
         severity: "error",
         message: "El hash SHA-256 interno no coincide: algún archivo del .zip fue alterado tras el guardado.",
+      });
+    }
+
+    if (inspected.skippedUnsafeSymlinks.length > 0) {
+      const paths = inspected.skippedUnsafeSymlinks.join(", ");
+      localWarnings.push({
+        code: "unsafe_symlink",
+        severity: "warn",
+        message: `Se omitió algún enlace simbólico fuera de entrada/ (${inspected.skippedUnsafeSymlinks.length}): ${paths}.`,
+        params: { count: inspected.skippedUnsafeSymlinks.length, paths },
       });
     }
 

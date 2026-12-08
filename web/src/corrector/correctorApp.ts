@@ -3,16 +3,19 @@ import {
   analyzeBatchForensics,
   buildBatchCsv,
   buildBatchTsv,
+  createOversizedSubmissionError,
   exportTeacherLabelsJson,
   formatDuration,
   getFilterCounts,
   gradeSubmissionZip,
+  MAX_LABELS_JSON_BYTES,
   parseTeacherLabelsJson,
   summarizeBatch,
   type GradedSubmission,
   type GradedSubmissionOk,
   type TeacherLabelMap,
 } from "../domain/batchGrader";
+import { MAX_SAVE_ZIP_BYTES } from "../domain/zipArchiveCodec";
 import { COMPETENCY_FRAMEWORKS, getCompetencyFrameworkById } from "../domain/competencies/registry";
 import type { CompetencyFramework } from "../domain/competencies/types";
 import {
@@ -478,17 +481,28 @@ function bootstrapCorrector(): void {
     const files = Array.from(fileList);
     if (files.length === 0) return;
 
+    const lang = i18n.getLang();
+    const maxMb = Math.round(MAX_SAVE_ZIP_BYTES / (1024 * 1024));
     let added = 0;
     for (const file of files) {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let graded = await gradeSubmissionZip(file.name, bytes, nextOrder++);
-      const savedOverride = savedLabelOverrides[graded.zipSha256];
-      if (savedOverride) {
-        graded = {
-          ...graded,
-          teacherLabel: savedOverride.teacherLabel || graded.teacherLabel,
-          teacherNotes: savedOverride.teacherNotes || graded.teacherNotes,
-        };
+      let graded: GradedSubmission;
+      if (file.size > MAX_SAVE_ZIP_BYTES) {
+        const msg = tc(lang, "err_zip_too_large_preflight", {
+          maxMb,
+          actualMb: (file.size / (1024 * 1024)).toFixed(1),
+        });
+        graded = createOversizedSubmissionError(file.name, file.size, MAX_SAVE_ZIP_BYTES, nextOrder++, msg);
+      } else {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        graded = await gradeSubmissionZip(file.name, bytes, nextOrder++);
+        const savedOverride = savedLabelOverrides[graded.zipSha256];
+        if (savedOverride) {
+          graded = {
+            ...graded,
+            teacherLabel: savedOverride.teacherLabel || graded.teacherLabel,
+            teacherNotes: savedOverride.teacherNotes || graded.teacherNotes,
+          };
+        }
       }
       submissions.push(graded);
       added += 1;
@@ -650,6 +664,13 @@ function bootstrapCorrector(): void {
     importLabelsInput.value = "";
     if (!file) return;
     const lang = i18n.getLang();
+    if (file.size > MAX_LABELS_JSON_BYTES) {
+      showToast(
+        tc(lang, "toast_labels_too_large", { maxMb: Math.round(MAX_LABELS_JSON_BYTES / (1024 * 1024)) }),
+        true,
+      );
+      return;
+    }
     try {
       const parsed = parseTeacherLabelsJson(await file.text());
       savedLabelOverrides = { ...savedLabelOverrides, ...parsed };

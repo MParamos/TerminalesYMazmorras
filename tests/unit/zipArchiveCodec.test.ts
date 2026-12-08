@@ -534,4 +534,86 @@ describe("zipArchiveCodec", () => {
     );
     expect(() => safeUnzipSaveEntries(rootBomb, { includeRootReport: true })).toThrow(/tamaño máximo/);
   });
+
+  test("normaliza symlinks absolutos internos a relativos al guardar y omite symlinks externos sin romper el .zip", async () => {
+    const { inspectSaveZipForGrading, normalizeSymlinkTargetForSave } = await import(
+      "../../web/src/domain/zipArchiveCodec"
+    );
+
+    expect(
+      normalizeSymlinkTargetForSave(
+        "sotano/armeria/camara/portal",
+        "/home/esther/terminales y mazmorras/entrada/capilla/patio/aviario/salon",
+      ),
+    ).toBe("../../../capilla/patio/aviario/salon");
+    expect(
+      normalizeSymlinkTargetForSave(
+        "cellar/armoury/chamber/portal",
+        "/home/hugo/dungeons and terminals/entrance/chapel/courtyard/aviary/hall",
+      ),
+    ).toBe("../../../chapel/courtyard/aviary/hall");
+    expect(normalizeSymlinkTargetForSave("portal", "/home/esther/terminales y mazmorras/entrada")).toBe(".");
+    expect(normalizeSymlinkTargetForSave("sotano/link", "/etc/passwd")).toBeNull();
+    expect(normalizeSymlinkTargetForSave("sotano/link", "../../../../etc/shadow")).toBeNull();
+    expect(
+      normalizeSymlinkTargetForSave(
+        "sotano/link",
+        "/home/esther/terminales y mazmorras/entrada/../../../../etc/passwd",
+      ),
+    ).toBeNull();
+
+    // buildSaveZip convierte symlink absoluto interno en relativo y descarta el externo (/etc/passwd)
+    const tar = buildPosixTar([
+      { name: "terminales y mazmorras", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+      { name: "terminales y mazmorras/entrada", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+      { name: "terminales y mazmorras/entrada/sotano", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+      { name: "terminales y mazmorras/entrada/sotano/armeria", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+      { name: "terminales y mazmorras/entrada/sotano/armeria/camara", type: "dir", mode: 0o755, content: new Uint8Array(0) },
+      {
+        name: "terminales y mazmorras/entrada/sotano/armeria/camara/portal",
+        type: "symlink",
+        mode: 0o777,
+        content: new Uint8Array(0),
+        linkTarget: "/home/esther/terminales y mazmorras/entrada/capilla/patio/aviario/salon",
+      },
+      {
+        name: "terminales y mazmorras/entrada/malo",
+        type: "symlink",
+        mode: 0o777,
+        content: new Uint8Array(0),
+        linkTarget: "/etc/passwd",
+      },
+      { name: ".bash_history", type: "file", mode: 0o600, content: enc.encode("ls\n") },
+      { name: ".bashcrawl_session.env", type: "file", mode: 0o644, content: enc.encode("I=\nHP=15\n") },
+    ]);
+
+    const built = await buildSaveZip({
+      student: { firstName: "Enrique", lastName: "Cido", group: "4º ESO A" },
+      audit: { ...createSampleAudit(), checkpointTarGzBytes: gzipSync(tar) },
+      sessionStartedAtIso: "2026-12-08T09:00:00.000Z",
+      savedAtIso: "2026-12-08T09:30:00.000Z",
+      priorTranscript: "",
+      currentRawTranscript: "ls\n",
+    });
+
+    // Tanto parseSaveZip (reanudar) como inspectSaveZipForGrading (corrector) aceptan el .zip resultante
+    const resumed = await parseSaveZip(built.zipBytes);
+    const portalEntry = resumed.state.posixManifest.find((m) => m.path === "sotano/armeria/camara/portal");
+    expect(portalEntry?.linkTarget).toBe("../../../capilla/patio/aviario/salon");
+    expect(resumed.state.posixManifest.some((m) => m.path === "malo")).toBe(false);
+
+    // Y en un .zip legado que sí traiga un symlink externo en estado.json:
+    // parseSaveZip sigue rechazándolo (estricto), pero inspectSaveZipForGrading lo omite con aviso sin romper la nota
+    const legacyEntries = unzipSync(built.zipBytes);
+    const legacyState = JSON.parse(dec.decode(legacyEntries["partida/estado.json"]!));
+    legacyState.posixManifest.push({ path: "escape", type: "symlink", mode: 0o777, linkTarget: "/etc/hosts" });
+    legacyEntries["partida/estado.json"] = enc.encode(JSON.stringify(legacyState));
+    const legacyZip = zipSync(legacyEntries);
+
+    await expect(parseSaveZip(legacyZip)).rejects.toMatchObject({ code: "zip_err_invalid_manifest_path" });
+    const inspected = await inspectSaveZipForGrading(legacyZip);
+    expect(inspected.skippedUnsafeSymlinks).toEqual(["escape -> /etc/hosts"]);
+    expect(inspected.effectivePosixManifest.some((m) => m.path === "escape")).toBe(false);
+    expect(inspected.effectivePosixManifest.some((m) => m.path === "sotano/armeria/camara/portal")).toBe(true);
+  });
 });

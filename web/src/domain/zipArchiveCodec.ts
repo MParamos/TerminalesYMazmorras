@@ -235,12 +235,15 @@ export async function buildSaveZip(params: BuildSaveZipParams): Promise<BuiltSav
       posixManifest.push({ path: relPath, type: "dir", mode: entry.mode || 0o755 });
       zipEntries[`${ZIP_ENTRADA_PREFIX}/${relPath}/`] = new Uint8Array(0);
     } else if (entry.type === "symlink") {
-      posixManifest.push({
-        path: relPath,
-        type: "symlink",
-        mode: entry.mode || 0o777,
-        linkTarget: entry.linkTarget ?? "",
-      });
+      const safeTarget = normalizeSymlinkTargetForSave(relPath, entry.linkTarget ?? "");
+      if (safeTarget !== null) {
+        posixManifest.push({
+          path: relPath,
+          type: "symlink",
+          mode: entry.mode || 0o777,
+          linkTarget: safeTarget,
+        });
+      }
     } else if (entry.type === "file") {
       posixManifest.push({ path: relPath, type: "file", mode: entry.mode || 0o644 });
       fileContentsByRelPath.set(relPath, entry.content);
@@ -323,6 +326,68 @@ export function isSafeSymlinkTarget(linkRelPath: string, linkTarget: string): bo
     }
   }
   return true;
+}
+
+/**
+ * Normaliza el destino de un enlace simbólico al guardar o inspeccionar:
+ * - Si ya es relativo y permanece dentro de `entrada/`, lo conserva tal cual.
+ * - Si es absoluto y apunta dentro de `/home/<usuario>/<carpeta_juego>/<entrada>/...`,
+ *   lo convierte a una ruta relativa segura respecto al enlace.
+ * - Si apunta fuera de `entrada/` (p. ej. `/etc/passwd` o `../../../../etc`), devuelve `null`.
+ */
+export function normalizeSymlinkTargetForSave(linkRelPath: string, rawTarget: string): string | null {
+  if (!rawTarget || rawTarget.includes("\\") || rawTarget.includes("\0")) {
+    return null;
+  }
+  if (!rawTarget.startsWith("/")) {
+    return isSafeSymlinkTarget(linkRelPath, rawTarget) ? rawTarget : null;
+  }
+
+  const absSegments: string[] = [];
+  for (const seg of rawTarget.split("/")) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") {
+      absSegments.pop();
+    } else {
+      absSegments.push(seg);
+    }
+  }
+  if (absSegments.length < 3 || absSegments[0] !== "home") {
+    return null;
+  }
+
+  const afterHome = absSegments.slice(2).join("/");
+  let targetRelSegments: string[] | null = null;
+  for (const prefix of ENTRADA_TAR_PREFIXES) {
+    if (afterHome === prefix) {
+      targetRelSegments = [];
+      break;
+    }
+    if (afterHome.startsWith(`${prefix}/`)) {
+      const tail = afterHome.slice(prefix.length + 1);
+      targetRelSegments = tail ? tail.split("/") : [];
+      break;
+    }
+  }
+  if (targetRelSegments === null) {
+    return null;
+  }
+
+  const parentSegments = linkRelPath.split("/").slice(0, -1).filter((s) => s.length > 0);
+  let common = 0;
+  while (
+    common < parentSegments.length &&
+    common < targetRelSegments.length &&
+    parentSegments[common] === targetRelSegments[common]
+  ) {
+    common += 1;
+  }
+
+  const upParts = Array<string>(parentSegments.length - common).fill("..");
+  const downParts = targetRelSegments.slice(common);
+  const relParts = [...upParts, ...downParts];
+  const relativeTarget = relParts.length > 0 ? relParts.join("/") : ".";
+  return isSafeSymlinkTarget(linkRelPath, relativeTarget) ? relativeTarget : null;
 }
 
 function hasSymlinkAncestor(relPath: string, symlinkPaths: ReadonlySet<string>): boolean {
@@ -491,6 +556,8 @@ export function safeUnzipSaveEntries(
 
 export interface InspectedSaveZip {
   readonly state: SavedGameStateJson;
+  readonly effectivePosixManifest: readonly PosixManifestEntry[];
+  readonly skippedUnsafeSymlinks: readonly string[];
   readonly integrityValid: boolean;
   readonly zipSha256: string;
   readonly filesByRelPath: ReadonlyMap<string, Uint8Array>;
@@ -502,6 +569,8 @@ export interface InspectedSaveZip {
 
 interface ExtractedSaveCore {
   readonly state: SavedGameStateJson;
+  readonly effectivePosixManifest: readonly PosixManifestEntry[];
+  readonly skippedUnsafeSymlinks: readonly string[];
   readonly integrityValid: boolean;
   readonly historyBytes: Uint8Array;
   readonly sessionEnvBytes: Uint8Array;
@@ -511,9 +580,17 @@ interface ExtractedSaveCore {
   readonly embeddedReportText: string | null;
 }
 
+interface ExtractCoreOptions extends SafeUnzipOptions {
+  /**
+   * Si es `true` (solo inspección en `/corrector`), normaliza symlinks absolutos internos
+   * y omite symlinks externos registrándolos en `skippedUnsafeSymlinks` en lugar de abortar.
+   */
+  readonly allowUnsafeSymlinks?: boolean;
+}
+
 async function extractAndValidateSaveCore(
   zipBytes: Uint8Array,
-  options: SafeUnzipOptions = {},
+  options: ExtractCoreOptions = {},
 ): Promise<ExtractedSaveCore> {
   const extracted = safeUnzipSaveEntries(zipBytes, options);
 
@@ -563,13 +640,18 @@ async function extractAndValidateSaveCore(
   }
 
   const fileContentsByRelPath = new Map<string, Uint8Array>();
+  const effectivePosixManifest: PosixManifestEntry[] = [];
+  const skippedUnsafeSymlinks: string[] = [];
   const tarEntries: TarEntry[] = [
     { name: gameDir, type: "dir", mode: 0o755, content: new Uint8Array(0) },
     { name: entradaPrefix, type: "dir", mode: 0o755, content: new Uint8Array(0) },
   ];
 
   for (const item of parsedState.posixManifest) {
-    if (item.path === "") continue;
+    if (item.path === "") {
+      effectivePosixManifest.push(item);
+      continue;
+    }
     if (hasSymlinkAncestor(item.path, symlinkPaths)) {
       throw new SaveZipError(
         "zip_err_invalid_manifest_path",
@@ -580,6 +662,7 @@ async function extractAndValidateSaveCore(
 
     const tarName = `${entradaPrefix}/${item.path}`;
     if (item.type === "dir") {
+      effectivePosixManifest.push(item);
       tarEntries.push({
         name: tarName,
         type: "dir",
@@ -588,19 +671,28 @@ async function extractAndValidateSaveCore(
       });
     } else if (item.type === "symlink") {
       const linkTarget = item.linkTarget ?? "";
-      if (!isSafeSymlinkTarget(item.path, linkTarget)) {
+      let resolvedTarget: string | null = isSafeSymlinkTarget(item.path, linkTarget) ? linkTarget : null;
+      if (resolvedTarget === null && options.allowUnsafeSymlinks) {
+        resolvedTarget = normalizeSymlinkTargetForSave(item.path, linkTarget);
+        if (resolvedTarget === null) {
+          skippedUnsafeSymlinks.push(`${item.path} -> ${linkTarget}`);
+          continue;
+        }
+      }
+      if (resolvedTarget === null) {
         throw new SaveZipError(
           "zip_err_invalid_manifest_path",
           `Ruta inválida en el manifiesto de partida: ${item.path}`,
           { path: `${item.path} -> ${linkTarget}` },
         );
       }
+      effectivePosixManifest.push({ ...item, linkTarget: resolvedTarget });
       tarEntries.push({
         name: tarName,
         type: "symlink",
         mode: item.mode || 0o777,
         content: new Uint8Array(0),
-        linkTarget,
+        linkTarget: resolvedTarget,
       });
     } else if (item.type === "file") {
       const zipPath = `${ZIP_ENTRADA_PREFIX}/${item.path}`;
@@ -612,6 +704,7 @@ async function extractAndValidateSaveCore(
           { path: zipPath },
         );
       }
+      effectivePosixManifest.push(item);
       fileContentsByRelPath.set(item.path, content);
       tarEntries.push({
         name: tarName,
@@ -642,6 +735,8 @@ async function extractAndValidateSaveCore(
 
   return {
     state: parsedState,
+    effectivePosixManifest,
+    skippedUnsafeSymlinks,
     integrityValid: expectedSha === parsedState.integritySha256,
     historyBytes,
     sessionEnvBytes,
@@ -654,7 +749,7 @@ async function extractAndValidateSaveCore(
 
 export async function inspectSaveZipForGrading(zipBytes: Uint8Array): Promise<InspectedSaveZip> {
   const [core, zipSha256] = await Promise.all([
-    extractAndValidateSaveCore(zipBytes, { includeRootReport: true }),
+    extractAndValidateSaveCore(zipBytes, { includeRootReport: true, allowUnsafeSymlinks: true }),
     sha256Hex([zipBytes]),
   ]);
   const visitedRaw = core.visitedBytes ? decoder.decode(core.visitedBytes) : "";
@@ -666,6 +761,8 @@ export async function inspectSaveZipForGrading(zipBytes: Uint8Array): Promise<In
 
   return {
     state: core.state,
+    effectivePosixManifest: core.effectivePosixManifest,
+    skippedUnsafeSymlinks: core.skippedUnsafeSymlinks,
     integrityValid: core.integrityValid,
     zipSha256,
     filesByRelPath: core.fileContentsByRelPath,

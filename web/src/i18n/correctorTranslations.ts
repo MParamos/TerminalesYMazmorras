@@ -107,6 +107,7 @@ const CORRECTOR_ES = {
   warning_short_fast: "Ritmo inusual",
   warning_short_zero_history: "Sin historial",
   warning_short_signature: "Firma distinta",
+  warning_short_unsafe_symlink: "Enlace omitido",
 
   warning_msg_integrity:
     "El hash SHA-256 interno no coincide: algún archivo del .zip fue alterado tras el guardado.",
@@ -114,6 +115,8 @@ const CORRECTOR_ES = {
   warning_msg_fast: "Ritmo inusual: {done}/{total} hitos en {duration} con {commands} comandos.",
   warning_msg_signature:
     "La firma encontrada en la mazmorra no coincide con el nombre/apellidos registrados en la partida.",
+  warning_msg_unsafe_symlink:
+    "Se omitió algún enlace simbólico fuera de entrada/ ({count}): {paths}.",
   warning_msg_duplicate_zip: "Archivo .zip idéntico (SHA-256) a: {peers}.",
   warning_msg_duplicate_history: "Secuencia de comandos (.bash_history) idéntica a: {peers}.",
 
@@ -142,7 +145,10 @@ const CORRECTOR_ES = {
   toast_tsv_failed: "No se pudo acceder al portapapeles. Usa Exportar CSV.",
   toast_labels_exported: "Nombres y observaciones guardados en archivo .json local.",
   toast_labels_imported: "Etiquetas cargadas ({total} en archivo, {applied} aplicadas al lote actual).",
+  toast_labels_too_large: "El archivo de etiquetas supera el límite seguro de {maxMb} MiB y no se cargó.",
   toast_batch_cleared: "Lote limpiado.",
+  err_zip_too_large_preflight:
+    "El archivo supera el límite seguro de {maxMb} MiB ({actualMb} MiB) y no se cargó en memoria.",
 
   export_csv_filename: "Correccion_Terminales_Y_Mazmorras_{date}.csv",
   export_labels_filename: "Etiquetas_Corrector_{date}.json",
@@ -281,6 +287,7 @@ const CORRECTOR_EN: Record<CorrectorTranslationKey, string> = {
   warning_short_fast: "Unusual pace",
   warning_short_zero_history: "No history",
   warning_short_signature: "Signature mismatch",
+  warning_short_unsafe_symlink: "Symlink skipped",
 
   warning_msg_integrity:
     "Internal SHA-256 hash mismatch: a file inside the .zip was modified after saving.",
@@ -288,6 +295,8 @@ const CORRECTOR_EN: Record<CorrectorTranslationKey, string> = {
   warning_msg_fast: "Unusual pace: {done}/{total} milestones in {duration} with {commands} commands.",
   warning_msg_signature:
     "The signature found in the dungeon does not match the student name registered in the save.",
+  warning_msg_unsafe_symlink:
+    "Skipped symlink(s) pointing outside entrance/ ({count}): {paths}.",
   warning_msg_duplicate_zip: "Identical .zip file (SHA-256) to: {peers}.",
   warning_msg_duplicate_history: "Identical command sequence (.bash_history) to: {peers}.",
 
@@ -316,7 +325,10 @@ const CORRECTOR_EN: Record<CorrectorTranslationKey, string> = {
   toast_tsv_failed: "Could not access the clipboard. Use Export CSV instead.",
   toast_labels_exported: "Names and notes saved to local .json file.",
   toast_labels_imported: "Labels loaded ({total} in file, {applied} applied to current batch).",
+  toast_labels_too_large: "The labels file exceeds the safe {maxMb} MiB limit and was not loaded.",
   toast_batch_cleared: "Batch cleared.",
+  err_zip_too_large_preflight:
+    "File exceeds the safe {maxMb} MiB limit ({actualMb} MiB) and was not loaded into memory.",
 
   export_csv_filename: "Grading_Dungeons_And_Terminals_{date}.csv",
   export_labels_filename: "Grader_Labels_{date}.json",
@@ -453,6 +465,7 @@ const CORRECTOR_FR: Record<CorrectorTranslationKey, string> = {
   warning_short_fast: "Rythme inhabituel",
   warning_short_zero_history: "Sans historique",
   warning_short_signature: "Signature différente",
+  warning_short_unsafe_symlink: "Lien ignoré",
 
   warning_msg_integrity:
     "Le hachage SHA-256 interne ne correspond pas : un fichier du .zip a été modifié après la sauvegarde.",
@@ -460,6 +473,8 @@ const CORRECTOR_FR: Record<CorrectorTranslationKey, string> = {
   warning_msg_fast: "Rythme inhabituel : {done}/{total} jalons en {duration} avec {commands} commandes.",
   warning_msg_signature:
     "La signature trouvée dans le donjon ne correspond pas au nom enregistré dans la partie.",
+  warning_msg_unsafe_symlink:
+    "Lien(s) symbolique(s) pointant hors de entree/ ignoré(s) ({count}) : {paths}.",
   warning_msg_duplicate_zip: "Fichier .zip identique (SHA-256) à : {peers}.",
   warning_msg_duplicate_history: "Séquence de commandes (.bash_history) identique à : {peers}.",
 
@@ -488,7 +503,10 @@ const CORRECTOR_FR: Record<CorrectorTranslationKey, string> = {
   toast_tsv_failed: "Impossible d'accéder au presse-papiers. Utilisez Exporter CSV.",
   toast_labels_exported: "Noms et observations enregistrés dans un fichier .json local.",
   toast_labels_imported: "Étiquettes chargées ({total} dans le fichier, {applied} appliquées au lot actuel).",
+  toast_labels_too_large: "Le fichier d'étiquettes dépasse la limite sûre de {maxMb} Mio et n'a pas été chargé.",
   toast_batch_cleared: "Lot vidé.",
+  err_zip_too_large_preflight:
+    "Le fichier dépasse la limite sûre de {maxMb} Mio ({actualMb} Mio) et n'a pas été chargé en mémoire.",
 
   export_csv_filename: "Correction_Donjons_Et_Terminaux_{date}.csv",
   export_labels_filename: "Etiquettes_Correcteur_{date}.json",
@@ -554,6 +572,8 @@ export function formatCorrectorWarningShort(warning: SubmissionWarning, lang: Su
       return tc(lang, "warning_short_zero_history");
     case "signature_name_mismatch":
       return tc(lang, "warning_short_signature");
+    case "unsafe_symlink":
+      return tc(lang, "warning_short_unsafe_symlink");
   }
 }
 
@@ -568,6 +588,8 @@ export function formatCorrectorWarningMessage(warning: SubmissionWarning, lang: 
       return params ? tc(lang, "warning_msg_fast", params) : warning.message;
     case "signature_name_mismatch":
       return tc(lang, "warning_msg_signature");
+    case "unsafe_symlink":
+      return params ? tc(lang, "warning_msg_unsafe_symlink", params) : warning.message;
     case "duplicate_zip":
       return params ? tc(lang, "warning_msg_duplicate_zip", params) : warning.message;
     case "duplicate_history":

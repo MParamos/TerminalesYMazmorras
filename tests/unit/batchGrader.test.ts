@@ -333,4 +333,39 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
     expect(formatDuration(125)).toBe("2 m 5 s");
     expect(formatDuration(3720)).toBe("1 h 2 m");
   });
+
+  test("createOversizedSubmissionError genera fila de error sin cargar bytes y gradeSubmissionZip tolera symlinks externos legados con alerta", async () => {
+    const { createOversizedSubmissionError, MAX_LABELS_JSON_BYTES } = await import(
+      "../../web/src/domain/batchGrader"
+    );
+    const { MAX_SAVE_ZIP_BYTES } = await import("../../web/src/domain/zipArchiveCodec");
+
+    expect(MAX_LABELS_JSON_BYTES).toBe(2 * 1024 * 1024);
+    const oversized = createOversizedSubmissionError("video_gigante.zip", 50 * 1024 * 1024, MAX_SAVE_ZIP_BYTES, 9);
+    expect(oversized.status).toBe("error");
+    expect(oversized.teacherLabel).toBe("video gigante");
+    expect(oversized.errorMessage).toContain("16 MiB");
+    expect(oversized.errorMessage).toContain("50.0 MiB");
+
+    // ZIP legado con symlink externo -> /corrector sigue calificando y emite alerta unsafe_symlink
+    const baseZip = await makeSyntheticSaveZip({
+      student: { firstName: "Elba", lastName: "Lazo", group: "4ESO-A" },
+      difficulty: "easy",
+      lang: "es",
+      dirs: ["refugio"],
+      files: {},
+      historyLines: ["rm trampa.txt", "mkdir refugio"],
+    });
+    const entries = unzipSync(baseZip);
+    const state = JSON.parse(new TextDecoder().decode(entries["partida/estado.json"]!));
+    state.posixManifest.push({ path: "malo", type: "symlink", mode: 0o777, linkTarget: "/etc/passwd" });
+    entries["partida/estado.json"] = enc.encode(JSON.stringify(state));
+    const legacyZip = zipSync(entries);
+
+    const graded = await gradeSubmissionZip("elba_symlink.zip", legacyZip, 1);
+    expect(graded.status).toBe("ok");
+    const ok = graded as GradedSubmissionOk;
+    expect(ok.doneCount).toBeGreaterThanOrEqual(2);
+    expect(allWarnings(ok).some((w) => w.code === "unsafe_symlink")).toBe(true);
+  });
 });
