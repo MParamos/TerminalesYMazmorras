@@ -1,5 +1,6 @@
 import {
   buildCompetencyColumnSpecs,
+  computeMilestoneWeights,
   evaluateCompetencies,
   getCriteriaForMilestone,
 } from "../domain/competencies/evaluator";
@@ -7,6 +8,7 @@ import type { CompetencyFramework } from "../domain/competencies/types";
 import type { GradedSubmission, GradedSubmissionOk } from "../domain/batchGrader";
 import type { ChecklistItemId } from "../domain/progressChecklist";
 import type { GameDifficulty } from "../domain/types";
+import { t, type TranslationKey } from "../i18n/translations";
 
 function escapeHtml(text: string): string {
   return text
@@ -14,6 +16,10 @@ function escapeHtml(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function formatPct(value: number): string {
+  return `${value.toFixed(2).replace(".", ",")}%`;
 }
 
 function gradeToneClass(score: number | null): string {
@@ -145,6 +151,72 @@ export function renderCompetencyDetailCard(
   `;
 }
 
+function renderMappingAccordion(
+  framework: CompetencyFramework,
+  difficulty: GameDifficulty,
+  title: string,
+): string {
+  const rows = computeMilestoneWeights(framework, difficulty);
+  const bodyHtml = rows
+    .map((row, idx) => {
+      const milestoneLabel = t("es", `milestone_${row.milestoneId}` as TranslationKey);
+      const criteriaHtml =
+        row.criteriaContributions.length > 0
+          ? row.criteriaContributions
+              .map(
+                (c) =>
+                  `<span class="mapping-pill mapping-pill--crit" title="Peso dentro del criterio ${escapeHtml(c.criterionCode)}">${escapeHtml(c.criterionCode)} (${formatPct(c.percentOfCriterion)})</span>`,
+              )
+              .join(" ")
+          : `<span class="kpi-sub">—</span>`;
+
+      const ceHtml =
+        row.competencyContributions.length > 0
+          ? row.competencyContributions
+              .map(
+                (ce) =>
+                  `<span class="mapping-pill mapping-pill--ce" title="Aporte de este hito a la nota final de ${escapeHtml(ce.competencyCode)}">${escapeHtml(ce.competencyCode)}: +${formatPct(ce.percentOfCompetency)}</span>`,
+              )
+              .join(" ")
+          : `<span class="kpi-sub">—</span>`;
+
+      return `
+        <tr>
+          <td class="mapping-num">${idx + 1}</td>
+          <td class="mapping-milestone">${escapeHtml(milestoneLabel)}</td>
+          <td class="mapping-pills">${criteriaHtml}</td>
+          <td class="mapping-pills">${ceHtml}</td>
+          <td class="mapping-general">+${formatPct(row.percentOfGeneral)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  return `
+    <details class="legend-mapping-accordion" data-mapping-difficulty="${difficulty}">
+      <summary class="legend-mapping-summary">
+        <span class="legend-mapping-chevron" aria-hidden="true">▸</span>
+        <span>${escapeHtml(title)}</span>
+        <span class="legend-mapping-count">${rows.length} hitos</span>
+      </summary>
+      <div class="legend-mapping-table-wrap">
+        <table class="legend-mapping-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Hito</th>
+              <th>Criterios (% del criterio)</th>
+              <th>Aporte a cada CE (% de la nota CE)</th>
+              <th>Nota /10</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      </div>
+    </details>
+  `;
+}
+
 export function renderCompetencyLegend(framework: CompetencyFramework | null): string {
   if (!framework) return "";
 
@@ -186,6 +258,17 @@ export function renderCompetencyLegend(framework: CompetencyFramework | null): s
     })
     .join("");
 
+  const easyAccordion = renderMappingAccordion(
+    framework,
+    "easy",
+    "Correspondencia hitos - CE en modo fácil",
+  );
+  const hardAccordion = renderMappingAccordion(
+    framework,
+    "hard",
+    "Correspondencia hitos - CE en modo difícil",
+  );
+
   return `
     <details class="competency-legend-card" open>
       <summary class="competency-legend-summary">
@@ -195,6 +278,10 @@ export function renderCompetencyLegend(framework: CompetencyFramework | null): s
       <div class="competency-legend-body">
         <p class="legend-subtitle">${escapeHtml(framework.subtitle)}</p>
         <div class="legend-grid">${blocks}</div>
+        <div class="legend-accordions">
+          ${easyAccordion}
+          ${hardAccordion}
+        </div>
       </div>
     </details>
   `;

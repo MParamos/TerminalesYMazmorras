@@ -879,6 +879,129 @@
   margin-right: auto;
 }
 
+.legend-accordions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.legend-mapping-accordion {
+  background: rgba(11, 15, 25, 0.72);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.legend-mapping-summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #e5e7eb;
+  list-style: none;
+  user-select: none;
+}
+
+.legend-mapping-summary::-webkit-details-marker {
+  display: none;
+}
+
+.legend-mapping-summary:hover {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.legend-mapping-chevron {
+  display: inline-block;
+  color: #10b981;
+  transition: transform 0.15s ease;
+}
+
+.legend-mapping-accordion[open] .legend-mapping-chevron {
+  transform: rotate(90deg);
+}
+
+.legend-mapping-count {
+  margin-left: auto;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.legend-mapping-table-wrap {
+  overflow-x: auto;
+  border-top: 1px solid var(--border-color);
+}
+
+.legend-mapping-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.legend-mapping-table th {
+  text-align: left;
+  padding: 0.48rem 0.7rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: rgba(7, 10, 16, 0.75);
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.legend-mapping-table td {
+  padding: 0.45rem 0.7rem;
+  border-bottom: 1px solid rgba(31, 41, 55, 0.65);
+  vertical-align: middle;
+}
+
+.mapping-num {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  width: 2rem;
+}
+
+.mapping-milestone {
+  color: #e5e7eb;
+}
+
+.mapping-pills {
+  white-space: nowrap;
+}
+
+.mapping-pill {
+  display: inline-block;
+  font-size: 0.73rem;
+  font-weight: 600;
+  padding: 0.12rem 0.42rem;
+  border-radius: 5px;
+  margin: 0.1rem 0.18rem 0.1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mapping-pill--crit {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #a7f3d0;
+}
+
+.mapping-pill--ce {
+  background: rgba(59, 130, 246, 0.18);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  color: #bfdbfe;
+}
+
+.mapping-general {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (max-width: 860px) {
   .detail-grid {
     grid-template-columns: 1fr;

@@ -229,6 +229,21 @@ export const correctorSpec: E2eSpec = {
           `Falta texto completo de criterios en #competencyLegend: ${legendText.slice(0, 300)}`,
         );
 
+        // Los dos accordions de correspondencia hitos-CE deben estar presentes y cerrados por defecto
+        const easyAccordion = page.locator('#competencyLegend details.legend-mapping-accordion[data-mapping-difficulty="easy"]');
+        const hardAccordion = page.locator('#competencyLegend details.legend-mapping-accordion[data-mapping-difficulty="hard"]');
+        assert((await easyAccordion.count()) === 1 && (await hardAccordion.count()) === 1, "Faltan los accordions de correspondencia fácil/difícil");
+        assert((await easyAccordion.getAttribute("open")) === null, "El accordion de modo fácil debe empezar cerrado");
+        assert((await hardAccordion.getAttribute("open")) === null, "El accordion de modo difícil debe empezar cerrado");
+
+        await easyAccordion.locator("summary").click();
+        assert((await easyAccordion.locator("tbody tr").count()) === 10, "El accordion de modo fácil debe listar 10 hitos");
+        const easyAccText = (await easyAccordion.textContent()) ?? "";
+        assert(easyAccText.includes("CE1: +25,00%"), `Falta porcentaje de aporte CE1 en modo fácil: ${easyAccText.slice(0, 250)}`);
+
+        await hardAccordion.locator("summary").click();
+        assert((await hardAccordion.locator("tbody tr").count()) === 25, "El accordion de modo difícil debe listar 25 hitos");
+
         const compHeaders = await page.locator("#resultsHeadRow th.col-comp").allTextContents();
         assert(
           compHeaders.join(",") === "CE1,1.2,1.3,CE2,2.2,2.3",

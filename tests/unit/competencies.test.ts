@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { buildBatchCsv, buildBatchTsv, gradeSubmissionZip } from "../../web/src/domain/batchGrader";
-import { buildCompetencyColumnSpecs, evaluateCompetencies } from "../../web/src/domain/competencies/evaluator";
+import {
+  buildCompetencyColumnSpecs,
+  computeMilestoneWeights,
+  evaluateCompetencies,
+} from "../../web/src/domain/competencies/evaluator";
 import { DIG_4ESO_ANDALUCIA_FRAMEWORK } from "../../web/src/domain/competencies/frameworks/dig4EsoAndalucia";
 import { COMPETENCY_FRAMEWORKS, getCompetencyFrameworkById } from "../../web/src/domain/competencies/registry";
 import type { CompetencyFramework } from "../../web/src/domain/competencies/types";
@@ -188,4 +192,58 @@ describe("Motor de evaluación competencial y marco 4º ESO Digitalización Anda
     const tsvDig = buildBatchTsv([graded], DIG_4ESO_ANDALUCIA_FRAMEWORK);
     expect(tsvDig).toContain("\tNota /10\tCE1\t1.2\t1.3\tCE2\t2.2\t2.3\tComandos\t");
   });
+
+  test("computeMilestoneWeights reparte exactamente el 100 % por criterio, por CE y de la nota general en Fácil y Difícil", () => {
+    for (const difficulty of ["easy", "hard"] as const) {
+      const rows = computeMilestoneWeights(DIG_4ESO_ANDALUCIA_FRAMEWORK, difficulty);
+      expect(rows.length).toBe(difficulty === "easy" ? 10 : 25);
+
+      const generalSum = rows.reduce((acc, r) => acc + r.percentOfGeneral, 0);
+      expect(generalSum).toBeCloseTo(100, 6);
+
+      const critSums = new Map<string, number>();
+      const compSums = new Map<string, number>();
+      for (const row of rows) {
+        for (const c of row.criteriaContributions) {
+          critSums.set(c.criterionCode, (critSums.get(c.criterionCode) ?? 0) + c.percentOfCriterion);
+        }
+        for (const ce of row.competencyContributions) {
+          compSums.set(ce.competencyCode, (compSums.get(ce.competencyCode) ?? 0) + ce.percentOfCompetency);
+        }
+      }
+
+      for (const crit of DIG_4ESO_ANDALUCIA_FRAMEWORK.criteria) {
+        expect(critSums.get(crit.code) ?? 0, `Suma criterio ${crit.code} (${difficulty})`).toBeCloseTo(100, 6);
+      }
+      for (const comp of DIG_4ESO_ANDALUCIA_FRAMEWORK.competencies) {
+        expect(compSums.get(comp.code) ?? 0, `Suma CE ${comp.code} (${difficulty})`).toBeCloseTo(100, 6);
+      }
+    }
+
+    // Comprobación puntual de valores exactos en Fácil y coherencia con evaluateCompetencies
+    const easyRows = computeMilestoneWeights(DIG_4ESO_ANDALUCIA_FRAMEWORK, "easy");
+    const trampa = easyRows.find((r) => r.milestoneId === "easy_trampa")!;
+    const clave = easyRows.find((r) => r.milestoneId === "easy_clave")!;
+    const firma = easyRows.find((r) => r.milestoneId === "easy_firma")!;
+
+    expect(trampa.percentOfGeneral).toBeCloseTo(10, 6);
+    expect(trampa.competencyContributions).toEqual([{ competencyCode: "CE1", percentOfCompetency: 25 }]);
+    expect(clave.competencyContributions).toEqual([{ competencyCode: "CE2", percentOfCompetency: 35 }]);
+    expect(firma.competencyContributions).toEqual([{ competencyCode: "CE2", percentOfCompetency: 25 }]);
+
+    // La suma de aportes de un subconjunto de hitos dividido entre 10 coincide con la nota CE de evaluateCompetencies
+    const subset = new Set(["easy_clave", "easy_firma"]);
+    const sumCe2Pct = easyRows
+      .filter((r) => subset.has(r.milestoneId))
+      .flatMap((r) => r.competencyContributions)
+      .filter((c) => c.competencyCode === "CE2")
+      .reduce((acc, c) => acc + c.percentOfCompetency, 0);
+    const evalRes = evaluateCompetencies(
+      DIG_4ESO_ANDALUCIA_FRAMEWORK,
+      "easy",
+      makeChecklist(EASY_CHECKLIST_ORDER, subset),
+    );
+    expect(sumCe2Pct / 10).toBeCloseTo(evalRes.byCompetencyCode.CE2!.scoreOutOf10!, 6);
+  });
 });
+
