@@ -616,4 +616,44 @@ describe("zipArchiveCodec", () => {
     expect(inspected.effectivePosixManifest.some((m) => m.path === "escape")).toBe(false);
     expect(inspected.effectivePosixManifest.some((m) => m.path === "sotano/armeria/camara/portal")).toBe(true);
   });
+
+  test("rechaza estado.json con tipos manipulados lanzando SaveZipError('zip_err_incompatible_format') en lugar de TypeError", async () => {
+    const { SaveZipError, isValidSavedGameStateJson } = await import("../../web/src/domain/zipArchiveCodec");
+
+    const validBase = {
+      formatVersion: 1,
+      app: "Terminales y Mazmorras",
+      difficulty: "easy",
+      lang: "es",
+      student: { firstName: "Dolores", lastName: "Fuertes", group: "4ESO-A" },
+      sessionStartedAtIso: "2026-12-08T10:00:00.000Z",
+      savedAtIso: "2026-12-08T10:15:00.000Z",
+      priorTranscript: "",
+      posixManifest: [{ path: "", type: "dir", mode: 0o755 }],
+      integritySha256: "a".repeat(64),
+    };
+    expect(isValidSavedGameStateJson(validBase)).toBe(true);
+
+    const invalidPayloads: unknown[] = [
+      null,
+      [],
+      { ...validBase, student: { firstName: { evil: 1 }, lastName: "Fuertes", group: "4ESO-A" } },
+      { ...validBase, student: { firstName: "Dolores", lastName: "Fuertes", group: 123 } },
+      { ...validBase, difficulty: "ultra" },
+      { ...validBase, lang: "de" },
+      { ...validBase, sessionStartedAtIso: 12345 },
+      { ...validBase, priorTranscript: ["no"] },
+      { ...validBase, posixManifest: [{ path: 42, type: "file", mode: 0o644 }] },
+      { ...validBase, posixManifest: [{ path: "x", type: "fifo", mode: 0o644 }] },
+      { ...validBase, posixManifest: [{ path: "x", type: "file", mode: -1 }] },
+      { ...validBase, posixManifest: [{ path: "x", type: "symlink", mode: 0o777, linkTarget: 999 }] },
+    ];
+
+    for (const payload of invalidPayloads) {
+      expect(isValidSavedGameStateJson(payload)).toBe(false);
+      const craftedZip = zipSync({ "partida/estado.json": enc.encode(JSON.stringify(payload)) });
+      await expect(parseSaveZip(craftedZip)).rejects.toBeInstanceOf(SaveZipError);
+      await expect(parseSaveZip(craftedZip)).rejects.toMatchObject({ code: "zip_err_incompatible_format" });
+    }
+  });
 });

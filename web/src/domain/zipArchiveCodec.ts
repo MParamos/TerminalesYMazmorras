@@ -588,6 +588,48 @@ interface ExtractCoreOptions extends SafeUnzipOptions {
   readonly allowUnsafeSymlinks?: boolean;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isValidPosixManifestEntry(value: unknown): value is PosixManifestEntry {
+  if (!isPlainRecord(value)) return false;
+  if (typeof value.path !== "string") return false;
+  if (value.type !== "file" && value.type !== "dir" && value.type !== "symlink") return false;
+  if (typeof value.mode !== "number" || !Number.isInteger(value.mode) || value.mode < 0 || value.mode > 0o7777) {
+    return false;
+  }
+  if (value.linkTarget !== undefined && typeof value.linkTarget !== "string") return false;
+  return true;
+}
+
+/**
+ * Valida en tiempo de ejecución el esquema completo de `partida/estado.json` para
+ * rechazar JSONs manipulados con tipos erróneos sin provocar `TypeError` no controlados.
+ */
+export function isValidSavedGameStateJson(raw: unknown): raw is SavedGameStateJson {
+  if (!isPlainRecord(raw)) return false;
+  if (raw.formatVersion !== 1 || raw.app !== "Terminales y Mazmorras") return false;
+  if (raw.difficulty !== undefined && raw.difficulty !== "easy" && raw.difficulty !== "hard") return false;
+  if (raw.lang !== undefined && raw.lang !== "es" && raw.lang !== "en" && raw.lang !== "fr") return false;
+  if (raw.posixUsername !== undefined && typeof raw.posixUsername !== "string") return false;
+
+  if (!isPlainRecord(raw.student)) return false;
+  if (typeof raw.student.firstName !== "string" || raw.student.firstName.trim().length === 0) return false;
+  if (typeof raw.student.lastName !== "string" || raw.student.lastName.trim().length === 0) return false;
+  if (typeof raw.student.group !== "string") return false;
+
+  if (typeof raw.sessionStartedAtIso !== "string") return false;
+  if (typeof raw.savedAtIso !== "string") return false;
+  if (typeof raw.priorTranscript !== "string") return false;
+  if (typeof raw.integritySha256 !== "string" || raw.integritySha256.length === 0) return false;
+  if (!Array.isArray(raw.posixManifest) || !raw.posixManifest.every(isValidPosixManifestEntry)) {
+    return false;
+  }
+
+  return true;
+}
+
 async function extractAndValidateSaveCore(
   zipBytes: Uint8Array,
   options: ExtractCoreOptions = {},
@@ -602,23 +644,17 @@ async function extractAndValidateSaveCore(
     );
   }
 
-  let parsedState: SavedGameStateJson;
+  let parsedRaw: unknown;
   try {
-    parsedState = JSON.parse(decoder.decode(stateBytes)) as SavedGameStateJson;
+    parsedRaw = JSON.parse(decoder.decode(stateBytes));
   } catch {
     throw new SaveZipError("zip_err_corrupt_state", "El archivo partida/estado.json está dañado o mal formado.");
   }
 
-  if (
-    parsedState.formatVersion !== 1 ||
-    parsedState.app !== "Terminales y Mazmorras" ||
-    !parsedState.student?.firstName ||
-    !parsedState.student?.lastName ||
-    !Array.isArray(parsedState.posixManifest) ||
-    typeof parsedState.integritySha256 !== "string"
-  ) {
+  if (!isValidSavedGameStateJson(parsedRaw)) {
     throw new SaveZipError("zip_err_incompatible_format", "El formato de la partida guardada no es compatible.");
   }
+  const parsedState = parsedRaw;
 
   const historyBytes = extracted["partida/bash_history"] ?? new Uint8Array(0);
   const sessionEnvBytes = extracted["partida/sesion.env"] ?? new Uint8Array(0);
