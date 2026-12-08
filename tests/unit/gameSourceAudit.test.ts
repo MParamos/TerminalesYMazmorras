@@ -1,8 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, cpSync, rmSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, cpSync, rmSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
+import {
+  GAME_MANIFEST,
+  SUPPORTED_LANGS,
+  flattenRoomSpecs,
+  getRoomDiskName,
+  getRoomInitialRelPath,
+} from "../../shared/gameManifest";
 
 const PROJECT_ROOT = resolve(import.meta.dir, "../..");
 const GAME_ENTRADA_DIR = join(PROJECT_ROOT, "game-src/entrada");
@@ -321,3 +328,64 @@ describe("Localización completa de mazmorras EN y FR (Fácil y Difícil)", () =
     }
   });
 });
+
+describe("Auditoría estática del manifiesto único (shared/gameManifest.ts) frente a game-src*", () => {
+  test("todas las salas declaradas en GAME_MANIFEST existen en los 6 árboles game-src*", () => {
+    for (const lang of SUPPORTED_LANGS) {
+      for (const difficulty of ["easy", "hard"] as const) {
+        const rootDir = join(PROJECT_ROOT, GAME_MANIFEST.langs[lang].sourceDirs[difficulty]);
+        expect(existsSync(rootDir), `Falta carpeta raíz ${rootDir}`).toBe(true);
+        for (const room of flattenRoomSpecs(GAME_MANIFEST.rooms[difficulty])) {
+          const rel = getRoomInitialRelPath(difficulty, room.id, lang);
+          const full = rel ? join(rootDir, rel) : rootDir;
+          expect(
+            existsSync(full) && statSync(full).isDirectory(),
+            `Falta sala "${room.id}" (${difficulty}/${lang}) en ${full}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  test("todos los ficheros clave iniciales de Modo Fácil y Modo Difícil existen en ES, EN y FR", () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const easyRoot = join(PROJECT_ROOT, GAME_MANIFEST.langs[lang].sourceDirs.easy);
+      const ef = GAME_MANIFEST.easyFiles[lang];
+      const pasillo = getRoomDiskName("easy", "pasillo", lang);
+      const galeria = getRoomDiskName("easy", "galeria", lang);
+      const secretoInit = getRoomInitialRelPath("easy", "secreto", lang);
+
+      for (const rel of [
+        ef.trampa,
+        `${pasillo}/${ef.cofreExec}`,
+        `${galeria}/${ef.cuadro}`,
+        `${galeria}/${ef.llave}`,
+        `${secretoInit}/${ef.pista}`,
+        `${secretoInit}/${ef.guardianExec}`,
+      ]) {
+        expect(existsSync(join(easyRoot, rel)), `Falta archivo easy/${lang}: ${rel}`).toBe(true);
+      }
+
+      const hardRoot = join(PROJECT_ROOT, GAME_MANIFEST.langs[lang].sourceDirs.hard);
+      const hf = GAME_MANIFEST.hardFiles[lang];
+      const initPath = (id: string) => getRoomInitialRelPath("hard", id, lang);
+
+      for (const rel of [
+        `${initPath("sotano/armeria")}/${hf.loot1}`,
+        `${initPath("capilla/patio/aviario")}/${hf.loot2}`,
+        `${initPath("boveda/fortaleza")}/${hf.loot3}`,
+        `${initPath("grieta/aguja")}/${hf.loot4}`,
+        `${initPath("sotano/armeria/camara")}/${hf.mural}`,
+        `.${hf.nota}`,
+        `${initPath("grieta/arena/foso")}/${hf.tambor}`,
+      ]) {
+        expect(existsSync(join(hardRoot, rel)), `Falta archivo hard/${lang}: ${rel}`).toBe(true);
+      }
+
+      const hardFiles = collectFiles(hardRoot);
+      const bombCount = hardFiles.filter((f) => f.endsWith(`/${hf.bomba}`)).length;
+      expect(bombCount, `Debe haber bombas (${hf.bomba}) en hard/${lang}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+

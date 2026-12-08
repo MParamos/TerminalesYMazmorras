@@ -1,4 +1,5 @@
-export type SupportedLang = "es" | "en" | "fr";
+import type { GameDifficulty, SupportedLang } from "../../../shared/gameManifest";
+export type { GameDifficulty, SupportedLang };
 
 export interface StudentProfile {
   readonly firstName: string;
@@ -20,8 +21,6 @@ export interface SignatureEntry {
   readonly path: string;
   readonly content: string;
 }
-
-export type GameDifficulty = "easy" | "hard";
 
 export interface EasyMilestoneStatus {
   readonly trampaEliminada: boolean;

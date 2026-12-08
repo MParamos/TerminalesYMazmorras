@@ -6,6 +6,7 @@
   "workspaces": ["web"],
   "scripts": {
     "fetch:v86": "bun run scripts/fetch-v86.ts",
+    "generate:locales": "bun run scripts/generate-guest-locales.ts",
     "build:guest": "./alpine/build-guest.sh",
     "build:snapshot": "bun run scripts/generate-snapshot.ts",
     "build:web": "bun run scripts/build-web.ts",

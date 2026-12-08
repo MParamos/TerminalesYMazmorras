@@ -97,6 +97,7 @@ COPY game-src-facil-en ./game-src-facil-en
 COPY game-src-fr ./game-src-fr
 COPY game-src-facil-fr ./game-src-facil-fr
 COPY scripts ./scripts
+COPY shared ./shared
 COPY web ./web
 COPY tests/unit ./tests/unit
 COPY --from=guest-builder /out/ ./alpine/build/

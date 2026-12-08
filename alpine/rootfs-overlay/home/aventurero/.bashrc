@@ -12,25 +12,24 @@ shopt -s histappend
 __BASHCRAWL_LANG="es"
 __BASHCRAWL_HOST="simulador"
 
+if [ -r /usr/local/lib/bashcrawl/locales.generated.sh ]; then
+    # shellcheck source=/usr/local/lib/bashcrawl/locales.generated.sh
+    source /usr/local/lib/bashcrawl/locales.generated.sh
+fi
+
 __bashcrawl_refresh_lang_paths() {
     local current_lang="es"
+    local game_dir_name="terminales y mazmorras"
+    local entrada_name="entrada"
     if [ -r /run/bashcrawl_lang ]; then
         IFS= read -r current_lang < /run/bashcrawl_lang || current_lang="es"
     fi
-    case "$current_lang" in
-        en)
-            __BASHCRAWL_LANG="en"
-            __BASHCRAWL_ENTRADA="$HOME/dungeons and terminals/entrance"
-            ;;
-        fr)
-            __BASHCRAWL_LANG="fr"
-            __BASHCRAWL_ENTRADA="$HOME/donjons et terminaux/entree"
-            ;;
-        *)
-            __BASHCRAWL_LANG="es"
-            __BASHCRAWL_ENTRADA="$HOME/terminales y mazmorras/entrada"
-            ;;
-    esac
+    if declare -F bashcrawl_resolve_lang_names >/dev/null 2>&1; then
+        bashcrawl_resolve_lang_names "$current_lang" __BASHCRAWL_LANG game_dir_name entrada_name
+    else
+        __BASHCRAWL_LANG="es"
+    fi
+    __BASHCRAWL_ENTRADA="$HOME/$game_dir_name/$entrada_name"
 }
 
 __bashcrawl_refresh_host() {
@@ -229,30 +228,8 @@ if [ -f "$HOME/.bashcrawl_resume.env" ] && [ ! -L "$HOME/.bashcrawl_resume.env" 
     export I HP
     rm -f "$HOME/.bashcrawl_resume.env"
     TARGET_PWD="${SAVED_PWD:-}"
-    if [ -n "$TARGET_PWD" ] && [ ! -d "$TARGET_PWD" ]; then
-        case "$TARGET_PWD" in
-            */"terminales y mazmorras"/entrada|*/"dungeons and terminals"/entrance|*/"terminals and dungeons"/entrance|*/"donjons et terminaux"/entree|*/"terminaux et donjons"/entree|*/bashcrawl/entrada)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA"
-                ;;
-            */"terminales y mazmorras"/entrada/*)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminales y mazmorras/entrada/}"
-                ;;
-            */"dungeons and terminals"/entrance/*)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/dungeons and terminals/entrance/}"
-                ;;
-            */"terminals and dungeons"/entrance/*)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminals and dungeons/entrance/}"
-                ;;
-            */"donjons et terminaux"/entree/*)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/donjons et terminaux/entree/}"
-                ;;
-            */"terminaux et donjons"/entree/*)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/terminaux et donjons/entree/}"
-                ;;
-            */bashcrawl/entrada/*)
-                TARGET_PWD="$__BASHCRAWL_ENTRADA/${TARGET_PWD#*/bashcrawl/entrada/}"
-                ;;
-        esac
+    if [ -n "$TARGET_PWD" ] && [ ! -d "$TARGET_PWD" ] && declare -F bashcrawl_remap_saved_pwd >/dev/null 2>&1; then
+        bashcrawl_remap_saved_pwd "$TARGET_PWD" "$__BASHCRAWL_ENTRADA" TARGET_PWD
     fi
     if [ -n "$TARGET_PWD" ] && [[ "$TARGET_PWD" != */../* ]] && [[ "$TARGET_PWD" != */.. ]] && [ -d "$TARGET_PWD" ] && { [ "$TARGET_PWD" = "$__BASHCRAWL_ENTRADA" ] || [[ "$TARGET_PWD" == "$__BASHCRAWL_ENTRADA/"* ]] || [ "$TARGET_PWD" = "$HOME" ]; }; then
         cd "$TARGET_PWD" || cd "$__BASHCRAWL_ENTRADA"

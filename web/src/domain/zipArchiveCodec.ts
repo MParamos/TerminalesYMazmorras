@@ -7,6 +7,7 @@ import {
   zipSync,
   type Zippable,
 } from "fflate";
+import { getAllEntradaPrefixes, getGamePathsForLang } from "../../../shared/gameManifest";
 import { buildPosixTar, parsePosixTar, type TarEntry } from "./posixTar";
 import {
   buildDeliveryBaseName,
@@ -53,26 +54,13 @@ export class SaveZipError extends Error {
   }
 }
 
-const ENTRADA_TAR_PREFIXES = [
-  "terminales y mazmorras/entrada",
-  "dungeons and terminals/entrance",
-  "terminals and dungeons/entrance",
-  "donjons et terminaux/entree",
-  "terminaux et donjons/entree",
-  "bashcrawl/entrada",
-] as const;
+const ENTRADA_TAR_PREFIXES: readonly string[] = getAllEntradaPrefixes().map((entry) => entry.entradaPrefix);
 const ZIP_ENTRADA_PREFIX = "partida/entrada";
 const ZIP_VISITED_PATH = "partida/visitadas";
 
 function gameDirForLang(lang?: SupportedLang): { gameDir: string; entradaPrefix: string } {
-  switch (lang) {
-    case "en":
-      return { gameDir: "dungeons and terminals", entradaPrefix: "dungeons and terminals/entrance" };
-    case "fr":
-      return { gameDir: "donjons et terminaux", entradaPrefix: "donjons et terminaux/entree" };
-    default:
-      return { gameDir: "terminales y mazmorras", entradaPrefix: "terminales y mazmorras/entrada" };
-  }
+  const { gameDir, entradaPrefix } = getGamePathsForLang(lang);
+  return { gameDir, entradaPrefix };
 }
 
 function toHex(bytes: Uint8Array): string {
