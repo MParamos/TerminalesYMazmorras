@@ -479,9 +479,9 @@ const DEFAULT_BATCH_EXPORT_LABELS: BatchExportLabels = {
   errorValue: "ERROR",
 };
 
-function sanitizeSpreadsheetCell(raw: string): string {
-  const cleaned = raw.replace(/\r?\n/g, " ").trim();
-  if (/^[=+\-@\t]/.test(cleaned)) {
+export function sanitizeSpreadsheetCell(raw: string): string {
+  const cleaned = raw.replace(/[\r\n]+/g, " ").trim();
+  if (/^[\u0000-\u001F\s]*[=+\-@]/.test(cleaned) || /^[\u0000-\u001F]/.test(cleaned)) {
     return `'${cleaned}`;
   }
   return cleaned;
@@ -489,7 +489,7 @@ function sanitizeSpreadsheetCell(raw: string): string {
 
 function escapeCsvCell(raw: string): string {
   const safe = sanitizeSpreadsheetCell(raw);
-  if (safe.includes(";") || safe.includes('"') || safe.includes("\n")) {
+  if (safe.includes(";") || safe.includes('"') || safe.includes("\n") || safe.includes("\r")) {
     return `"${safe.replace(/"/g, '""')}"`;
   }
   return safe;

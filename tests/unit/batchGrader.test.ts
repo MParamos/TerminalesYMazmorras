@@ -368,4 +368,16 @@ describe("batchGrader (corrector masivo mixto Fácil + Difícil)", () => {
     expect(ok.doneCount).toBeGreaterThanOrEqual(2);
     expect(allWarnings(ok).some((w) => w.code === "unsafe_symlink")).toBe(true);
   });
+
+  test("sanitizeSpreadsheetCell neutraliza retornos de carro sueltos (\\r) y caracteres de control iniciales", async () => {
+    const { sanitizeSpreadsheetCell } = await import("../../web/src/domain/batchGrader");
+
+    expect(sanitizeSpreadsheetCell("\r=HYPERLINK(\"http://evil\")")).toBe("'=HYPERLINK(\"http://evil\")");
+    expect(sanitizeSpreadsheetCell("linea1\rlinea2")).toBe("linea1 linea2");
+    expect(sanitizeSpreadsheetCell("\x00=SUM(A1:A2)")).toBe("'\x00=SUM(A1:A2)");
+    expect(sanitizeSpreadsheetCell("\t+2+3")).toBe("'+2+3");
+    expect(sanitizeSpreadsheetCell("  -10")).toBe("'-10");
+    expect(sanitizeSpreadsheetCell("@SUM(1,2)")).toBe("'@SUM(1,2)");
+    expect(sanitizeSpreadsheetCell("  Esther Colero  ")).toBe("Esther Colero");
+  });
 });
