@@ -54,6 +54,7 @@ function buildExportRows(
 ): string[][] {
   const compCols = framework ? buildCompetencyColumnSpecs(framework) : [];
   const formatWarn = labels.formatWarning ?? ((w: SubmissionWarning) => w.message);
+  const formatErr = labels.formatError ?? ((sub) => sub.errorMessage);
   const header = [
     labels.colLabel,
     labels.colZip,
@@ -90,7 +91,7 @@ function buildExportRows(
         "0",
         "",
         labels.errorValue,
-        sub.errorMessage,
+        formatErr(sub),
         sub.teacherNotes,
       ];
     }

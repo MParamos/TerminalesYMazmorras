@@ -1,5 +1,11 @@
-import type { BatchExportLabels, SubmissionWarning } from "../domain/batchGrader";
+import {
+  TeacherLabelsError,
+  type BatchExportLabels,
+  type GradedSubmissionError,
+  type SubmissionWarning,
+} from "../domain/batchGrader";
 import type { SupportedLang } from "../domain/types";
+import { t } from "./translations";
 
 const CORRECTOR_ES = {
   page_title: "Corrector Masivo — Terminales y Mazmorras",
@@ -149,6 +155,9 @@ const CORRECTOR_ES = {
   toast_batch_cleared: "Lote limpiado.",
   err_zip_too_large_preflight:
     "El archivo supera el límite seguro de {maxMb} MiB ({actualMb} MiB) y no se cargó en memoria.",
+  labels_err_invalid_json: "El archivo de etiquetas no es un JSON válido.",
+  labels_err_missing_field: "El archivo JSON no contiene el campo 'labels'.",
+  labels_err_invalid_format: "El formato de 'labels' es inválido.",
 
   export_csv_filename: "Correccion_Terminales_Y_Mazmorras_{date}.csv",
   export_labels_filename: "Etiquetas_Corrector_{date}.json",
@@ -329,6 +338,9 @@ const CORRECTOR_EN: Record<CorrectorTranslationKey, string> = {
   toast_batch_cleared: "Batch cleared.",
   err_zip_too_large_preflight:
     "File exceeds the safe {maxMb} MiB limit ({actualMb} MiB) and was not loaded into memory.",
+  labels_err_invalid_json: "The labels file is not valid JSON.",
+  labels_err_missing_field: "The JSON file does not contain the 'labels' field.",
+  labels_err_invalid_format: "The 'labels' format is invalid.",
 
   export_csv_filename: "Grading_Dungeons_And_Terminals_{date}.csv",
   export_labels_filename: "Grader_Labels_{date}.json",
@@ -507,6 +519,9 @@ const CORRECTOR_FR: Record<CorrectorTranslationKey, string> = {
   toast_batch_cleared: "Lot vidé.",
   err_zip_too_large_preflight:
     "Le fichier dépasse la limite sûre de {maxMb} Mio ({actualMb} Mio) et n'a pas été chargé en mémoire.",
+  labels_err_invalid_json: "Le fichier d'étiquettes n'est pas un JSON valide.",
+  labels_err_missing_field: "Le fichier JSON ne contient pas le champ 'labels'.",
+  labels_err_invalid_format: "Le format de 'labels' est invalide.",
 
   export_csv_filename: "Correction_Donjons_Et_Terminaux_{date}.csv",
   export_labels_filename: "Etiquettes_Correcteur_{date}.json",
@@ -597,6 +612,24 @@ export function formatCorrectorWarningMessage(warning: SubmissionWarning, lang: 
   }
 }
 
+export function formatSubmissionError(sub: GradedSubmissionError, lang: SupportedLang): string {
+  const vars = sub.errorVars as Record<string, string | number> | undefined;
+  if (sub.errorCode === "zip_err_too_large_preflight") {
+    return vars ? tc(lang, "err_zip_too_large_preflight", vars) : sub.errorMessage;
+  }
+  if (sub.errorCode) {
+    return t(lang, sub.errorCode, vars);
+  }
+  return sub.errorMessage;
+}
+
+export function formatTeacherLabelsError(err: unknown, lang: SupportedLang): string {
+  if (err instanceof TeacherLabelsError) {
+    return tc(lang, err.code);
+  }
+  return err instanceof Error ? err.message : String(err);
+}
+
 export function getBatchExportLabels(lang: SupportedLang): BatchExportLabels {
   return {
     colLabel: tc(lang, "export_col_label"),
@@ -620,6 +653,7 @@ export function getBatchExportLabels(lang: SupportedLang): BatchExportLabels {
     integrityAltered: tc(lang, "export_integrity_altered"),
     errorValue: tc(lang, "export_error_value"),
     formatWarning: (w) => formatCorrectorWarningMessage(w, lang),
+    formatError: (sub) => formatSubmissionError(sub, lang),
   };
 }
 

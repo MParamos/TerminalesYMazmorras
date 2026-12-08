@@ -4,12 +4,13 @@ import {
   type ChecklistItem,
   type ChecklistItemId,
 } from "../progressChecklist";
-import type { GameDifficulty } from "../types";
-import type {
-  CompetencyEvaluationResult,
-  CompetencyFramework,
-  CompetencyGrade,
-  CriterionGrade,
+import type { GameDifficulty, SupportedLang } from "../types";
+import {
+  resolveLocalizedText,
+  type CompetencyEvaluationResult,
+  type CompetencyFramework,
+  type CompetencyGrade,
+  type CriterionGrade,
 } from "./types";
 
 function round2(value: number): number {
@@ -110,14 +111,17 @@ export interface CompetencyColumnSpec {
  * cada competencia específica seguida inmediatamente de sus criterios asociados
  * (p. ej. CE1, 1.2, 1.3, CE2, 2.2, 2.3).
  */
-export function buildCompetencyColumnSpecs(framework: CompetencyFramework): readonly CompetencyColumnSpec[] {
+export function buildCompetencyColumnSpecs(
+  framework: CompetencyFramework,
+  lang: SupportedLang = "es",
+): readonly CompetencyColumnSpec[] {
   const cols: CompetencyColumnSpec[] = [];
   for (const comp of framework.competencies) {
     cols.push({
       kind: "competency",
       code: comp.code,
       competencyCode: comp.code,
-      tooltip: `${comp.title}: ${comp.description}`,
+      tooltip: `${resolveLocalizedText(comp.title, lang)}: ${resolveLocalizedText(comp.description, lang)}`,
     });
     for (const crit of framework.criteria) {
       if (crit.competencyCode !== comp.code) continue;
@@ -125,7 +129,7 @@ export function buildCompetencyColumnSpecs(framework: CompetencyFramework): read
         kind: "criterion",
         code: crit.code,
         competencyCode: comp.code,
-        tooltip: crit.description,
+        tooltip: resolveLocalizedText(crit.description, lang),
       });
     }
   }

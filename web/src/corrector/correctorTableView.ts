@@ -9,6 +9,7 @@ import type { SupportedLang } from "../domain/types";
 import {
   formatCorrectorWarningMessage,
   formatCorrectorWarningShort,
+  formatSubmissionError,
   tc,
 } from "../i18n/correctorTranslations";
 import { t, type TranslationKey } from "../i18n/translations";
@@ -70,7 +71,7 @@ export function renderTableHeaderRow(framework: CompetencyFramework | null, lang
     <th class="col-mode">${escapeHtml(tc(lang, "col_mode"))}</th>
     <th class="col-progress">${escapeHtml(tc(lang, "col_progress"))}</th>
     <th class="col-score">${escapeHtml(tc(lang, "col_score"))}</th>
-    ${renderCompetencyHeaderCells(framework)}
+    ${renderCompetencyHeaderCells(framework, lang)}
     <th class="col-activity">${escapeHtml(tc(lang, "col_activity"))}</th>
     <th class="col-alerts">${escapeHtml(tc(lang, "col_alerts"))}</th>
     <th class="col-actions">${escapeHtml(tc(lang, "col_actions"))}</th>
@@ -90,7 +91,7 @@ function renderDetailPanel(
     return `
       <div class="detail-section">
         <div class="detail-heading">${escapeHtml(tc(lang, "detail_error_heading"))}</div>
-        <div class="detail-warning-item is-error">${escapeHtml(sub.errorMessage)}</div>
+        <div class="detail-warning-item is-error">${escapeHtml(formatSubmissionError(sub, lang))}</div>
         <label class="detail-heading" for="notes-${escapeHtml(sub.id)}">${escapeHtml(tc(lang, "detail_notes_label"))}</label>
         <textarea id="notes-${escapeHtml(sub.id)}" class="detail-notes-input" data-notes-id="${escapeHtml(sub.id)}" placeholder="${escapeHtml(tc(lang, "detail_notes_error_placeholder"))}">${escapeHtml(sub.teacherNotes)}</textarea>
       </div>
@@ -218,7 +219,7 @@ export function renderSubmissionRow(sub: GradedSubmission, opts: RenderRowOption
 
   const alertsHtml =
     sub.status === "error"
-      ? `<div class="alerts-cell"><span class="alert-badge alert-badge--error" title="${escapeHtml(sub.errorMessage)}">${escapeHtml(tc(lang, "row_status_invalid"))}</span></div>`
+      ? `<div class="alerts-cell"><span class="alert-badge alert-badge--error" title="${escapeHtml(formatSubmissionError(sub, lang))}">${escapeHtml(tc(lang, "row_status_invalid"))}</span></div>`
       : warnings.length === 0
         ? `<div class="alerts-cell"><span class="alert-badge alert-badge--ok">${escapeHtml(tc(lang, "row_status_ok"))}</span></div>`
         : `<div class="alerts-cell">${warnings

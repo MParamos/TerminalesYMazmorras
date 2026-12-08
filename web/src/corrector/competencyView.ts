@@ -4,7 +4,7 @@ import {
   evaluateCompetencies,
   getCriteriaForMilestone,
 } from "../domain/competencies/evaluator";
-import type { CompetencyFramework } from "../domain/competencies/types";
+import { resolveLocalizedText, type CompetencyFramework } from "../domain/competencies/types";
 import type { GradedSubmission, GradedSubmissionOk } from "../domain/batchGrader";
 import type { ChecklistItemId } from "../domain/progressChecklist";
 import type { GameDifficulty, SupportedLang } from "../domain/types";
@@ -43,9 +43,12 @@ export function getCompetencyColumnCount(framework: CompetencyFramework | null):
   return framework ? buildCompetencyColumnSpecs(framework).length : 0;
 }
 
-export function renderCompetencyHeaderCells(framework: CompetencyFramework | null): string {
+export function renderCompetencyHeaderCells(
+  framework: CompetencyFramework | null,
+  lang: SupportedLang = "es",
+): string {
   if (!framework) return "";
-  return buildCompetencyColumnSpecs(framework)
+  return buildCompetencyColumnSpecs(framework, lang)
     .map(
       (col) =>
         `<th class="col-comp ${col.kind === "competency" ? "col-comp--ce" : "col-comp--crit"}" title="${escapeHtml(col.tooltip)}">${escapeHtml(col.code)}</th>`,
@@ -59,7 +62,7 @@ export function renderCompetencyRowCells(
   lang: SupportedLang = "es",
 ): string {
   if (!framework) return "";
-  const cols = buildCompetencyColumnSpecs(framework);
+  const cols = buildCompetencyColumnSpecs(framework, lang);
   if (sub.status === "error") {
     return cols
       .map(
@@ -150,7 +153,7 @@ export function renderCompetencyDetailCard(
     .join("");
 
   return `
-    <div class="detail-heading">${escapeHtml(tc(lang, "comp_detail_heading", { label: framework.label }))}</div>
+    <div class="detail-heading">${escapeHtml(tc(lang, "comp_detail_heading", { label: resolveLocalizedText(framework.label, lang) }))}</div>
     <div class="detail-comp-grid">${itemsHtml}</div>
   `;
 }
@@ -246,7 +249,7 @@ export function renderCompetencyLegend(
                 <span class="legend-evidence">${escapeHtml(tc(lang, "comp_legend_evidence", { easy: easyCount, hard: hardCount }))}</span>
                 ${knowledge}
               </div>
-              <p class="legend-text">${escapeHtml(crit.description)}</p>
+              <p class="legend-text">${escapeHtml(resolveLocalizedText(crit.description, lang))}</p>
             </li>
           `;
         })
@@ -256,10 +259,10 @@ export function renderCompetencyLegend(
         <article class="legend-competency">
           <div class="legend-competency-head">
             <span class="legend-code legend-code--ce">${escapeHtml(comp.code)}</span>
-            <h3 class="legend-competency-title">${escapeHtml(comp.title)}</h3>
+            <h3 class="legend-competency-title">${escapeHtml(resolveLocalizedText(comp.title, lang))}</h3>
             <span class="legend-descriptors">${escapeHtml(comp.descriptors.join(", "))}</span>
           </div>
-          <p class="legend-text">${escapeHtml(comp.description)}</p>
+          <p class="legend-text">${escapeHtml(resolveLocalizedText(comp.description, lang))}</p>
           <ul class="legend-criteria-list">${criteriaHtml}</ul>
         </article>
       `;
@@ -282,11 +285,11 @@ export function renderCompetencyLegend(
   return `
     <details class="competency-legend-card" open>
       <summary class="competency-legend-summary">
-        <span class="legend-summary-title">${escapeHtml(tc(lang, "comp_legend_title", { label: framework.label }))}</span>
+        <span class="legend-summary-title">${escapeHtml(tc(lang, "comp_legend_title", { label: resolveLocalizedText(framework.label, lang) }))}</span>
         <span class="legend-summary-hint">${escapeHtml(tc(lang, "comp_legend_hint"))}</span>
       </summary>
       <div class="competency-legend-body">
-        <p class="legend-subtitle">${escapeHtml(framework.subtitle)}</p>
+        <p class="legend-subtitle">${escapeHtml(resolveLocalizedText(framework.subtitle, lang))}</p>
         <div class="legend-grid">${blocks}</div>
         <div class="legend-accordions">
           ${easyAccordion}

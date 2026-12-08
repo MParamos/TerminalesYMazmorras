@@ -325,10 +325,21 @@ export const correctorSpec: E2eSpec = {
           `Logo del pie inesperado en /corrector: ${JSON.stringify(footerLogo)}`,
         );
 
-        // Probar traducción reactiva ES -> EN -> FR -> ES usando las banderas
+        // Probar traducción reactiva ES -> EN -> FR -> ES usando las banderas, preservando accordions abiertos y propagando ?lang=
         await page.selectOption("#competencySelect", "dig-4eso-andalucia");
+        // Abrir el accordion de modo fácil antes de cambiar a inglés para comprobar que permanece abierto
+        await page.locator('#competencyLegend details[data-mapping-difficulty="easy"] summary').click();
+        assert(
+          (await page.locator('#competencyLegend details[data-mapping-difficulty="easy"]').getAttribute("open")) !== null,
+          "El accordion fácil debería estar abierto antes del cambio de idioma",
+        );
+
         await page.locator("#correctorHeaderLang .flag-btn[data-lang='en']").click();
         assert(page.url().includes("lang=en"), `URL esperada con lang=en: ${page.url()}`);
+        assert(
+          (await page.locator('#competencyLegend details[data-mapping-difficulty="easy"]').getAttribute("open")) !== null,
+          "El accordion fácil debe mantenerse abierto al cambiar a inglés",
+        );
         assert(
           ((await page.locator(".corrector-title").textContent()) ?? "").includes("Batch submission grader"),
           "El título del corrector no se tradujo a inglés",
@@ -336,6 +347,10 @@ export const correctorSpec: E2eSpec = {
         assert(
           ((await page.locator('.filter-chip[data-filter="easy"]').textContent()) ?? "").trim() === "Easy Mode (1)",
           "El chip Easy Mode no se tradujo a inglés",
+        );
+        assert(
+          ((await page.locator("#competencyLegend").textContent()) ?? "").includes("Install and maintain operating systems"),
+          "El texto de los criterios de 4º ESO no se tradujo a inglés",
         );
         assert(
           ((await page.locator('#competencyLegend details[data-mapping-difficulty="easy"] summary').textContent()) ?? "").includes(
@@ -347,9 +362,21 @@ export const correctorSpec: E2eSpec = {
           ((await page.locator("#correctorFooter").textContent()) ?? "").includes("Local teacher grader"),
           "El pie del corrector no se tradujo a inglés",
         );
+        const enBackHref = (await page.locator('a[data-sim-link="true"]').last().getAttribute("href")) ?? "";
+        assert(enBackHref.endsWith("?lang=en"), `El enlace de vuelta al simulador debe propagar ?lang=en: ${enBackHref}`);
+        const enErrTitle =
+          (await page.locator("#resultsBody tr.is-error-row .alert-badge--error").getAttribute("title")) ?? "";
+        assert(
+          enErrTitle.includes("not a valid .zip"),
+          `El mensaje de error del ZIP corrupto debe traducirse a inglés: ${enErrTitle}`,
+        );
 
         await page.locator("#correctorFooter .flag-btn[data-lang='fr']").click();
         assert(page.url().includes("lang=fr"), `URL esperada con lang=fr: ${page.url()}`);
+        assert(
+          (await page.locator('#competencyLegend details[data-mapping-difficulty="easy"]').getAttribute("open")) !== null,
+          "El accordion fácil debe mantenerse abierto al cambiar a francés",
+        );
         assert(
           ((await page.locator(".corrector-title").textContent()) ?? "").includes("Correcteur par lots"),
           "El título del corrector no se tradujo a francés",
@@ -357,6 +384,12 @@ export const correctorSpec: E2eSpec = {
         assert(
           ((await page.locator('.filter-chip[data-filter="hard"]').textContent()) ?? "").trim() === "Mode Difficile (1)",
           "El chip Mode Difficile no se tradujo a francés",
+        );
+        assert(
+          ((await page.locator("#competencyLegend").textContent()) ?? "").includes(
+            "Installer et maintenir des systèmes d'exploitation",
+          ),
+          "El texto de los criterios de 4º ESO no se tradujo a francés",
         );
         assert(
           ((await page.locator('#competencyLegend details[data-mapping-difficulty="hard"] summary').textContent()) ?? "").includes(
@@ -367,6 +400,12 @@ export const correctorSpec: E2eSpec = {
         assert(
           ((await page.locator("#correctorFooter").textContent()) ?? "").includes("Correcteur enseignant local"),
           "El pie del corrector no se tradujo a francés",
+        );
+        const frErrTitle =
+          (await page.locator("#resultsBody tr.is-error-row .alert-badge--error").getAttribute("title")) ?? "";
+        assert(
+          frErrTitle.includes("n'est pas une archive .zip valide"),
+          `El mensaje de error del ZIP corrupto debe traducirse a francés: ${frErrTitle}`,
         );
 
         await page.locator("#correctorHeaderLang .flag-btn[data-lang='es']").click();

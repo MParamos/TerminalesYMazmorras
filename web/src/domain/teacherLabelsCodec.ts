@@ -2,6 +2,21 @@ import type { GradedSubmission, TeacherLabelMap } from "./batchTypes";
 
 export const MAX_LABELS_JSON_BYTES = 2 * 1024 * 1024;
 
+export type TeacherLabelsErrorCode =
+  | "labels_err_invalid_json"
+  | "labels_err_missing_field"
+  | "labels_err_invalid_format";
+
+export class TeacherLabelsError extends Error {
+  constructor(
+    public readonly code: TeacherLabelsErrorCode,
+    defaultMessage: string,
+  ) {
+    super(defaultMessage);
+    this.name = "TeacherLabelsError";
+  }
+}
+
 export function exportTeacherLabelsJson(submissions: readonly GradedSubmission[]): string {
   const labels: TeacherLabelMap = {};
   for (const sub of submissions) {
@@ -27,14 +42,14 @@ export function parseTeacherLabelsJson(rawJson: string): TeacherLabelMap {
   try {
     parsed = JSON.parse(rawJson);
   } catch {
-    throw new Error("El archivo de etiquetas no es un JSON válido.");
+    throw new TeacherLabelsError("labels_err_invalid_json", "El archivo de etiquetas no es un JSON válido.");
   }
   if (!parsed || typeof parsed !== "object" || !("labels" in parsed)) {
-    throw new Error("El archivo JSON no contiene el campo 'labels'.");
+    throw new TeacherLabelsError("labels_err_missing_field", "El archivo JSON no contiene el campo 'labels'.");
   }
   const rawLabels = (parsed as { labels: unknown }).labels;
   if (!rawLabels || typeof rawLabels !== "object") {
-    throw new Error("El formato de 'labels' es inválido.");
+    throw new TeacherLabelsError("labels_err_invalid_format", "El formato de 'labels' es inválido.");
   }
   const out: TeacherLabelMap = {};
   for (const [sha, value] of Object.entries(rawLabels as Record<string, unknown>)) {

@@ -1,13 +1,20 @@
 import type { ChecklistItemId } from "../progressChecklist";
-import type { GameDifficulty } from "../types";
+import type { GameDifficulty, SupportedLang } from "../types";
+
+export type LocalizedText = string | Readonly<Record<SupportedLang, string>>;
+
+export function resolveLocalizedText(value: LocalizedText, lang: SupportedLang = "es"): string {
+  if (typeof value === "string") return value;
+  return value[lang] ?? value.es;
+}
 
 export interface EvaluationCriterionDef {
   /** Código corto mostrado en columnas de tabla y exportación (p. ej. "1.2"). */
   readonly code: string;
   /** Código de la competencia específica a la que pertenece (p. ej. "CE1"). */
   readonly competencyCode: string;
-  /** Texto oficial completo del criterio de evaluación. */
-  readonly description: string;
+  /** Texto oficial completo del criterio de evaluación (en 1 idioma o ES/EN/FR). */
+  readonly description: LocalizedText;
   /** Saberes básicos asociados (p. ej. ["DIG.4.A.2."]). */
   readonly basicKnowledge: readonly string[];
 }
@@ -16,9 +23,9 @@ export interface SpecificCompetencyDef {
   /** Código corto (p. ej. "CE1"). */
   readonly code: string;
   /** Título breve o número oficial (p. ej. "Competencia específica 1"). */
-  readonly title: string;
+  readonly title: LocalizedText;
   /** Texto oficial completo de la competencia específica. */
-  readonly description: string;
+  readonly description: LocalizedText;
   /** Descriptores operativos del perfil de salida (p. ej. ["STEM1", "CD4"]). */
   readonly descriptors: readonly string[];
 }
@@ -27,9 +34,9 @@ export interface CompetencyFramework {
   /** Identificador único estable para el selector y futuras ampliaciones. */
   readonly id: string;
   /** Nombre legible en el selector "Corrección competencial". */
-  readonly label: string;
+  readonly label: LocalizedText;
   /** Subtítulo / referencia normativa opcional mostrada en la leyenda. */
-  readonly subtitle: string;
+  readonly subtitle: LocalizedText;
   /** Competencias específicas trabajadas por la actividad. */
   readonly competencies: readonly SpecificCompetencyDef[];
   /** Criterios de evaluación trabajados por la actividad (orden de presentación). */

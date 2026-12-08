@@ -112,4 +112,41 @@ describe("i18n del corrector masivo (ES / EN / FR)", () => {
     expect(tsvFr).toContain("Nom attribué\tFichier ZIP\tÉlève (ZIP)\tGroupe\tMode\tLangue\tJalons\tTotal\tComplété (%)\tNote /10\tCE1\t1.2\t1.3\tCE2\t2.2\t2.3\tCommandes\t");
     expect(tsvFr).toContain("\tFacile (10)\t");
   });
+
+  test("localiza errores de ZIP, errores de etiquetas JSON y textos del marco 4º ESO en ES/EN/FR", async () => {
+    const {
+      formatSubmissionError,
+      formatTeacherLabelsError,
+    } = await import("../../web/src/i18n/correctorTranslations");
+    const { parseTeacherLabelsJson } = await import("../../web/src/domain/batchGrader");
+    const { resolveLocalizedText } = await import("../../web/src/domain/competencies/types");
+
+    const invalidZipSub = await gradeSubmissionZip("corrupto.zip", new TextEncoder().encode("not a zip"), 1);
+    expect(invalidZipSub.status).toBe("error");
+    if (invalidZipSub.status === "error") {
+      expect(formatSubmissionError(invalidZipSub, "es")).toContain("no es un archivo .zip válido");
+      expect(formatSubmissionError(invalidZipSub, "en")).toContain("not a valid .zip");
+      expect(formatSubmissionError(invalidZipSub, "fr")).toContain("n'est pas une archive .zip valide");
+    }
+
+    let labelErr: unknown;
+    try {
+      parseTeacherLabelsJson("{mal");
+    } catch (e) {
+      labelErr = e;
+    }
+    expect(formatTeacherLabelsError(labelErr, "es")).toBe("El archivo de etiquetas no es un JSON válido.");
+    expect(formatTeacherLabelsError(labelErr, "en")).toBe("The labels file is not valid JSON.");
+    expect(formatTeacherLabelsError(labelErr, "fr")).toBe("Le fichier d'étiquettes n'est pas un JSON valide.");
+
+    expect(resolveLocalizedText(DIG_4ESO_ANDALUCIA_FRAMEWORK.label, "es")).toBe("4º ESO Digitalización Andalucía");
+    expect(resolveLocalizedText(DIG_4ESO_ANDALUCIA_FRAMEWORK.label, "en")).toContain("Digitalisation");
+    expect(resolveLocalizedText(DIG_4ESO_ANDALUCIA_FRAMEWORK.label, "fr")).toContain("Numérique");
+    expect(resolveLocalizedText(DIG_4ESO_ANDALUCIA_FRAMEWORK.criteria[0]!.description, "en")).toContain(
+      "Install and maintain operating systems",
+    );
+    expect(resolveLocalizedText(DIG_4ESO_ANDALUCIA_FRAMEWORK.criteria[0]!.description, "fr")).toContain(
+      "Installer et maintenir des systèmes d'exploitation",
+    );
+  });
 });

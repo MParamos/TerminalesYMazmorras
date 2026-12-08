@@ -1,7 +1,10 @@
 import { MAX_LABELS_JSON_BYTES } from "../domain/batchGrader";
 import { COMPETENCY_FRAMEWORKS } from "../domain/competencies/registry";
+import { resolveLocalizedText } from "../domain/competencies/types";
+import type { SupportedLang } from "../domain/types";
 import {
   applyCorrectorDomTranslations,
+  formatTeacherLabelsError,
   tc,
   type CorrectorTranslationKey,
 } from "../i18n/correctorTranslations";
@@ -65,6 +68,10 @@ function bootstrapCorrector(): void {
   const tableWrapper = document.getElementById("tableWrapper") as HTMLElement;
   const resultsBody = document.getElementById("resultsBody") as HTMLElement;
   const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".filter-chip[data-filter]"));
+  const simLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("a[data-sim-link]")).map((el) => ({
+    el,
+    baseHref: el.getAttribute("href") || "./",
+  }));
 
   const headerLang = document.getElementById("correctorHeaderLang");
   if (headerLang) {
@@ -76,11 +83,23 @@ function bootstrapCorrector(): void {
     mountCorrectorFooter(correctorFooter, i18n);
   }
 
+  const frameworkOptions: Array<{ readonly option: HTMLOptionElement; readonly id: string }> = [];
   for (const fw of COMPETENCY_FRAMEWORKS) {
     const opt = document.createElement("option");
     opt.value = fw.id;
-    opt.textContent = fw.label;
+    opt.textContent = resolveLocalizedText(fw.label, i18n.getLang());
     competencySelect.appendChild(opt);
+    frameworkOptions.push({ option: opt, id: fw.id });
+  }
+
+  function syncLanguageDependentChrome(lang: SupportedLang): void {
+    for (const { option, id } of frameworkOptions) {
+      const fw = COMPETENCY_FRAMEWORKS.find((f) => f.id === id);
+      if (fw) option.textContent = resolveLocalizedText(fw.label, lang);
+    }
+    for (const { el, baseHref } of simLinks) {
+      el.setAttribute("href", `${baseHref}?lang=${lang}`);
+    }
   }
 
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -92,6 +111,43 @@ function bootstrapCorrector(): void {
     toastTimer = setTimeout(() => {
       statusToast.classList.add("is-hidden");
     }, 4500);
+  }
+
+  let lastLegendKey = "";
+  function renderLegendPreservingOpenState(lang: SupportedLang): void {
+    const framework = controller.getActiveFramework();
+    const nextKey = `${framework?.id ?? ""}|${lang}`;
+    if (nextKey === lastLegendKey) return;
+
+    if (!framework) {
+      lastLegendKey = nextKey;
+      competencyLegend.innerHTML = "";
+      competencyLegend.classList.add("is-hidden");
+      return;
+    }
+
+    const prevCard = competencyLegend.querySelector<HTMLDetailsElement>("details.competency-legend-card");
+    const wasCardOpen = prevCard ? prevCard.open : true;
+    const openAccordions = new Set<string>();
+    competencyLegend
+      .querySelectorAll<HTMLDetailsElement>("details.legend-mapping-accordion[open]")
+      .forEach((d) => {
+        if (d.dataset.mappingDifficulty) openAccordions.add(d.dataset.mappingDifficulty);
+      });
+
+    lastLegendKey = nextKey;
+    competencyLegend.innerHTML = renderCompetencyLegend(framework, lang);
+    competencyLegend.classList.remove("is-hidden");
+
+    const nextCard = competencyLegend.querySelector<HTMLDetailsElement>("details.competency-legend-card");
+    if (nextCard) nextCard.open = wasCardOpen;
+    competencyLegend
+      .querySelectorAll<HTMLDetailsElement>("details.legend-mapping-accordion")
+      .forEach((d) => {
+        if (d.dataset.mappingDifficulty && openAccordions.has(d.dataset.mappingDifficulty)) {
+          d.open = true;
+        }
+      });
   }
 
   function renderAll(): void {
@@ -107,14 +163,7 @@ function bootstrapCorrector(): void {
       btn.textContent = `${tc(lang, FILTER_LABEL_KEYS[mode])} (${counts[mode]})`;
     }
 
-    if (!framework) {
-      competencyLegend.innerHTML = "";
-      competencyLegend.classList.add("is-hidden");
-    } else {
-      competencyLegend.innerHTML = renderCompetencyLegend(framework, lang);
-      competencyLegend.classList.remove("is-hidden");
-    }
-
+    renderLegendPreservingOpenState(lang);
     resultsHeadRow.innerHTML = renderTableHeaderRow(framework, lang);
 
     const hasAny = controller.hasSubmissions();
@@ -293,7 +342,7 @@ function bootstrapCorrector(): void {
       renderAll();
       showToast(tc(lang, "toast_labels_imported", { total: totalInFile, applied }));
     } catch (err) {
-      showToast(err instanceof Error ? err.message : String(err), true);
+      showToast(formatTeacherLabelsError(err, lang), true);
     }
   });
 
@@ -305,11 +354,14 @@ function bootstrapCorrector(): void {
 
   i18n.subscribe((lang) => {
     applyCorrectorDomTranslations(document, lang);
+    syncLanguageDependentChrome(lang);
     renderAll();
   });
 
+  const initialLang = i18n.getLang();
   i18n.applyToDocument(false);
-  applyCorrectorDomTranslations(document, i18n.getLang());
+  applyCorrectorDomTranslations(document, initialLang);
+  syncLanguageDependentChrome(initialLang);
   renderAll();
 }
 

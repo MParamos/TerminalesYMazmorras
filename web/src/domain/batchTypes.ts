@@ -1,5 +1,8 @@
 import type { ChecklistItem } from "./progressChecklist";
 import type { GameDifficulty, ProgressSnapshot, SignatureEntry, StudentProfile, SupportedLang } from "./types";
+import type { SaveZipErrorCode } from "./zipArchiveCodec";
+
+export type SubmissionErrorCode = SaveZipErrorCode | "zip_err_too_large_preflight";
 
 export type SubmissionWarningCode =
   | "integrity_mismatch"
@@ -55,6 +58,8 @@ export interface GradedSubmissionOk extends GradedSubmissionBase {
 export interface GradedSubmissionError extends GradedSubmissionBase {
   readonly status: "error";
   readonly errorMessage: string;
+  readonly errorCode?: SubmissionErrorCode;
+  readonly errorVars?: Readonly<Record<string, string | number>>;
   readonly localWarnings: readonly SubmissionWarning[];
   readonly batchWarnings: readonly SubmissionWarning[];
 }
@@ -111,6 +116,7 @@ export interface BatchExportLabels {
   readonly integrityAltered: string;
   readonly errorValue: string;
   readonly formatWarning?: (warning: SubmissionWarning) => string;
+  readonly formatError?: (submission: GradedSubmissionError) => string;
 }
 
 export function formatDuration(seconds: number | null): string {

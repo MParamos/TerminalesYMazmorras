@@ -12,7 +12,7 @@ import {
 import { buildChecklist } from "./progressChecklist";
 import { evaluateProgressFromExtractedFiles } from "./progressEvaluator";
 import type { GameDifficulty, StudentProfile, SupportedLang } from "./types";
-import { inspectSaveZipForGrading } from "./zipArchiveCodec";
+import { inspectSaveZipForGrading, SaveZipError } from "./zipArchiveCodec";
 
 export { buildBatchCsv, buildBatchTsv, sanitizeSpreadsheetCell } from "./batchExporter";
 export {
@@ -25,6 +25,7 @@ export {
   type GradedSubmissionBase,
   type GradedSubmissionError,
   type GradedSubmissionOk,
+  type SubmissionErrorCode,
   type SubmissionWarning,
   type SubmissionWarningCode,
   type TeacherLabelEntry,
@@ -34,6 +35,8 @@ export {
   exportTeacherLabelsJson,
   MAX_LABELS_JSON_BYTES,
   parseTeacherLabelsJson,
+  TeacherLabelsError,
+  type TeacherLabelsErrorCode,
 } from "./teacherLabelsCodec";
 
 const encoder = new TextEncoder();
@@ -67,11 +70,11 @@ function defaultLabelFromFilename(fileName: string): string {
   return fileName.replace(/\.zip$/i, "").replace(/[_-]+/g, " ").trim() || fileName;
 }
 
-function defaultLabelFromStudent(student: StudentProfile): string {
+function defaultLabelFromStudent(student: StudentProfile, fileName: string): string {
   const last = student.lastName.trim();
   const first = student.firstName.trim();
   if (last && first) return `${last}, ${first}`;
-  return first || last || "Sin nombre";
+  return first || last || defaultLabelFromFilename(fileName);
 }
 
 function computeDurationSeconds(startedIso: string, savedIso: string): number | null {
@@ -105,6 +108,8 @@ export function createOversizedSubmissionError(
     errorMessage:
       customMessage ??
       `El archivo supera el límite seguro de ${maxMb} MiB (${actualMb} MiB) y no se cargó en memoria.`,
+    errorCode: "zip_err_too_large_preflight",
+    errorVars: { maxMb, actualMb },
     localWarnings: [],
     batchWarnings: [],
   };
@@ -218,7 +223,7 @@ export async function gradeSubmissionZip(
       fileName,
       fileSizeBytes: zipBytes.byteLength,
       zipSha256: inspected.zipSha256,
-      teacherLabel: defaultLabelFromStudent(inspected.state.student),
+      teacherLabel: defaultLabelFromStudent(inspected.state.student, fileName),
       teacherNotes: "",
       loadedAtOrder,
       student: inspected.state.student,
@@ -245,6 +250,8 @@ export async function gradeSubmissionZip(
   } catch (err) {
     const zipSha256 = await sha256HexBytes(zipBytes);
     const errorMessage = err instanceof Error ? err.message : String(err);
+    const errorCode = err instanceof SaveZipError ? err.code : undefined;
+    const errorVars = err instanceof SaveZipError ? err.vars : undefined;
     return {
       status: "error",
       id,
@@ -255,6 +262,8 @@ export async function gradeSubmissionZip(
       teacherNotes: "",
       loadedAtOrder,
       errorMessage,
+      ...(errorCode ? { errorCode } : {}),
+      ...(errorVars ? { errorVars } : {}),
       localWarnings: [],
       batchWarnings: [],
     };
