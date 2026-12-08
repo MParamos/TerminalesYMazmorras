@@ -298,6 +298,20 @@ export const correctorSpec: E2eSpec = {
         assert((await page.locator("#competencyLegend:not(.is-hidden)").count()) === 0, "Al volver a Nada debe ocultarse la leyenda");
         assert((await page.locator("#resultsHeadRow th.col-comp").count()) === 0, "Al volver a Nada deben ocultarse las columnas CE");
 
+        // Verificar que el pie de página comparte identidad, logo, licencias y contacto con el simulador
+        const footerText = (await page.locator("#correctorFooter").textContent()) ?? "";
+        assert(footerText.includes("Miguel Páramos"), "Falta autoría Miguel Páramos en el pie del corrector");
+        assert(footerText.includes("Bashcrawl") && footerText.includes("fflate"), "Faltan atribuciones en el pie del corrector");
+        assert(footerText.includes("Umami") && footerText.includes("hola@miguelparamos.com"), "Falta aviso de privacidad o contacto en el pie del corrector");
+        const footerLogo = await page.locator("#correctorFooter a.footer-logo-link").evaluate((el) => ({
+          href: el.getAttribute("href"),
+          src: el.querySelector("img.footer-logo")?.getAttribute("src") ?? null,
+        }));
+        assert(
+          footerLogo.href === "https://www.miguelparamos.com" && footerLogo.src === "/img/mparamos%20logo%20vectorial.svg",
+          `Logo del pie inesperado en /corrector: ${JSON.stringify(footerLogo)}`,
+        );
+
         // Cero almacenamiento persistente en el navegador
         const storage = await page.evaluate(() => ({
           local: window.localStorage.length,
@@ -305,7 +319,7 @@ export const correctorSpec: E2eSpec = {
         }));
         assert(storage.local === 0 && storage.session === 0, "El corrector no debe escribir en localStorage/sessionStorage");
 
-        console.log("[E2E] corrector (/corrector, lote mixto, corrección competencial 4º ESO, leyenda y CSV) verificado.");
+        console.log("[E2E] corrector (/corrector, lote mixto, corrección competencial 4º ESO, leyenda, pie y CSV) verificado.");
       },
       { assertNoPii: /colero|esther|first/i },
     );

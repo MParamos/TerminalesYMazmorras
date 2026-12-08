@@ -584,17 +584,6 @@
   padding: 0.25rem 0;
 }
 
-.corrector-footer .footer-inner {
-  max-width: 1440px;
-  margin: 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
 .is-hidden {
   display: none !important;
 }

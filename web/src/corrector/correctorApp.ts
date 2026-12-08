@@ -25,6 +25,7 @@ import {
   renderCompetencyRowCells,
   renderMilestoneCriteriaBadges,
 } from "./competencyView";
+import { mountCorrectorFooter } from "../ui/footer";
 
 type FilterMode = "all" | "easy" | "hard" | "warnings" | "errors";
 type SortMode = "order" | "label" | "score_desc" | "score_asc" | "difficulty" | "warnings";
@@ -95,6 +96,10 @@ function bootstrapCorrector(): void {
   const emptyState = document.getElementById("emptyState") as HTMLElement;
   const tableWrapper = document.getElementById("tableWrapper") as HTMLElement;
   const resultsBody = document.getElementById("resultsBody") as HTMLElement;
+  const correctorFooter = document.getElementById("correctorFooter");
+  if (correctorFooter) {
+    mountCorrectorFooter(correctorFooter);
+  }
   const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".filter-chip[data-filter]"));
 
   for (const fw of COMPETENCY_FRAMEWORKS) {
