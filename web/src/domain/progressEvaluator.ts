@@ -30,15 +30,120 @@ function wildcardToRegExp(pattern: string): RegExp {
   return new RegExp(`^${escaped}$`, "i");
 }
 
-function parseInventoryFromSessionEnv(sessionEnvText: string): string {
+const UTF8_ENCODER = new TextEncoder();
+
+function decodeAnsiCQuoted(inner: string): string {
+  const bytes: number[] = [];
+  const pushUtf8 = (str: string) => {
+    for (const b of UTF8_ENCODER.encode(str)) {
+      bytes.push(b);
+    }
+  };
+
+  for (let i = 0; i < inner.length; ) {
+    const ch = inner[i]!;
+    if (ch !== "\\" || i + 1 >= inner.length) {
+      pushUtf8(ch);
+      i += 1;
+      continue;
+    }
+
+    const next = inner[i + 1]!;
+    switch (next) {
+      case "a": bytes.push(0x07); i += 2; break;
+      case "b": bytes.push(0x08); i += 2; break;
+      case "e":
+      case "E": bytes.push(0x1b); i += 2; break;
+      case "f": bytes.push(0x0c); i += 2; break;
+      case "n": bytes.push(0x0a); i += 2; break;
+      case "r": bytes.push(0x0d); i += 2; break;
+      case "t": bytes.push(0x09); i += 2; break;
+      case "v": bytes.push(0x0b); i += 2; break;
+      case "\\":
+      case "'":
+      case '"':
+      case "?":
+        pushUtf8(next);
+        i += 2;
+        break;
+      case "x": {
+        const hex = inner.slice(i + 2, i + 4).match(/^[0-9a-fA-F]{1,2}/)?.[0];
+        if (hex) {
+          bytes.push(Number.parseInt(hex, 16));
+          i += 2 + hex.length;
+        } else {
+          pushUtf8("\\x");
+          i += 2;
+        }
+        break;
+      }
+      case "u":
+      case "U": {
+        const maxLen = next === "u" ? 4 : 8;
+        const hex = inner.slice(i + 2, i + 2 + maxLen).match(new RegExp(`^[0-9a-fA-F]{1,${maxLen}}`))?.[0];
+        if (hex) {
+          const cp = Number.parseInt(hex, 16);
+          if (cp >= 0 && cp <= 0x10ffff) {
+            pushUtf8(String.fromCodePoint(cp));
+          }
+          i += 2 + hex.length;
+        } else {
+          pushUtf8(`\\${next}`);
+          i += 2;
+        }
+        break;
+      }
+      default: {
+        const oct = inner.slice(i + 1, i + 4).match(/^[0-7]{1,3}/)?.[0];
+        if (oct) {
+          bytes.push(Number.parseInt(oct, 8) & 0xff);
+          i += 1 + oct.length;
+        } else {
+          pushUtf8(next);
+          i += 2;
+        }
+        break;
+      }
+    }
+  }
+
+  return decoder.decode(new Uint8Array(bytes));
+}
+
+/**
+ * Desescapa un valor serializado por Bash (`printf '%q'`, comillas simples, dobles o `$'...'`),
+ * en paridad con `__bashcrawl_unquote_env_val` de `.bashrc`.
+ */
+export function unquoteBashEnvValue(raw: string): string {
+  if (raw.startsWith("$'") && raw.endsWith("'") && raw.length >= 3) {
+    return decodeAnsiCQuoted(raw.slice(2, -1));
+  }
+  if (raw.startsWith("'") && raw.endsWith("'") && raw.length >= 2) {
+    return raw.slice(1, -1).replaceAll("'\\''", "'");
+  }
+  if (raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2) {
+    return raw.slice(1, -1).replace(/\\([\\"$`])/g, "$1");
+  }
+
+  let out = "";
+  for (let i = 0; i < raw.length; ) {
+    const ch = raw[i]!;
+    if (ch === "\\" && i + 1 < raw.length) {
+      out += raw[i + 1]!;
+      i += 2;
+    } else {
+      out += ch;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+export function parseInventoryFromSessionEnv(sessionEnvText: string): string {
   for (const line of sessionEnvText.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed.startsWith("I=")) continue;
-    let raw = trimmed.slice(2);
-    if ((raw.startsWith("'") && raw.endsWith("'")) || (raw.startsWith('"') && raw.endsWith('"'))) {
-      raw = raw.slice(1, -1);
-    }
-    return raw;
+    return unquoteBashEnvValue(trimmed.slice(2));
   }
   return "";
 }

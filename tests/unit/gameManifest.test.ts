@@ -12,7 +12,11 @@ import {
 } from "../../shared/gameManifest";
 import { GENERATED_LOCALES_PATH, renderGuestLocalesScript } from "../../scripts/generate-guest-locales";
 import { decodeBase64Utf8 } from "../../web/src/audit/auditClient";
-import { evaluateProgressFromExtractedFiles } from "../../web/src/domain/progressEvaluator";
+import {
+  evaluateProgressFromExtractedFiles,
+  parseInventoryFromSessionEnv,
+  unquoteBashEnvValue,
+} from "../../web/src/domain/progressEvaluator";
 import type { PosixManifestEntry, ProgressSnapshot } from "../../web/src/domain/types";
 
 const PROJECT_ROOT = resolve(import.meta.dir, "../..");
@@ -231,6 +235,12 @@ describe("Manifiesto único (shared/gameManifest.ts) y generación de locales.ge
         manifest.push({ path: portal1Rel, type: "symlink", mode: 0o777, linkTarget: portal1Target });
 
         const invRaw = `${hi.harapos},${hi.armadura}`;
+        const bashQuotedEnv = spawnSync(
+          "bash",
+          ["-c", 'printf "SAVED_PWD=%q\\nI=%q\\nHP=%q\\n" "$1" "$2" "$3"', "_", "/home/x", invRaw, "15"],
+          { encoding: "utf8" },
+        );
+        expect(bashQuotedEnv.status).toBe(0);
         writeFileSync(join(homeDir, ".bashcrawl_inv"), `${invRaw}\n`, "utf8");
         writeFileSync(join(homeDir, ".bashcrawl_pwd"), join(entradaDir, dSot), "utf8");
         writeFileSync(join(homeDir, ".bashcrawl_visited"), `.\n${dSot}\n`, "utf8");
@@ -243,10 +253,11 @@ describe("Manifiesto único (shared/gameManifest.ts) y generación de locales.ge
           visitedRooms: ["", dSot],
           files,
           posixManifest: manifest,
-          sessionEnvText: `SAVED_PWD='/home/x'\nI='${invRaw}'\nHP='15'\n`,
+          sessionEnvText: bashQuotedEnv.stdout,
         });
 
         expect(tsSnap).toEqual(bashSnap);
+        expect(tsSnap.milestones.haraposRecogidos).toBe(true);
         expect(tsSnap.milestones.portalCamara).toBe(true);
         expect(tsSnap.milestones.firmaBiblioteca).toBe(true);
         expect(tsSnap.milestones.pinguinoAlimentado).toBe(true);
@@ -258,5 +269,37 @@ describe("Manifiesto único (shared/gameManifest.ts) y generación de locales.ge
         rmSync(homeDir, { recursive: true, force: true });
       }
     }
+  });
+
+  test("parseInventoryFromSessionEnv decodifica fielmente printf %q de Bash (comas, espacios, $'...' y falsos positivos)", () => {
+    // 1) Formato real de Bash printf %q con comas y espacios escapados
+    expect(parseInventoryFromSessionEnv("SAVED_PWD=/home/x\nI=harapos\\,pescado\\,armadura\nHP=15\n")).toBe(
+      "harapos,pescado,armadura",
+    );
+    expect(parseInventoryFromSessionEnv("I=espada\\,\\ pescado\\,armadura\n")).toBe("espada, pescado,armadura");
+    expect(parseInventoryFromSessionEnv("I=''\n")).toBe("");
+    // 2) Formato ANSI-C $'...' con octales UTF-8 (p. ej. épée en locale C) y saltos de línea
+    expect(unquoteBashEnvValue("$'cristal,\\303\\251p\\303\\251e,armure'")).toBe("cristal,épée,armure");
+    expect(unquoteBashEnvValue("$'harapos,armadura\\n'")).toBe("harapos,armadura\n");
+    // 3) Verifica que si el alumno AÚN conserva pescado o cristal (escapados con \,), NO da falso positivo en pingüino/vidrio
+    const hf = GAME_MANIFEST.hardFiles.es;
+    const dCap = getRoomDiskName("hard", "capilla", "es");
+    const dPat = getRoomDiskName("hard", "capilla/patio", "es");
+    const dAvi = getRoomDiskName("hard", "capilla/patio/aviario", "es");
+    const dBov = getRoomDiskName("hard", "boveda", "es");
+    const files = new Map<string, Uint8Array>([
+      [`${dCap}/${dPat}/${dAvi}/${hf.pinguinoFed}`, new TextEncoder().encode("fed\n")],
+      [`${dBov}/.bless`, new TextEncoder().encode("blessed\n")],
+    ]);
+    const snapStillHolding = evaluateProgressFromExtractedFiles({
+      difficulty: "hard",
+      lang: "es",
+      files,
+      posixManifest: [],
+      sessionEnvText: "I=harapos\\,pescado\\,cristal\\,espada\n",
+    });
+    expect(snapStillHolding.milestones.haraposRecogidos).toBe(true);
+    expect(snapStillHolding.milestones.pinguinoAlimentado).toBe(false);
+    expect(snapStillHolding.milestones.vidrioBendecido).toBe(false);
   });
 });
