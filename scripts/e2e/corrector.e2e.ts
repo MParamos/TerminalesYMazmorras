@@ -181,11 +181,46 @@ export const correctorSpec: E2eSpec = {
         await firstLabelInput.fill("Colero, Esther (Real 4A)");
         await firstLabelInput.blur();
 
-        // Desplegar detalles del primer alumno y verificar checklist de 10 hitos
+        // Por defecto "Nada": sin leyenda competencial ni columnas CE
+        assert((await page.locator("#competencyLegend:not(.is-hidden)").count()) === 0, "Con Nada la leyenda debe estar oculta");
+        assert((await page.locator("#resultsHeadRow th.col-comp").count()) === 0, "Con Nada no debe haber columnas competenciales");
+
+        // Seleccionar "4º ESO Digitalización Andalucía": aparece leyenda completa, columnas CE/criterios y desglose en detalles
+        await page.selectOption("#competencySelect", "dig-4eso-andalucia");
+        await page.waitForSelector("#competencyLegend:not(.is-hidden)", { timeout: 3000 });
+        const legendText = (await page.locator("#competencyLegend").textContent()) ?? "";
+        assert(
+          legendText.includes("Instalar y mantener sistemas operativos") &&
+            legendText.includes("Identificar y resolver problemas técnicos sencillos") &&
+            legendText.includes("Buscar, seleccionar y archivar información") &&
+            legendText.includes("Crear, programar, integrar y reelaborar contenidos digitales"),
+          `Falta texto completo de criterios en #competencyLegend: ${legendText.slice(0, 300)}`,
+        );
+
+        const compHeaders = await page.locator("#resultsHeadRow th.col-comp").allTextContents();
+        assert(
+          compHeaders.join(",") === "CE1,1.2,1.3,CE2,2.2,2.3",
+          `Cabeceras competenciales inesperadas: ${JSON.stringify(compHeaders)}`,
+        );
+
+        // El alumno Fácil 10/10 debe tener 10.00 en CE1 y CE2
+        const firstRowCe1 = (
+          await page.locator('#resultsBody tr.submission-row').first().locator('td[data-comp-code="CE1"]').textContent()
+        )?.trim();
+        const firstRowCe2 = (
+          await page.locator('#resultsBody tr.submission-row').first().locator('td[data-comp-code="CE2"]').textContent()
+        )?.trim();
+        assert(firstRowCe1 === "10.00" && firstRowCe2 === "10.00", `CE esperados 10.00 en Fácil 10/10: CE1=${firstRowCe1} CE2=${firstRowCe2}`);
+
+        // Desplegar detalles del primer alumno y verificar checklist de 10 hitos + desglose competencial
         await page.locator("#resultsBody tr.submission-row").first().locator("[data-toggle-detail]").click();
         assert(
           (await page.locator("#resultsBody tr.detail-row .detail-check-item.is-done").count()) === 10,
           "El panel de detalles de Modo Fácil debería mostrar 10 hitos marcados en verde",
+        );
+        assert(
+          (await page.locator("#resultsBody tr.detail-row .detail-comp-block").count()) === 2,
+          "El panel de detalles debe mostrar los bloques de CE1 y CE2",
         );
 
         // Filtrar por Modo Difícil y volver a Todos
@@ -197,7 +232,7 @@ export const correctorSpec: E2eSpec = {
         await page.click('.filter-chip[data-filter="all"]');
         assert((await page.locator("#resultsBody tr.submission-row").count()) === 3, "El filtro Todos debe mostrar 3 filas");
 
-        // Exportar CSV y comprobar que incluye el nombre asignado y las notas
+        // Exportar CSV con evaluación competencial activa y comprobar columnas CE1..2.3
         const [csvDownload] = await Promise.all([
           page.waitForEvent("download", { timeout: 10000 }),
           page.click("#exportCsvBtn"),
@@ -208,7 +243,13 @@ export const correctorSpec: E2eSpec = {
         const csvText = await Bun.file(csvPath).text();
         assert(csvText.includes("Colero, Esther (Real 4A)"), "Falta el nombre asignado por el profesor en el CSV");
         assert(csvText.includes("Fácil (10)") && csvText.includes("Difícil (25)"), "Faltan ambos modos en el CSV");
+        assert(csvText.includes(";Nota /10;CE1;1.2;1.3;CE2;2.2;2.3;"), "Faltan columnas competenciales en el CSV");
         assert(csvText.includes("10.00"), "Falta nota 10.00 en el CSV");
+
+        // Volver a "Nada" oculta leyenda y columnas competenciales
+        await page.selectOption("#competencySelect", "");
+        assert((await page.locator("#competencyLegend:not(.is-hidden)").count()) === 0, "Al volver a Nada debe ocultarse la leyenda");
+        assert((await page.locator("#resultsHeadRow th.col-comp").count()) === 0, "Al volver a Nada deben ocultarse las columnas CE");
 
         // Cero almacenamiento persistente en el navegador
         const storage = await page.evaluate(() => ({
@@ -217,7 +258,7 @@ export const correctorSpec: E2eSpec = {
         }));
         assert(storage.local === 0 && storage.session === 0, "El corrector no debe escribir en localStorage/sessionStorage");
 
-        console.log("[E2E] corrector (/corrector y /corrector/, lote mixto Fácil+Difícil+error, nombres editables y CSV) verificado.");
+        console.log("[E2E] corrector (/corrector, lote mixto, corrección competencial 4º ESO, leyenda y CSV) verificado.");
       },
       { assertNoPii: /colero|esther|first/i },
     );

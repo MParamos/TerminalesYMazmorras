@@ -13,7 +13,17 @@ import {
   type SubmissionWarning,
   type TeacherLabelMap,
 } from "../domain/batchGrader";
+import { COMPETENCY_FRAMEWORKS, getCompetencyFrameworkById } from "../domain/competencies/registry";
+import type { CompetencyFramework } from "../domain/competencies/types";
 import { t, type TranslationKey } from "../i18n/translations";
+import {
+  getCompetencyColumnCount,
+  renderCompetencyDetailCard,
+  renderCompetencyHeaderCells,
+  renderCompetencyLegend,
+  renderCompetencyRowCells,
+  renderMilestoneCriteriaBadges,
+} from "./competencyView";
 
 type FilterMode = "all" | "easy" | "hard" | "warnings" | "errors";
 type SortMode = "order" | "label" | "score_desc" | "score_asc" | "difficulty" | "warnings";
@@ -71,6 +81,9 @@ function bootstrapCorrector(): void {
   const summaryStrip = document.getElementById("summaryStrip") as HTMLElement;
   const searchInput = document.getElementById("searchInput") as HTMLInputElement;
   const sortSelect = document.getElementById("sortSelect") as HTMLSelectElement;
+  const competencySelect = document.getElementById("competencySelect") as HTMLSelectElement;
+  const competencyLegend = document.getElementById("competencyLegend") as HTMLElement;
+  const resultsHeadRow = document.getElementById("resultsHeadRow") as HTMLTableRowElement;
   const exportCsvBtn = document.getElementById("exportCsvBtn") as HTMLButtonElement;
   const copyTsvBtn = document.getElementById("copyTsvBtn") as HTMLButtonElement;
   const exportLabelsBtn = document.getElementById("exportLabelsBtn") as HTMLButtonElement;
@@ -83,11 +96,19 @@ function bootstrapCorrector(): void {
   const resultsBody = document.getElementById("resultsBody") as HTMLElement;
   const filterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".filter-chip[data-filter]"));
 
+  for (const fw of COMPETENCY_FRAMEWORKS) {
+    const opt = document.createElement("option");
+    opt.value = fw.id;
+    opt.textContent = fw.label;
+    competencySelect.appendChild(opt);
+  }
+
   let submissions: GradedSubmission[] = [];
   let savedLabelOverrides: TeacherLabelMap = {};
   const expandedIds = new Set<string>();
   let activeFilter: FilterMode = "all";
   let activeSort: SortMode = "order";
+  let activeFramework: CompetencyFramework | null = null;
   let searchQuery = "";
   let nextOrder = 1;
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -190,6 +211,29 @@ function bootstrapCorrector(): void {
     `;
   }
 
+  function renderLegend(): void {
+    if (!activeFramework) {
+      competencyLegend.innerHTML = "";
+      competencyLegend.classList.add("is-hidden");
+      return;
+    }
+    competencyLegend.innerHTML = renderCompetencyLegend(activeFramework);
+    competencyLegend.classList.remove("is-hidden");
+  }
+
+  function renderTableHeader(): void {
+    resultsHeadRow.innerHTML = `
+      <th class="col-label">Nombre asignado (editable)</th>
+      <th class="col-mode">Modo</th>
+      <th class="col-progress">Progreso</th>
+      <th class="col-score">Nota /10</th>
+      ${renderCompetencyHeaderCells(activeFramework)}
+      <th class="col-activity">Actividad</th>
+      <th class="col-alerts">Estado / Alertas</th>
+      <th class="col-actions">Acciones</th>
+    `;
+  }
+
   function renderDetailPanel(sub: GradedSubmission): string {
     if (sub.status === "error") {
       return `
@@ -206,10 +250,12 @@ function bootstrapCorrector(): void {
     const checklistHtml = sub.checklist
       .map((item) => {
         const label = t("es", `milestone_${item.id}` as TranslationKey);
+        const critBadges = renderMilestoneCriteriaBadges(activeFramework, sub.difficulty, item.id);
         return `
           <li class="detail-check-item ${item.done ? "is-done" : "is-pending"}">
             <span class="check-mark" aria-hidden="true">${item.done ? "✔" : "✘"}</span>
             <span>${escapeHtml(label)}</span>
+            ${critBadges}
           </li>
         `;
       })
@@ -247,6 +293,8 @@ function bootstrapCorrector(): void {
          </details>`
       : "";
 
+    const competencyBreakdownHtml = renderCompetencyDetailCard(sub, activeFramework);
+
     return `
       <div class="detail-grid">
         <div class="detail-section">
@@ -254,6 +302,7 @@ function bootstrapCorrector(): void {
           <ul class="detail-checklist">${checklistHtml}</ul>
         </div>
         <div class="detail-section">
+          ${competencyBreakdownHtml}
           <div class="detail-heading">Alertas e integridad</div>
           ${warningsHtml}
           <div class="detail-heading">Firmas detectadas (${sub.signatures.length})</div>
@@ -273,6 +322,7 @@ function bootstrapCorrector(): void {
   function renderRow(sub: GradedSubmission): string {
     const isExpanded = expandedIds.has(sub.id);
     const warnings = allWarnings(sub);
+    const totalCols = 7 + getCompetencyColumnCount(activeFramework);
 
     const metaText =
       sub.status === "ok"
@@ -301,6 +351,8 @@ function bootstrapCorrector(): void {
       sub.status === "ok"
         ? `<span class="score-pill ${scoreClass(sub.scoreOutOf10)}">${sub.scoreOutOf10.toFixed(2)}</span>`
         : `<span class="score-pill score-pill--low">0.00</span>`;
+
+    const compCellsHtml = renderCompetencyRowCells(sub, activeFramework);
 
     const activityHtml =
       sub.status === "ok"
@@ -337,6 +389,7 @@ function bootstrapCorrector(): void {
         <td>${modeHtml}</td>
         <td>${progressHtml}</td>
         <td>${scoreHtml}</td>
+        ${compCellsHtml}
         <td>${activityHtml}</td>
         <td>${alertsHtml}</td>
         <td>
@@ -351,7 +404,7 @@ function bootstrapCorrector(): void {
     `;
 
     const detailRow = isExpanded
-      ? `<tr class="detail-row" data-detail-for="${escapeHtml(sub.id)}"><td colspan="7">${renderDetailPanel(sub)}</td></tr>`
+      ? `<tr class="detail-row" data-detail-for="${escapeHtml(sub.id)}"><td colspan="${totalCols}">${renderDetailPanel(sub)}</td></tr>`
       : "";
 
     return mainRow + detailRow;
@@ -359,7 +412,10 @@ function bootstrapCorrector(): void {
 
   function renderAll(): void {
     renderSummary();
+    renderLegend();
+    renderTableHeader();
     const hasAny = submissions.length > 0;
+    const totalCols = 7 + getCompetencyColumnCount(activeFramework);
     exportCsvBtn.disabled = !hasAny;
     copyTsvBtn.disabled = !hasAny;
     exportLabelsBtn.disabled = !hasAny;
@@ -375,7 +431,7 @@ function bootstrapCorrector(): void {
 
     const visible = getVisibleSubmissions();
     if (visible.length === 0) {
-      resultsBody.innerHTML = `<tr><td colspan="7" class="corrector-empty">Ninguna entrega coincide con el filtro o búsqueda actual.</td></tr>`;
+      resultsBody.innerHTML = `<tr><td colspan="${totalCols}" class="corrector-empty">Ninguna entrega coincide con el filtro o búsqueda actual.</td></tr>`;
       return;
     }
     resultsBody.innerHTML = visible.map(renderRow).join("");
@@ -454,6 +510,11 @@ function bootstrapCorrector(): void {
     renderAll();
   });
 
+  competencySelect.addEventListener("change", () => {
+    activeFramework = getCompetencyFrameworkById(competencySelect.value);
+    renderAll();
+  });
+
   // Delegación de eventos en la tabla (edición sin perder foco)
   resultsBody.addEventListener("input", (e) => {
     const target = e.target as HTMLElement | null;
@@ -519,7 +580,7 @@ function bootstrapCorrector(): void {
 
   exportCsvBtn.addEventListener("click", () => {
     if (submissions.length === 0) return;
-    const csv = buildBatchCsv(getVisibleSubmissions());
+    const csv = buildBatchCsv(getVisibleSubmissions(), activeFramework);
     triggerDownload(csv, `Correccion_Terminales_Y_Mazmorras_${todaySlug()}.csv`, "text/csv;charset=utf-8");
     showToast("CSV exportado para Excel / LibreOffice Calc.");
   });
@@ -527,7 +588,7 @@ function bootstrapCorrector(): void {
   copyTsvBtn.addEventListener("click", async () => {
     if (submissions.length === 0) return;
     try {
-      await navigator.clipboard.writeText(buildBatchTsv(getVisibleSubmissions()));
+      await navigator.clipboard.writeText(buildBatchTsv(getVisibleSubmissions(), activeFramework));
       showToast("Tabla copiada al portapapeles (lista para pegar en Excel / Sheets).");
     } catch {
       showToast("No se pudo acceder al portapapeles. Usa Exportar CSV.", true);

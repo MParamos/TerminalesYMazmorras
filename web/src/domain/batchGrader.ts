@@ -1,4 +1,6 @@
 import { parseBashHistoryCommands } from "./bashHistory";
+import { buildCompetencyColumnSpecs, evaluateCompetencies } from "./competencies/evaluator";
+import type { CompetencyFramework } from "./competencies/types";
 import { buildChecklist, type ChecklistItem } from "./progressChecklist";
 import { evaluateProgressFromExtractedFiles } from "./progressEvaluator";
 import type { GameDifficulty, ProgressSnapshot, SignatureEntry, StudentProfile, SupportedLang } from "./types";
@@ -373,7 +375,11 @@ function escapeCsvCell(raw: string): string {
   return safe;
 }
 
-function buildExportRows(submissions: readonly GradedSubmission[]): string[][] {
+function buildExportRows(
+  submissions: readonly GradedSubmission[],
+  framework?: CompetencyFramework | null,
+): string[][] {
+  const compCols = framework ? buildCompetencyColumnSpecs(framework) : [];
   const header = [
     "Nombre asignado",
     "Archivo ZIP",
@@ -385,6 +391,7 @@ function buildExportRows(submissions: readonly GradedSubmission[]): string[][] {
     "Total",
     "Completado (%)",
     "Nota /10",
+    ...compCols.map((c) => c.code),
     "Comandos",
     "Duración",
     "Integridad",
@@ -405,6 +412,7 @@ function buildExportRows(submissions: readonly GradedSubmission[]): string[][] {
         "0",
         "0",
         "0.00",
+        ...compCols.map(() => ""),
         "0",
         "",
         "ERROR",
@@ -412,6 +420,20 @@ function buildExportRows(submissions: readonly GradedSubmission[]): string[][] {
         sub.teacherNotes,
       ];
     }
+
+    const compValues = framework
+      ? (() => {
+          const ev = evaluateCompetencies(framework, sub.difficulty, sub.checklist);
+          return compCols.map((col) => {
+            const score =
+              col.kind === "competency"
+                ? ev.byCompetencyCode[col.code]?.scoreOutOf10
+                : ev.byCriterionCode[col.code]?.scoreOutOf10;
+            return score !== null && score !== undefined ? score.toFixed(2) : "";
+          });
+        })()
+      : [];
+
     const warnings = allWarnings(sub).map((w) => w.message).join(" | ");
     return [
       sub.teacherLabel,
@@ -424,6 +446,7 @@ function buildExportRows(submissions: readonly GradedSubmission[]): string[][] {
       String(sub.totalCount),
       String(sub.percent),
       sub.scoreOutOf10.toFixed(2),
+      ...compValues,
       String(sub.historyCommands.length),
       formatDuration(sub.durationSeconds),
       sub.integrityValid ? "OK" : "ALTERADO",
@@ -435,13 +458,19 @@ function buildExportRows(submissions: readonly GradedSubmission[]): string[][] {
   return [header, ...rows];
 }
 
-export function buildBatchCsv(submissions: readonly GradedSubmission[]): string {
-  const lines = buildExportRows(submissions).map((row) => row.map(escapeCsvCell).join(";"));
+export function buildBatchCsv(
+  submissions: readonly GradedSubmission[],
+  framework?: CompetencyFramework | null,
+): string {
+  const lines = buildExportRows(submissions, framework).map((row) => row.map(escapeCsvCell).join(";"));
   return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
-export function buildBatchTsv(submissions: readonly GradedSubmission[]): string {
-  return buildExportRows(submissions)
+export function buildBatchTsv(
+  submissions: readonly GradedSubmission[],
+  framework?: CompetencyFramework | null,
+): string {
+  return buildExportRows(submissions, framework)
     .map((row) => row.map((cell) => sanitizeSpreadsheetCell(cell).replace(/\t/g, " ")).join("\t"))
     .join("\n");
 }

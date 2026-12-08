@@ -68,6 +68,13 @@
           </select>
         </div>
 
+        <div class="toolbar-group toolbar-competency">
+          <label for="competencySelect" class="toolbar-label">Corrección competencial:</label>
+          <select id="competencySelect" class="corrector-select corrector-select--competency" aria-label="Corrección competencial">
+            <option value="">Nada</option>
+          </select>
+        </div>
+
         <div class="toolbar-group toolbar-exports">
           <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm" disabled>Exportar CSV (Excel)</button>
           <button type="button" id="copyTsvBtn" class="btn btn-secondary btn-sm" disabled>Copiar tabla</button>
@@ -80,6 +87,8 @@
 
       <div id="statusToast" class="corrector-toast is-hidden" role="status" aria-live="polite"></div>
 
+      <section id="competencyLegend" class="corrector-legend is-hidden" aria-label="Leyenda de competencias específicas y criterios de evaluación"></section>
+
       <section class="corrector-table-card" aria-label="Resultados de corrección">
         <div id="emptyState" class="corrector-empty">
           Aún no hay entregas cargadas. Suelta arriba uno o varios archivos <code>.zip</code> para corregirlos al instante.
@@ -87,7 +96,7 @@
         <div id="tableWrapper" class="corrector-table-wrapper is-hidden">
           <table class="corrector-table">
             <thead>
-              <tr>
+              <tr id="resultsHeadRow">
                 <th class="col-label">Nombre asignado (editable)</th>
                 <th class="col-mode">Modo</th>
                 <th class="col-progress">Progreso</th>
