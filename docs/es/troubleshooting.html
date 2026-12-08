@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resolución de Problemas | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>por Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Abrir o cerrar el menú de navegación" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guías de Uso</div>
+        <a href="index.html">🏠 Inicio (Overview)</a>
+        <a href="student-guide.html">🎮 Guía del Alumnado (Fácil y Difícil)</a>
+        <a href="corrector-guide.html">📊 Corrector Docente (/corrector)</a>
+      <div class="nav-section-label">Ingeniería</div>
+        <a href="architecture.html">🧩 Arquitectura Técnica</a>
+        <a href="deployment.html">🐳 Despliegue y Extensión</a>
+        <a href="troubleshooting.html" class="active" aria-current="page">🛠️ Resolución de Problemas</a>
+      <div class="nav-section-label">Proyecto</div>
+        <a href="about.html">ℹ️ Acerca de, IA y Licencia</a>
+        <a href="contact.html">✉️ Contacto</a>
+        <a href="legal.html">⚖️ Aviso Legal y Privacidad</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Resolución de Problemas</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">Repositorio GitHub</a>
+          <div class="lang-selector" role="group" aria-label="Selector de idioma de la documentación">
+            <a href="../es/troubleshooting.html" class="flag-btn flag-es active" title="Español" aria-label="Español" aria-current="page"></a>
+            <a href="../en/troubleshooting.html" class="flag-btn flag-en is-dimmed" title="English / USA" aria-label="English"></a>
+            <a href="../fr/troubleshooting.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Resolución de Problemas</h1>
+        <p class="lead">
+          Soluciones rápidas a las incidencias más frecuentes en el aula, en el navegador, en <code>/corrector</code> y durante el autoalojamiento.
+        </p>
+
+        <details open>
+          <summary>⏳ El primer arranque tarda varios segundos en la red Wi-Fi del aula</summary>
+          <p>
+            En la primera visita el navegador descarga <code>v86.wasm</code> y la instantánea comprimida <code>initial_state.bin.gz</code> de Alpine Linux.
+            Dado que <code>/assets/*</code> usa caché inmutable de 1 año, los siguientes arranques en el mismo equipo son casi instantáneos desde la caché local.
+          </p>
+        </details>
+
+        <details>
+          <summary>⌨️ Tildes, <code>ñ</code> o copiar/pegar no responden como espero en la terminal</summary>
+          <p>
+            Haz clic directamente dentro del área negra de la terminal para devolver el foco de teclado a <code>xterm.js</code>.
+            Para copiar y pegar usa <code>Ctrl+Shift+C</code> / <code>Ctrl+Shift+V</code> (o clic derecho).
+            Recuerda que en una terminal Linux real, <code>Ctrl+C</code> envía <code>SIGINT</code> para cancelar el comando en ejecución y no copia al portapapeles.
+          </p>
+        </details>
+
+        <details>
+          <summary>🎒 «He ejecutado <code>./tesoro</code> o <code>./pocion</code>, ¿por qué no ha cambiado mi inventario <code>$I</code>?»</summary>
+          <p>
+            En una shell POSIX real, un script hijo no puede modificar directamente las variables de entorno de la shell padre.
+            Cuando un script de la mazmorra imprime una orden como <code>export I=espada,$I</code> o <code>export HP=15</code>, debes ejecutar exactamente esa línea en tu terminal (puedes copiarla y pegarla) para actualizar <code>$I</code> y <code>$HP</code>.
+          </p>
+        </details>
+
+        <details>
+          <summary>📦 <code>/corrector</code> rechaza un archivo por superar el tamaño máximo (16 MiB)</summary>
+          <p>
+            Una partida legítima suele pesar unas pocas decenas de kilobytes. Un archivo superior a 16 MiB suele deberse a que el alumno comprimió accidentalmente otros ficheros personales o a un zip-bomb.
+            Pídele que vuelva a exportar directamente con el botón <strong>Guardar partida (.zip)</strong> del simulador.
+          </p>
+        </details>
+
+        <details>
+          <summary>⚠️ <code>/corrector</code> muestra el aviso <code>unsafe_symlink</code></summary>
+          <p>
+            El alumno creó un enlace simbólico apuntando a una ruta absoluta (p. ej. <code>/etc/...</code>) o saliendo por encima de <code>entrada/</code> (<code>../../...</code>).
+            El corrector neutraliza automáticamente el destino peligroso para que puedas calificar con seguridad el resto de sus hitos y deja el aviso visible en el panel de detalle.
+          </p>
+        </details>
+
+        <details>
+          <summary>🔴 <code>/corrector</code> avisa de discrepancia de integridad SHA-256</summary>
+          <p>
+            Indica que algún fichero dentro de <code>partida/</code> (como <code>bash_history</code>, <code>sesion.env</code>, <code>visitadas</code> o un archivo de sala) fue editado externamente tras la exportación,
+            o que el alumno descomprimió y volvió a comprimir el <code>.zip</code> a mano. Abre el panel de detalle de esa fila y revisa el historial y el informe <code>.txt</code> incluido.
+          </p>
+        </details>
+
+        <details>
+          <summary>🐳 Docker devuelve <code>exec format error</code> al ejecutar <code>bun run build:guest</code></summary>
+          <p>
+            Compilar el invitado Alpine Linux i386 en un host ARM64 (como una Raspberry Pi 5 o Apple Silicon) requiere registrar los manejadores QEMU <code>binfmt_misc</code> en Docker:
+          </p>
+          <pre><code>docker run --privileged --rm tonistiigi/binfmt --install 386</code></pre>
+        </details>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras bajo la licencia <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">Este sitio web de documentación no usa cookies ni rastreadores. &nbsp;|&nbsp; <a href="legal.html">Aviso Legal y Privacidad</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

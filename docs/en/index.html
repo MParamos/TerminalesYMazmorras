@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>by Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guides</div>
+        <a href="index.html" class="active" aria-current="page">🏠 Overview</a>
+        <a href="student-guide.html">🎮 Student Guide (Easy & Hard)</a>
+        <a href="corrector-guide.html">📊 Teacher Grader (/corrector)</a>
+      <div class="nav-section-label">Engineering</div>
+        <a href="architecture.html">🧩 Technical Architecture</a>
+        <a href="deployment.html">🐳 Build, Deploy & Extending</a>
+        <a href="troubleshooting.html">🛠️ Troubleshooting</a>
+      <div class="nav-section-label">Project</div>
+        <a href="about.html">ℹ️ About, AI & License</a>
+        <a href="contact.html">✉️ Contact</a>
+        <a href="legal.html">⚖️ Legal Notice & Privacy</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Overview</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">GitHub Repository</a>
+          <div class="lang-selector" role="group" aria-label="Documentation language selector">
+            <a href="../es/index.html" class="flag-btn flag-es is-dimmed" title="Español" aria-label="Español"></a>
+            <a href="../en/index.html" class="flag-btn flag-en active" title="English / USA" aria-label="English" aria-current="page"></a>
+            <a href="../fr/index.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Terminales y Mazmorras</h1>
+        <p class="lead">
+          A 100% static, browser-executed educational Linux terminal adventure based on <strong>Bashcrawl</strong>,
+          running a real <strong>Alpine Linux i386</strong> virtual machine inside WebAssembly via <strong>v86</strong> and <strong>xterm.js</strong>,
+          paired with a zero-upload client-side teacher batch grader (<code>/corrector</code>) and a LOMLOE competency rubric engine.
+        </p>
+
+        <div class="badge-row">
+          <span class="badge">100% Browser RAM (v86 + Alpine Linux)</span>
+          <span class="badge badge-cyan">Zero Server PII / Classroom Safe</span>
+          <span class="badge">Easy (10) &amp; Hard (25) Modes</span>
+          <span class="badge badge-cyan">Trilingual: EN · ES · FR</span>
+          <span class="badge">GNU GPLv3</span>
+        </div>
+
+        <h2>What Makes This Platform Different?</h2>
+        <p>
+          Teaching real POSIX shell skills (<code>cd</code>, <code>ls -a</code>, <code>cp</code>, <code>mv</code>, <code>rm</code>, <code>rmdir</code>,
+          <code>mkdir</code>, <code>cat</code>, <code>ln -s</code>, <code>chmod +x</code>, <code>export</code>, <code>base64</code>, <code>sha256sum</code>)
+          in secondary school computer labs is traditionally blocked by locked-down Windows/Chromebook workstations, incompatible terminals, or cloud accounts that conflict with student privacy laws.
+        </p>
+        <p>
+          <strong>Terminales y Mazmorras</strong> solves all of these at once:
+        </p>
+
+        <div class="card-grid">
+          <div class="card">
+            <h3>🖥️ Real Linux, Zero Installs</h3>
+            <p>The server only delivers static files. A complete Alpine Linux i386 kernel boots in seconds from a pre-warmed <em>State Snapshot</em> directly inside the student's browser tab.</p>
+          </div>
+          <div class="card">
+            <h3>🔒 Absolute Classroom Privacy</h3>
+            <p>No student accounts, no backend database, no <code>localStorage</code>, no <code>sessionStorage</code>, and no cookies. All progress lives in browser RAM until the student downloads a portable <code>.zip</code>.</p>
+          </div>
+          <div class="card">
+            <h3>🎮 Two Pedagogical Tracks</h3>
+            <p><strong>Easy Mode</strong> introduces 10 core file-management commands in a compact 5-room dungeon. <strong>Hard Mode</strong> delivers the full 25-milestone expanded Bashcrawl adventure.</p>
+          </div>
+          <div class="card">
+            <h3>📊 Local Batch Grader (<code>/corrector</code>)</h3>
+            <p>Teachers drag-and-drop an entire class of student <code>.zip</code> files into the browser to verify SHA-256 integrity, detect copy anomalies, grade LOMLOE competencies, and export CSV/TSV.</p>
+          </div>
+        </div>
+
+        <h2>Quick Comparison: Easy Mode vs. Hard Mode</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Easy Mode (Guided)</th>
+                <th>Hard Mode (Full Expanded Edition)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Target audience</strong></td>
+                <td>First-contact shell learners (30–45 min session)</td>
+                <td>Full curriculum unit / extended project (2–4 sessions)</td>
+              </tr>
+              <tr>
+                <td><strong>Dungeon layout</strong></td>
+                <td>5 rooms (<code>entrance</code>, <code>corridor</code>, <code>empty_room</code>, <code>gallery</code>, <code>.secret</code>)</td>
+                <td>5 deep branches (<code>cellar</code>, <code>.chapel</code>, <code>.vault</code>, <code>.rift</code>, <code>.elevator/.satellite</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Evaluated milestones</strong></td>
+                <td><strong>10 milestones</strong> (1.00 pt each → 10.00 max)</td>
+                <td><strong>25 milestones</strong> (0.40 pt each → 10.00 max)</td>
+              </tr>
+              <tr>
+                <td><strong>Core POSIX commands</strong></td>
+                <td><code>pwd</code>, <code>ls</code>, <code>ls -a</code>, <code>cd</code>, <code>cat</code>, <code>rm</code>, <code>mkdir</code>, <code>rmdir</code>, <code>cp</code>, <code>mv</code>, <code>./script</code>, <code>cat &gt;</code></td>
+                <td>All Easy commands plus <code>export I=...</code>, <code>$HP</code>, <code>ln -s</code>, <code>find</code>, <code>chmod +x</code>, <code>base64 -d</code>, <code>sha256sum -c</code>, multi-file concatenation</td>
+              </tr>
+              <tr>
+                <td><strong>Portable <code>.zip</code> resume</strong></td>
+                <td>Supported across days &amp; computers</td>
+                <td>Supported across days &amp; computers (preserves <code>$I</code>, <code>$HP</code>, <code>+x</code>, symlinks)</td>
+              </tr>
+              <tr>
+                <td><strong>LOMLOE 4º ESO Andalusia</strong></td>
+                <td>Mapped to <code>CE1</code> (<code>1.2</code>, <code>1.3</code>) &amp; <code>CE2</code> (<code>2.2</code>, <code>2.3</code>)</td>
+                <td>Mapped to <code>CE1</code> (<code>1.2</code>, <code>1.3</code>) &amp; <code>CE2</code> (<code>2.2</code>, <code>2.3</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>How to Navigate This Documentation</h2>
+        <ul>
+          <li><a href="student-guide.html"><strong>Student Guide (Easy &amp; Hard)</strong></a>: Step-by-step walkthrough of the interface, every Easy and Hard milestone, saving, resuming, and the structure of the delivery <code>.zip</code>.</li>
+          <li><a href="corrector-guide.html"><strong>Teacher Grader (/corrector)</strong></a>: Complete manual for batch ingestion, anonymous teacher labels, forensic integrity checks, LOMLOE 4º ESO scoring tables, and CSV/TSV exports.</li>
+          <li><a href="architecture.html"><strong>Technical Architecture</strong></a>: Deep dive into the pure TypeScript domain, v86/Alpine Linux guest runtime, dual serial RPC channels (<code>ttyS0</code>/<code>ttyS1</code>), and ZIP/TAR security hardening.</li>
+          <li><a href="deployment.html"><strong>Build, Deploy &amp; Extending</strong></a>: Reproducible Docker &amp; Bun build commands (zero <code>npm</code>), Nginx security headers, and how to add custom curriculum frameworks.</li>
+        </ul>
+
+        <div class="alert alert-success">
+          <strong>Language parity:</strong> Every page of this documentation is available word-for-word in
+          <strong>English</strong> (default), <strong>Español</strong>, and <strong>Français</strong>. Use the flag buttons in the top-right bar at any time to switch languages without losing your place.
+        </div>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">This documentation website uses zero cookies and zero tracking. &nbsp;|&nbsp; <a href="legal.html">Legal Notice & Privacy</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Guide — Easy & Hard Modes | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>by Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guides</div>
+        <a href="index.html">🏠 Overview</a>
+        <a href="student-guide.html" class="active" aria-current="page">🎮 Student Guide (Easy & Hard)</a>
+        <a href="corrector-guide.html">📊 Teacher Grader (/corrector)</a>
+      <div class="nav-section-label">Engineering</div>
+        <a href="architecture.html">🧩 Technical Architecture</a>
+        <a href="deployment.html">🐳 Build, Deploy & Extending</a>
+        <a href="troubleshooting.html">🛠️ Troubleshooting</a>
+      <div class="nav-section-label">Project</div>
+        <a href="about.html">ℹ️ About, AI & License</a>
+        <a href="contact.html">✉️ Contact</a>
+        <a href="legal.html">⚖️ Legal Notice & Privacy</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Student Guide (Easy & Hard)</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">GitHub Repository</a>
+          <div class="lang-selector" role="group" aria-label="Documentation language selector">
+            <a href="../es/student-guide.html" class="flag-btn flag-es is-dimmed" title="Español" aria-label="Español"></a>
+            <a href="../en/student-guide.html" class="flag-btn flag-en active" title="English / USA" aria-label="English" aria-current="page"></a>
+            <a href="../fr/student-guide.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Student Guide: Easy &amp; Hard Modes</h1>
+        <p class="lead">
+          This guide explains the complete experience from the student's perspective: starting a new adventure or resuming a previous <code>.zip</code>,
+          navigating the live HUD and Fog-of-War map, completing every milestone in <strong>Easy Mode</strong> and <strong>Hard Mode</strong>,
+          and downloading the final signed deliverable for the teacher.
+        </p>
+
+        <h2>1. Starting or Resuming a Session</h2>
+        <p>
+          When the simulator opens, a session modal offers two workflows and an instant ES/EN/FR flag switcher (also selectable via URL parameter <code>?lang=en|es|fr</code>):
+        </p>
+        <ul>
+          <li><strong>Start New Adventure:</strong> Choose <em>Easy Mode</em> (10 milestones) or <em>Hard Mode</em> (25 milestones) and enter first name, last name, and optional class/group (for example, <em>Justin Case — 4º ESO A</em>). The simulator automatically derives a valid POSIX Linux username (lowercase ASCII, accents stripped, reserved names guarded) and updates <code>$USER</code>, <code>$HOME</code>, <code>whoami</code>, and the terminal prompt inside the Alpine Linux VM.</li>
+          <li><strong>Resume Saved Game (<code>.zip</code>):</strong> Upload a previously downloaded <code>.zip</code> archive. The simulator verifies its SHA-256 integrity manifest, detects the original language and difficulty automatically, restores the exact <code>entrance/</code> filesystem (including executable <code>+x</code> bits and symbolic links), reloads <code>.bash_history</code>, visited rooms, inventory (<code>$I</code>), health points (<code>$HP</code>), and places the student back in the exact dungeon room where they left off.</li>
+        </ul>
+
+        <div class="alert">
+          <strong>Classroom tip:</strong> Closing or refreshing the tab clears browser RAM immediately (no cookies or <code>localStorage</code> are written). Always click <strong>Save Game (.zip)</strong> before the end of class so you can continue in the next session or hand in your progress.
+        </div>
+
+        <h2>2. Interface &amp; Learning Aids</h2>
+        <ul>
+          <li><strong>Interactive POSIX Terminal (<code>xterm.js</code>):</strong> Full UTF-8 support (accents, <code>ñ</code>, copy/paste), command history with Up/Down arrows, Tab autocompletion, and real Linux utilities (<code>grep</code>, <code>find</code>, <code>sed</code>, <code>tree</code>, <code>nano</code>, <code>base64</code>, <code>sha256sum</code>).</li>
+          <li><strong>Live Progress HUD:</strong> Polls the guest audit daemon in the background (over a separate serial channel <code>ttyS1</code> so it never disturbs your terminal output) and updates completed milestones in real time.</li>
+          <li><strong>Fog-of-War Dungeon Map:</strong> Click the Map button to inspect the rooms you have discovered so far. Hidden rooms remain veiled until you enter them (or reveal dot-directories with <code>ls -a</code> and <code>mv</code>).</li>
+          <li><strong>Quick Help Modal:</strong> Built-in cheat sheet covering every shell command needed across Easy and Hard modes (<code>cp</code>, <code>mv</code>, <code>rm</code>, <code>rmdir</code>, <code>mkdir</code>, <code>ln -s</code>, <code>export I=</code>, <code>echo $HP</code>, <code>find</code>, <code>alias</code>, <code>base64 -d</code>, <code>sha256sum -c</code>, <code>chmod +x</code>, <code>cat &gt;</code>).</li>
+          <li><strong>Victory Modal &amp; Fanfare:</strong> As soon as all 10 (Easy) or 25 (Hard) milestones reach 100%, a celebratory chiptune fanfare plays via Web Audio API and a one-click button lets you download the final delivery <code>.zip</code>.</li>
+        </ul>
+
+        <h2>3. Easy Mode Walkthrough (10 Milestones, 5 Rooms)</h2>
+        <p>
+          Easy Mode starts in <code>~/dungeons and terminals/entrance</code> (Spanish: <code>~/terminales y mazmorras/entrada</code>, French: <code>~/donjons et terminaux/entree</code>).
+          It contains 5 rooms: <code>entrance</code>, <code>corridor</code>, <code>corridor/empty_room</code>, <code>gallery</code>, and the hidden <code>.secret</code> directory.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Milestone ID</th>
+                <th>Objective &amp; Skill Practiced</th>
+                <th>Localized File / Target (EN · ES · FR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td><code>easy_trampa</code></td><td>Remove the trap file blocking the path using <code>rm</code>.</td><td><code>trap.txt</code> · <code>trampa.txt</code> · <code>piege.txt</code></td></tr>
+              <tr><td>2</td><td><code>easy_refugio</code></td><td>Create a safe shelter directory using <code>mkdir</code>.</td><td><code>shelter/</code> · <code>refugio/</code> · <code>refuge/</code></td></tr>
+              <tr><td>3</td><td><code>easy_sala_vacia</code></td><td>Remove the empty subdirectory using <code>rmdir</code>.</td><td><code>corridor/empty_room</code> · <code>pasillo/sala_vacia</code> · <code>couloir/salle_vide</code></td></tr>
+              <tr><td>4</td><td><code>easy_cofre</code></td><td>Execute the chest script (<code>./chest</code>) to inspect/unlock its contents.</td><td><code>./chest</code> · <code>./cofre</code> · <code>./coffre</code></td></tr>
+              <tr><td>5</td><td><code>easy_cuadro</code></td><td>Duplicate the painting using <code>cp</code> (keeping both the original and the copy).</td><td><code>painting.txt</code> · <code>cuadro.txt</code> · <code>tableau.txt</code></td></tr>
+              <tr><td>6</td><td><code>easy_llave</code></td><td>Move (not copy) the key to the entrance using <code>mv</code>.</td><td><code>key.txt</code> · <code>llave.txt</code> · <code>cle.txt</code></td></tr>
+              <tr><td>7</td><td><code>easy_secreto</code></td><td>Discover the hidden dot-directory with <code>ls -a</code> and reveal it with <code>mv .secret secret</code>.</td><td><code>.secret → secret</code> · <code>.secreto → secreto</code> · <code>.secret → secret</code></td></tr>
+              <tr><td>8</td><td><code>easy_clave</code></td><td>Create the password/code file from the clue using redirection (<code>echo ... &gt;</code> or <code>cat &gt;</code>).</td><td><code>code.txt</code> · <code>clave.txt</code> · <code>code.txt</code></td></tr>
+              <tr><td>9</td><td><code>easy_firma</code></td><td>Leave your personal signature file inside the designated room (<code>cat &gt;</code> + <code>Ctrl+D</code> or <code>nano</code>).</td><td><code>signature_*</code> · <code>firma_*</code> · <code>signature_*</code></td></tr>
+              <tr><td>10</td><td><code>easy_guardian</code></td><td>Execute the final guardian encounter script to complete the dungeon.</td><td><code>./guardian</code> · <code>./guardian</code> · <code>./gardien</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>4. Hard Mode Walkthrough (25 Milestones, Full Expanded Bashcrawl)</h2>
+        <p>
+          Hard Mode expands the classic Bashcrawl dungeon into a 25-milestone expedition spanning five interconnected areas:
+          the <strong>Cellar / Armoury / Chamber</strong> (<code>sotano/armeria/camara</code>), the hidden <strong>Chapel / Courtyard / Aviary / Hall / Library</strong> (<code>.capilla/.../biblioteca</code>),
+          the hidden <strong>Vault / Stronghold / Nursery / Laboratory</strong> (<code>.boveda/.../laboratorio</code>), the <strong>Rift / Arena / Pit</strong> (<code>.grieta/arena/foso</code>),
+          and the <strong>Spire / Mezzanine / Elevator / Satellite</strong> puzzle (<code>.grieta/aguja/entresuelo/.ascensor/.satelite</code>).
+        </p>
+
+        <h3>Essential Mechanics in Hard Mode</h3>
+        <ul>
+          <li><strong>Reading Scrolls:</strong> Every room contains a <code>scroll</code> (<code>pergamino</code> / <code>parchemin</code>). Read it with <code>cat scroll</code> before acting!</li>
+          <li><strong>Inventory (<code>$I</code>) &amp; Health (<code>$HP</code>):</strong> Executing interactive scripts such as <code>./treasure</code>, <code>./potion</code>, or <code>./statue</code> prints shell commands like <code>export I=sword,$I</code> or <code>export HP=15</code>. You must run those commands in your current shell so your live environment variables update (subshells cannot modify parent variables!).</li>
+          <li><strong>Moving Loot vs. Copying the Mural:</strong> The 4 loot files (<code>loot_1.txt</code>–<code>loot_4.txt</code> / <code>butin_1.txt</code>–<code>butin_4.txt</code>) must be <em>moved</em> (<code>mv</code>) to the entrance so they exist in <code>entrance/</code> and no longer in their origin room. By contrast, the wall message (<code>wall_message.txt</code> / <code>mensaje_pared.txt</code> / <code>message_mur.txt</code>) must be <em>copied</em> (<code>cp</code>) so it exists in both places.</li>
+          <li><strong>Neutralizing Bombs:</strong> Four timed/trapped <code>bomb.txt</code> (<code>bomba.txt</code> / <code>bombe.txt</code>) files are scattered across the cellar, courtyard, nursery, and arena. Delete all four with <code>rm</code> to complete the <code>bombas</code> milestone.</li>
+          <li><strong>Symbolic Link Portals:</strong> Use <code>ln -s</code> to create working portals from the chamber and the rift back to the entrance.</li>
+          <li><strong>Satellite &amp; Robot Endgame:</strong> Inside the hidden <code>.elevator/.satellite</code> chamber, combine <code>base64 -d</code>, <code>sha256sum -c sha256sums</code>, multi-file concatenation (<code>cat ... &gt;</code>), and <code>chmod +x</code> to assemble and confront the robot.</li>
+        </ul>
+
+        <h3>Complete 25-Milestone Reference (Hard Mode)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ID</th>
+                <th>Branch</th>
+                <th>Completion Condition Verified by Audit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td><code>loot_armeria</code></td><td>Cellar → Armoury</td><td><code>loot_1.txt</code> moved (<code>mv</code>) from armoury to entrance.</td></tr>
+              <tr><td>2</td><td><code>mural</code></td><td>Cellar → Chamber</td><td><code>wall_message.txt</code> copied (<code>cp</code>) to entrance while original stays intact.</td></tr>
+              <tr><td>3</td><td><code>bombas</code></td><td>Multi-branch (4 rooms)</td><td>All 4 <code>bomb.txt</code> files deleted (<code>rm</code>) across cellar, courtyard, nursery, and arena.</td></tr>
+              <tr><td>4</td><td><code>capilla</code></td><td>Entrance</td><td>Hidden <code>.chapel</code> directory revealed as <code>chapel</code> (<code>mv .chapel chapel</code>).</td></tr>
+              <tr><td>5</td><td><code>estatua</code></td><td>Cellar → Chamber</td><td>Interactive <code>./statue</code> encounter resolved (shards artifact created).</td></tr>
+              <tr><td>6</td><td><code>portal_camara</code></td><td>Cellar → Chamber</td><td>Working symbolic link (<code>ln -s</code>) portal created inside chamber pointing to entrance.</td></tr>
+              <tr><td>7</td><td><code>harapos</code></td><td>Chapel → Courtyard</td><td>Rags collected and exported in live <code>$I</code> inventory.</td></tr>
+              <tr><td>8</td><td><code>pinguino</code></td><td>Chapel → Aviary</td><td>Fish acquired and penguin fed (marker dotfile generated).</td></tr>
+              <tr><td>9</td><td><code>monstruo</code></td><td>Chapel → Hall</td><td>Monster defeated in the hall (remains artifact created).</td></tr>
+              <tr><td>10</td><td><code>loot_aviario</code></td><td>Chapel → Aviary</td><td><code>loot_2.txt</code> moved (<code>mv</code>) from aviary to entrance.</td></tr>
+              <tr><td>11</td><td><code>firma_biblioteca</code></td><td>Chapel → Library</td><td>Personal signature file created inside <code>library/</code>.</td></tr>
+              <tr><td>12</td><td><code>boveda</code></td><td>Entrance</td><td>Hidden <code>.vault</code> directory revealed as <code>vault</code> (<code>mv .vault vault</code>).</td></tr>
+              <tr><td>13</td><td><code>vidrio</code></td><td>Vault</td><td>Crystal/glass blessed via interactive ritual.</td></tr>
+              <tr><td>14</td><td><code>orbes</code></td><td>Vault → Stronghold</td><td><code>orb2</code> and <code>orb3</code> created by duplicating/generating orbs.</td></tr>
+              <tr><td>15</td><td><code>pocion</code></td><td>Vault → Stronghold</td><td>Potion copied/preserved into the designated stronghold path.</td></tr>
+              <tr><td>16</td><td><code>loot_fortaleza</code></td><td>Vault → Stronghold</td><td><code>loot_3.txt</code> moved (<code>mv</code>) from stronghold to entrance.</td></tr>
+              <tr><td>17</td><td><code>firma_laboratorio</code></td><td>Vault → Laboratory</td><td>Personal signature file created inside <code>laboratory/</code>.</td></tr>
+              <tr><td>18</td><td><code>nota</code></td><td>Entrance</td><td>Hidden <code>.note</code> revealed as <code>note</code> (<code>mv .note note</code>).</td></tr>
+              <tr><td>19</td><td><code>portal_grieta</code></td><td>Rift</td><td>Working symbolic link (<code>ln -s</code>) portal created inside <code>.rift</code> pointing to entrance.</td></tr>
+              <tr><td>20</td><td><code>armadura</code></td><td>Rift</td><td>Armor crafted/copied and equipped in live <code>$I</code> inventory.</td></tr>
+              <tr><td>21</td><td><code>tambor</code></td><td>Rift → Pit</td><td>Drum destroyed/removed inside the pit.</td></tr>
+              <tr><td>22</td><td><code>foso</code></td><td>Rift → Pit</td><td>Dark mage defeated and pit finale completed.</td></tr>
+              <tr><td>23</td><td><code>firma_foso</code></td><td>Rift → Pit</td><td>Personal signature file created inside <code>pit/</code>.</td></tr>
+              <tr><td>24</td><td><code>loot_aguja</code></td><td>Rift → Spire</td><td><code>loot_4.txt</code> moved (<code>mv</code>) from spire to entrance.</td></tr>
+              <tr><td>25</td><td><code>robot</code></td><td>Rift → Spire → Satellite</td><td>Satellite checksums verified, robot script assembled with <code>chmod +x</code>, and encounter resolved.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>5. Anatomy of the Portable Delivery <code>.zip</code></h2>
+        <p>
+          Clicking <strong>Save Game (.zip)</strong> downloads a single portable file named according to the active language and student name
+          (e.g., <code>Terminals_And_Dungeons_Justin_Case.zip</code>, <code>Terminales_Y_Mazmorras_Esther_Colero.zip</code>, or <code>Terminaux_Et_Donjons_Alain_Proviste.zip</code>):
+        </p>
+        <pre><code>Terminals_And_Dungeons_Justin_Case.zip
+├── Terminals_And_Dungeons_Justin_Case.txt   # Human-readable report (header, checklist, tree, bash_history, clean transcript)
+└── partida/
+    ├── entrada/ ... (or entrance/ / entree/) # Complete browsable dungeon filesystem tree
+    ├── bash_history                          # Full command history executed in the VM
+    ├── sesion.env                            # Saved POSIX environment ($I, $HP, current room via printf %q)
+    ├── visitadas                             # Discovered room paths for Fog-of-War restoration
+    └── estado.json                           # Signed POSIX manifest (modes, symlinks, metadata, SHA-256 digest)</code></pre>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">This documentation website uses zero cookies and zero tracking. &nbsp;|&nbsp; <a href="legal.html">Legal Notice & Privacy</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

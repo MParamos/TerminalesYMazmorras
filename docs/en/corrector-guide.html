@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Batch Grader (/corrector) | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>by Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guides</div>
+        <a href="index.html">🏠 Overview</a>
+        <a href="student-guide.html">🎮 Student Guide (Easy & Hard)</a>
+        <a href="corrector-guide.html" class="active" aria-current="page">📊 Teacher Grader (/corrector)</a>
+      <div class="nav-section-label">Engineering</div>
+        <a href="architecture.html">🧩 Technical Architecture</a>
+        <a href="deployment.html">🐳 Build, Deploy & Extending</a>
+        <a href="troubleshooting.html">🛠️ Troubleshooting</a>
+      <div class="nav-section-label">Project</div>
+        <a href="about.html">ℹ️ About, AI & License</a>
+        <a href="contact.html">✉️ Contact</a>
+        <a href="legal.html">⚖️ Legal Notice & Privacy</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Teacher Grader (/corrector)</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">GitHub Repository</a>
+          <div class="lang-selector" role="group" aria-label="Documentation language selector">
+            <a href="../es/corrector-guide.html" class="flag-btn flag-es is-dimmed" title="Español" aria-label="Español"></a>
+            <a href="../en/corrector-guide.html" class="flag-btn flag-en active" title="English / USA" aria-label="English" aria-current="page"></a>
+            <a href="../fr/corrector-guide.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Teacher Batch Grader (<code>/corrector</code>)</h1>
+        <p class="lead">
+          The built-in <code>/corrector</code> web application lets teachers evaluate an entire classroom's <code>.zip</code> submissions
+          simultaneously in seconds — <strong>100% locally in the browser</strong>, with zero file uploads, automatic SHA-256 tampering detection,
+          cross-submission plagiarism/anomaly analysis, LOMLOE competency grading, and hardened CSV/TSV export.
+        </p>
+
+        <h2>1. Zero-Upload Classroom Privacy</h2>
+        <p>
+          When you open <code>/corrector</code> (or <code>/corrector/</code>) and drag-and-drop 20, 30, or 100 student <code>.zip</code> files:
+        </p>
+        <ul>
+          <li>Not a single byte leaves the teacher's computer: all ZIP decompression, SHA-256 hashing (Web Crypto API), progress re-evaluation, and spreadsheet export happen strictly in RAM.</li>
+          <li>No cookies, <code>localStorage</code>, or <code>sessionStorage</code> are used. Closing the tab wipes every graded submission cleanly.</li>
+          <li>Every UI string, error message, forensic warning, curriculum rubric, and exported column adapts instantly to <strong>English</strong>, <strong>Español</strong>, or <strong>Français</strong> via the header/footer flag buttons, and the Back to Simulator link propagates <code>?lang=en|es|fr</code>.</li>
+        </ul>
+
+        <h2>2. Workflow: Ingesting, Labeling &amp; Inspecting</h2>
+        <ol>
+          <li><strong>Drag &amp; Drop Submissions:</strong> Drop one or more <code>.zip</code> archives onto the dropzone (or use the file picker). Preflight guards reject oversized ZIPs above <strong>16 MiB</strong> before loading them into RAM, and deduplicate identical files by SHA-256 hash.</li>
+          <li><strong>Automatic Difficulty &amp; Locale Detection:</strong> The evaluator re-parses each student's raw <code>partida/</code> files directly (never trusting any pre-computed score text) across all 3 locales and both Easy (10 milestones) and Hard (25 milestones) modes, including bash <code>printf %q</code> inventory unquoting.</li>
+          <li><strong>Anonymous Teacher Labels (<code>teacher-labels.json</code>):</strong> Each submission receives an editable teacher label keyed by its SHA-256 digest (falling back to student name or filename stem). You can export/import labels as a local JSON file (capped at <strong>2 MiB</strong>) to keep pseudonymized rosters across grading sessions without storing PII in the browser.</li>
+          <li><strong>Filtering, Sorting &amp; Per-Student Drawer:</strong> Filter by status (All, Easy, Hard, Completed, With Warnings, Errors), sort by label, score, duration, or command count, and click any row to inspect:
+            <ul>
+              <li>Full milestone-by-milestone checklist with mapped competency badges.</li>
+              <li>Embedded human-readable <code>.txt</code> report viewer (loaded safely up to <code>4 MiB</code>).</li>
+              <li>Complete command history and forensic/integrity warning details.</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h2>3. Integrity &amp; Forensic Signals</h2>
+        <p>
+          Every submission passes through deterministic integrity verification and batch-wide cross-analysis:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Check</th>
+                <th>What It Detects</th>
+                <th>How It Works</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SHA-256 Tamper Check</strong></td>
+                <td>Manual edits to <code>partida/</code> files, <code>bash_history</code>, <code>sesion.env</code>, or <code>visitadas</code> after export.</td>
+                <td>Recomputes the deterministic SHA-256 digest stored in <code>partida/estado.json</code> (with backward compatibility for legacy archives created before <code>visitadas</code> existed).</td>
+              </tr>
+              <tr>
+                <td><strong>Unsafe Symlink Tolerance</strong></td>
+                <td>Absolute or parent-escaping symlinks (e.g. <code>/etc/passwd</code> or <code>../../outside</code>) created by a student.</td>
+                <td>Instead of failing the entire archive, <code>/corrector</code> neutralizes external symlinks safely and surfaces an <code>unsafe_symlink</code> warning so the student's work remains gradable.</td>
+              </tr>
+              <tr>
+                <td><strong>Duplicate / Shared History</strong></td>
+                <td>Two students submitting the exact same <code>.zip</code> or near-identical <code>.bash_history</code> command traces.</td>
+                <td>Cross-compares normalized command sequences and artifact fingerprints across the loaded batch.</td>
+              </tr>
+              <tr>
+                <td><strong>Signature &amp; Pace Anomalies</strong></td>
+                <td>Unusually fast full completion (e.g. scripted paste-through) or mismatched signature filenames/content.</td>
+                <td>Analyzes session elapsed time vs. milestone count and compares guestbook signatures against the student's profile.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>4. LOMLOE Competency Rubric Engine (4º ESO Digitalisation — Andalusia)</h2>
+        <p>
+          Selecting a curriculum framework in the toolbar dynamically adds <strong>Specific Competency (CE)</strong> and <strong>Evaluation Criterion</strong> columns to the grading table, per-student detail card, interactive legend, and CSV/TSV exports.
+          The built-in framework (<code>dig-4eso-andalucia</code>) implements the official 4th-year ESO Digitalisation curriculum in Andalusia, covering strictly the competencies evidenced in this activity:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Competency</th>
+                <th>Criterion</th>
+                <th>Basic Knowledge</th>
+                <th>Curriculum Scope Evidenced in the Dungeon</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>CE1</strong><br><small>Hardware, OS &amp; technical troubleshooting</small></td>
+                <td><code>1.2</code></td>
+                <td><code>DIG.4.A.2.</code></td>
+                <td>Operating system configuration &amp; maintenance: filesystem navigation, dot-directories, directories, symlinks, permissions (<code>chmod +x</code>), environment variables.</td>
+              </tr>
+              <tr>
+                <td><strong>CE1</strong></td>
+                <td><code>1.3</code></td>
+                <td><code>DIG.4.A.1.</code></td>
+                <td>Identifying and solving technical problems critically: interactive encounters, bomb neutralization, troubleshooting scripts, checksum verification.</td>
+              </tr>
+              <tr>
+                <td><strong>CE2</strong><br><small>Personal Learning Environment &amp; digital content</small></td>
+                <td><code>2.2</code></td>
+                <td><code>DIG.4.B.1.</code>, <code>DIG.4.C.2.</code>, <code>DIG.4.C.3.</code></td>
+                <td>Searching, selecting, and archiving information safely: moving loot (<code>mv</code>), preserving copies (<code>cp</code>), locating hidden clues (<code>ls -a</code>, <code>find</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>CE2</strong></td>
+                <td><code>2.3</code></td>
+                <td><code>DIG.4.B.2.</code>, <code>DIG.4.B.4.</code>, <code>DIG.4.D.1.</code></td>
+                <td>Creating, programming, and reworking digital content: generating signatures (<code>cat &gt;</code>), password/orb files, decoding Base64 payloads, and assembling the robot script.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>How Scores &amp; Exact Weights Are Calculated</h3>
+        <ul>
+          <li><strong>Criterion Score (0.00–10.00):</strong> Percentage of milestones mapped to that criterion that the student completed, scaled to 10.</li>
+          <li><strong>Specific Competency (CE) Score (0.00–10.00):</strong> Arithmetic mean of its child criteria (<code>CE1 = avg(1.2, 1.3)</code>, <code>CE2 = avg(2.2, 2.3)</code>).</li>
+          <li><strong>Exact Weight Transparency:</strong> Inside <code>/corrector</code>, expandable accordions in the competency legend display the exact percentage weight of every Easy (10) and Hard (25) milestone per criterion, per CE, and on the overall grade (verified by unit tests to sum to exactly 100%).</li>
+        </ul>
+
+        <h2>5. Hardened CSV &amp; TSV Export</h2>
+        <p>
+          Teachers can export the current table (including active competency columns and localized error descriptions) as either <strong>CSV</strong> (for LibreOffice Calc / Excel / Moodle) or <strong>TSV</strong> (for direct clipboard paste into Google Sheets / Séneca).
+          Every exported cell passes through <code>sanitizeSpreadsheetCell</code>, which neutralizes spreadsheet <strong>Formula Injection</strong> (OWASP CSV Injection) by prefixing dangerous leading characters (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, <code>	</code>, <code></code>, and leading control characters) with a protective apostrophe.
+        </p>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">This documentation website uses zero cookies and zero tracking. &nbsp;|&nbsp; <a href="legal.html">Legal Notice & Privacy</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

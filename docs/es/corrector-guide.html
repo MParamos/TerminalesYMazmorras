@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Corrector Docente (/corrector) | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>por Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Abrir o cerrar el menú de navegación" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guías de Uso</div>
+        <a href="index.html">🏠 Inicio (Overview)</a>
+        <a href="student-guide.html">🎮 Guía del Alumnado (Fácil y Difícil)</a>
+        <a href="corrector-guide.html" class="active" aria-current="page">📊 Corrector Docente (/corrector)</a>
+      <div class="nav-section-label">Ingeniería</div>
+        <a href="architecture.html">🧩 Arquitectura Técnica</a>
+        <a href="deployment.html">🐳 Despliegue y Extensión</a>
+        <a href="troubleshooting.html">🛠️ Resolución de Problemas</a>
+      <div class="nav-section-label">Proyecto</div>
+        <a href="about.html">ℹ️ Acerca de, IA y Licencia</a>
+        <a href="contact.html">✉️ Contacto</a>
+        <a href="legal.html">⚖️ Aviso Legal y Privacidad</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Corrector Docente (/corrector)</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">Repositorio GitHub</a>
+          <div class="lang-selector" role="group" aria-label="Selector de idioma de la documentación">
+            <a href="../es/corrector-guide.html" class="flag-btn flag-es active" title="Español" aria-label="Español" aria-current="page"></a>
+            <a href="../en/corrector-guide.html" class="flag-btn flag-en is-dimmed" title="English / USA" aria-label="English"></a>
+            <a href="../fr/corrector-guide.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Corrector Docente por Lotes (<code>/corrector</code>)</h1>
+        <p class="lead">
+          La aplicación integrada <code>/corrector</code> permite al profesorado evaluar simultáneamente los archivos <code>.zip</code> de toda una clase
+          en cuestión de segundos — <strong>100 % en local dentro del navegador</strong>, sin subir archivos a ningún servidor, con verificación criptográfica SHA-256,
+          análisis forense de copias y anomalías, evaluación competencial LOMLOE y exportación segura a CSV/TSV.
+        </p>
+
+        <h2>1. Privacidad total en el aula sin subidas</h2>
+        <p>
+          Al abrir <code>/corrector</code> (o <code>/corrector/</code>) y arrastrar 20, 30 o 100 entregas <code>.zip</code> del alumnado:
+        </p>
+        <ul>
+          <li>No sale ni un solo byte del ordenador del docente: la descompresión ZIP, el cálculo SHA-256 (Web Crypto API), la reevaluación de hitos y la exportación se ejecutan exclusivamente en la RAM.</li>
+          <li>No se utilizan cookies, <code>localStorage</code> ni <code>sessionStorage</code>. Al cerrar la pestaña desaparece cualquier rastro de las entregas corregidas.</li>
+          <li>Toda la interfaz, mensajes de error, avisos forenses, rúbrica curricular y columnas exportadas se traducen al instante a <strong>Español</strong>, <strong>Inglés</strong> o <strong>Francés</strong> mediante las banderas de cabecera y pie de página, y el enlace de vuelta al simulador propaga <code>?lang=es|en|fr</code>.</li>
+        </ul>
+
+        <h2>2. Flujo de trabajo: carga, etiquetado e inspección</h2>
+        <ol>
+          <li><strong>Arrastrar y soltar entregas:</strong> Arrastra uno o varios archivos <code>.zip</code> a la zona de carga (o usa el selector de ficheros). Un control previo rechaza archivos superiores a <strong>16 MiB</strong> antes de leerlos en RAM y deduplica entregas idénticas por huella SHA-256.</li>
+          <li><strong>Detección automática de dificultad e idioma:</strong> El evaluador analiza directamente los ficheros crudos dentro de <code>partida/</code> (sin confiar nunca en notas precalculadas en el <code>.txt</code>) en los 3 idiomas y en ambos modos (Fácil de 10 hitos y Difícil de 25 hitos), incluyendo el decodificador de inventario Bash <code>printf %q</code>.</li>
+          <li><strong>Etiquetas anónimas del docente (<code>teacher-labels.json</code>):</strong> Cada entrega dispone de una etiqueta editable indexada por su SHA-256 (con respaldo al nombre del alumno o al nombre del fichero). Puedes exportar e importar las etiquetas en un JSON local (tope de <strong>2 MiB</strong>) para mantener listados seudonimizados entre sesiones sin persistir PII en el navegador.</li>
+          <li><strong>Filtros, ordenación y panel de detalle:</strong> Filtra por estado (Todas, Fácil, Difícil, Completadas, Con avisos, Errores), ordena por etiqueta, nota, duración o número de comandos, y haz clic en cualquier fila para inspeccionar:
+            <ul>
+              <li>Checklist completa hito a hito con insignias de los criterios curriculares asociados.</li>
+              <li>Visor del informe <code>.txt</code> legible incluido en el <code>.zip</code> (cargado con límite seguro de <code>4 MiB</code>).</li>
+              <li>Historial completo de comandos y detalle de avisos de integridad/forenses.</li>
+            </ul>
+          </li>
+        </ol>
+
+        <h2>3. Controles de integridad y señales forenses</h2>
+        <p>
+          Cada entrega pasa por una comprobación determinista de integridad y un análisis cruzado sobre todo el lote cargado:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Comprobación</th>
+                <th>Qué detecta</th>
+                <th>Cómo funciona</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Integridad SHA-256</strong></td>
+                <td>Modificaciones manuales en <code>partida/</code>, <code>bash_history</code>, <code>sesion.env</code> o <code>visitadas</code> tras la exportación.</td>
+                <td>Recalcula el resumen SHA-256 determinista almacenado en <code>partida/estado.json</code> (con retrocompatibilidad para archivos antiguos anteriores a <code>visitadas</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Tolerancia segura de symlinks</strong></td>
+                <td>Enlaces simbólicos absolutos o fuera de <code>entrada/</code> (p. ej. <code>/etc/passwd</code> o <code>../../fuera</code>) creados por un alumno.</td>
+                <td>En lugar de dejar el <code>.zip</code> irrecuperable, <code>/corrector</code> neutraliza los enlaces externos con seguridad y muestra el aviso <code>unsafe_symlink</code> para poder corregir igualmente el trabajo.</td>
+              </tr>
+              <tr>
+                <td><strong>Duplicados e historial compartido</strong></td>
+                <td>Dos alumnos que entregan el mismo <code>.zip</code> o trazas de <code>.bash_history</code> casi idénticas.</td>
+                <td>Compara de forma cruzada secuencias normalizadas de comandos y huellas de artefactos entre todas las entregas del lote.</td>
+              </tr>
+              <tr>
+                <td><strong>Anomalías de firma y ritmo</strong></td>
+                <td>Finalizaciones sospechosamente rápidas (p. ej. pegado masivo de guion) o firmas incongruentes con el perfil.</td>
+                <td>Analiza la duración de sesión frente a los hitos logrados y contrasta las firmas de las salas con los datos del estudiante.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>4. Motor de evaluación competencial LOMLOE (4º ESO Digitalización — Andalucía)</h2>
+        <p>
+          Al elegir un marco curricular en la barra superior, se añaden dinámicamente las columnas de <strong>Competencias Específicas (CE)</strong> y <strong>Criterios de Evaluación</strong> a la tabla, al panel de detalle, a la leyenda interactiva y a las exportaciones CSV/TSV.
+          El marco integrado (<code>dig-4eso-andalucia</code>) implementa el currículo oficial de Digitalización de 4º de ESO en Andalucía, ciñéndose estrictamente a las competencias evidenciadas en esta práctica:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Competencia</th>
+                <th>Criterio</th>
+                <th>Saberes básicos</th>
+                <th>Alcance curricular evidenciado en la mazmorra</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>CE1</strong><br><small>Hardware, SO y resolución técnica</small></td>
+                <td><code>1.2</code></td>
+                <td><code>DIG.4.A.2.</code></td>
+                <td>Instalación y mantenimiento de sistemas operativos: navegación de ficheros, directorios ocultos, carpetas, enlaces simbólicos, permisos (<code>chmod +x</code>) y variables de entorno.</td>
+              </tr>
+              <tr>
+                <td><strong>CE1</strong></td>
+                <td><code>1.3</code></td>
+                <td><code>DIG.4.A.1.</code></td>
+                <td>Identificación y resolución crítica de problemas técnicos: encuentros interactivos, desactivación de bombas, depuración de scripts y verificación de sumas de control.</td>
+              </tr>
+              <tr>
+                <td><strong>CE2</strong><br><small>Entorno Personal de Aprendizaje y contenido digital</small></td>
+                <td><code>2.2</code></td>
+                <td><code>DIG.4.B.1.</code>, <code>DIG.4.C.2.</code>, <code>DIG.4.C.3.</code></td>
+                <td>Búsqueda, selección y archivo seguro de información: mover botines (<code>mv</code>), conservar copias (<code>cp</code>) y localizar pistas ocultas (<code>ls -a</code>, <code>find</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>CE2</strong></td>
+                <td><code>2.3</code></td>
+                <td><code>DIG.4.B.2.</code>, <code>DIG.4.B.4.</code>, <code>DIG.4.D.1.</code></td>
+                <td>Creación, programación y reelaboración de contenidos digitales: firmas personales (<code>cat &gt;</code>), archivos de clave/orbes, decodificación Base64 y ensamblaje del robot.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Cálculo exacto de notas y pesos</h3>
+        <ul>
+          <li><strong>Nota por Criterio (0,00–10,00):</strong> Porcentaje de hitos asignados a ese criterio que el alumno ha completado, escalado sobre 10.</li>
+          <li><strong>Nota por Competencia Específica (0,00–10,00):</strong> Media aritmética de sus criterios hijos (<code>CE1 = media(1.2, 1.3)</code>, <code>CE2 = media(2.2, 2.3)</code>).</li>
+          <li><strong>Transparencia total de pesos:</strong> Dentro de <code>/corrector</code>, los desplegables de la leyenda curricular muestran el peso porcentual exacto de cada hito de Modo Fácil (10) y Difícil (25) sobre cada criterio, cada CE y la nota global (verificado por tests unitarios para sumar exactamente el 100 %).</li>
+        </ul>
+
+        <h2>5. Exportación endurecida a CSV y TSV</h2>
+        <p>
+          El docente puede exportar la tabla actual (incluidas las columnas competenciales activas y los mensajes de error traducidos) en <strong>CSV</strong> (para LibreOffice Calc / Excel / Moodle) o <strong>TSV</strong> (para pegar directamente en Google Sheets / Séneca).
+          Cada celda pasa por <code>sanitizeSpreadsheetCell</code>, que neutraliza la <strong>Inyección de Fórmulas</strong> (OWASP CSV Injection) anteponiendo un apóstrofo protector a cualquier celda que comience por <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, <code>	</code>, <code></code> o caracteres de control.
+        </p>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras bajo la licencia <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">Este sitio web de documentación no usa cookies ni rastreadores. &nbsp;|&nbsp; <a href="legal.html">Aviso Legal y Privacidad</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

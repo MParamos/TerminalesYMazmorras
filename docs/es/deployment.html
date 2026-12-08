@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compilación, Despliegue y Extensión | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>por Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Abrir o cerrar el menú de navegación" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guías de Uso</div>
+        <a href="index.html">🏠 Inicio (Overview)</a>
+        <a href="student-guide.html">🎮 Guía del Alumnado (Fácil y Difícil)</a>
+        <a href="corrector-guide.html">📊 Corrector Docente (/corrector)</a>
+      <div class="nav-section-label">Ingeniería</div>
+        <a href="architecture.html">🧩 Arquitectura Técnica</a>
+        <a href="deployment.html" class="active" aria-current="page">🐳 Despliegue y Extensión</a>
+        <a href="troubleshooting.html">🛠️ Resolución de Problemas</a>
+      <div class="nav-section-label">Proyecto</div>
+        <a href="about.html">ℹ️ Acerca de, IA y Licencia</a>
+        <a href="contact.html">✉️ Contacto</a>
+        <a href="legal.html">⚖️ Aviso Legal y Privacidad</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Despliegue y Extensión</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">Repositorio GitHub</a>
+          <div class="lang-selector" role="group" aria-label="Selector de idioma de la documentación">
+            <a href="../es/deployment.html" class="flag-btn flag-es active" title="Español" aria-label="Español" aria-current="page"></a>
+            <a href="../en/deployment.html" class="flag-btn flag-en is-dimmed" title="English / USA" aria-label="English"></a>
+            <a href="../fr/deployment.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Compilación, Despliegue y Extensión de Marcos</h1>
+        <p class="lead">
+          Terminales y Mazmorras se construye de forma reproducible con <strong>Docker</strong> y <strong>Bun</strong> (estrictamente cero <code>npm</code>)
+          y se despliega como un contenedor estático ligero <code>nginx:1.27-alpine</code> detrás de cualquier proxy inverso HTTPS.
+        </p>
+
+        <h2>1. Requisitos previos</h2>
+        <ul>
+          <li><strong>Docker Engine + Buildx</strong> con soporte multiarquitectura (<code>linux/386</code> para compilar el rootfs invitado Alpine Linux).</li>
+          <li><strong>Bun ≥ 1.1</strong> para comprobación de tipos TypeScript, empaquetado, scripts de activos y ejecución de tests unitarios, de integración y E2E.</li>
+        </ul>
+
+        <h2>2. Desarrollo local y pipeline de compilación</h2>
+        <pre><code># 1. Clonar el repositorio e instalar dependencias fijadas con Bun
+git clone https://github.com/MParamos/TerminalesYMazmorras.git
+cd TerminalesYMazmorras
+bun install --frozen-lockfile
+
+# 2. Construir el invitado Alpine Linux i386, descargar v86 verificado y generar el State Snapshot
+bun run build:guest
+bun run fetch:v86
+bun run build:snapshot
+
+# 3. Comprobar tipos y empaquetar el sitio estático con hashes de contenido en dist/
+bun run typecheck
+bun run build:web
+
+# 4. Ejecutar tests
+bun test tests/unit        # Suite unitaria rápida (172 tests)
+bun test                   # Suite completa (unitarios + integración VM v86 sin cabeza)
+bun run test:e2e           # Suite E2E en vivo con Chromium Playwright</code></pre>
+
+        <h2>3. Despliegue en producción (Docker Compose + Nginx)</h2>
+        <p>
+          El <code>Dockerfile</code> multietapa construye el invitado Alpine Linux i386, genera el State Snapshot, compila el frontend estático con hashes
+          y copia únicamente los archivos estáticos junto a <code>LICENSE</code>, <code>THIRD_PARTY_LICENSES.md</code> y <code>ALPINE_PACKAGES.txt</code> en una imagen final mínima <code>nginx:1.27-alpine</code>:
+        </p>
+        <pre><code>docker compose up -d --build</code></pre>
+        <p>
+          En <code>docker/nginx.conf</code>:
+        </p>
+        <ul>
+          <li><code>access_log off;</code> y <code>server_tokens off;</code> protegen la privacidad del alumnado y reducen la superficie de exposición.</li>
+          <li><code>/index.html</code>, <code>/corrector</code> y <code>/corrector/</code> se sirven con <code>Cache-Control: no-cache</code> para renovar hashes al instante, mientras <code>/assets/*</code> se cachea como inmutable durante 1 año.</li>
+          <li><code>docker/snippets/security-headers.conf</code> se incluye explícitamente dentro de cada bloque <code>location</code> que define <code>add_header</code> para evitar que Nginx descarte cabeceras de seguridad por herencia.</li>
+        </ul>
+
+        <h2>4. Extensión del motor curricular (añadir un nuevo marco competencial)</h2>
+        <p>
+          El evaluador competencial (<code>web/src/domain/competencies/evaluator.ts</code>) es completamente agnóstico de curso y comunidad autónoma.
+          Para añadir otro marco o rúbrica:
+        </p>
+        <ol>
+          <li>Crea un nuevo módulo en <code>web/src/domain/competencies/frameworks/</code> implementando <code>CompetencyFramework</code> (usando <code>LocalizedText</code> para ES/EN/FR o cadenas simples si es monolingüe).</li>
+          <li>Asocia cada ID de hito de Fácil (<code>EASY_CHECKLIST_ORDER</code>) y Difícil (<code>CHECKLIST_ORDER</code>) a uno o varios códigos de criterio en <code>milestoneCriteriaMap</code>.</li>
+          <li>Registra el marco en <code>COMPETENCY_FRAMEWORKS</code> dentro de <code>web/src/domain/competencies/registry.ts</code>.</li>
+          <li>Ejecuta <code>bun test tests/unit/competencies.test.ts</code> para verificar que ningún hito queda huérfano y que los pesos por criterio, CE y nota global suman exactamente el 100 %.</li>
+        </ol>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras bajo la licencia <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">Este sitio web de documentación no usa cookies ni rastreadores. &nbsp;|&nbsp; <a href="legal.html">Aviso Legal y Privacidad</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

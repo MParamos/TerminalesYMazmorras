@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build, Deploy & Extending | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>by Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guides</div>
+        <a href="index.html">🏠 Overview</a>
+        <a href="student-guide.html">🎮 Student Guide (Easy & Hard)</a>
+        <a href="corrector-guide.html">📊 Teacher Grader (/corrector)</a>
+      <div class="nav-section-label">Engineering</div>
+        <a href="architecture.html">🧩 Technical Architecture</a>
+        <a href="deployment.html" class="active" aria-current="page">🐳 Build, Deploy & Extending</a>
+        <a href="troubleshooting.html">🛠️ Troubleshooting</a>
+      <div class="nav-section-label">Project</div>
+        <a href="about.html">ℹ️ About, AI & License</a>
+        <a href="contact.html">✉️ Contact</a>
+        <a href="legal.html">⚖️ Legal Notice & Privacy</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Build, Deploy & Extending</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">GitHub Repository</a>
+          <div class="lang-selector" role="group" aria-label="Documentation language selector">
+            <a href="../es/deployment.html" class="flag-btn flag-es is-dimmed" title="Español" aria-label="Español"></a>
+            <a href="../en/deployment.html" class="flag-btn flag-en active" title="English / USA" aria-label="English" aria-current="page"></a>
+            <a href="../fr/deployment.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Build, Deployment &amp; Extending Frameworks</h1>
+        <p class="lead">
+          Terminales y Mazmorras builds reproducibly using <strong>Docker</strong> and <strong>Bun</strong> (strictly zero <code>npm</code>)
+          and deploys as a lightweight static <code>nginx:1.27-alpine</code> container behind any HTTPS reverse proxy.
+        </p>
+
+        <h2>1. Prerequisites</h2>
+        <ul>
+          <li><strong>Docker Engine + Buildx</strong> with multi-architecture support (<code>linux/386</code> for building the Alpine Linux guest rootfs).</li>
+          <li><strong>Bun ≥ 1.1</strong> for TypeScript typechecking, bundling, asset scripts, and running the unit/integration/E2E test suites.</li>
+        </ul>
+
+        <h2>2. Local Development &amp; Build Pipeline</h2>
+        <pre><code># 1. Clone the repository and install pinned Bun dependencies
+git clone https://github.com/MParamos/TerminalesYMazmorras.git
+cd TerminalesYMazmorras
+bun install --frozen-lockfile
+
+# 2. Build the Alpine Linux i386 guest image, fetch verified v86 binaries, and capture State Snapshot
+bun run build:guest
+bun run fetch:v86
+bun run build:snapshot
+
+# 3. Typecheck and bundle the content-hashed static site into dist/
+bun run typecheck
+bun run build:web
+
+# 4. Run tests
+bun test tests/unit        # Fast unit suite (172 tests)
+bun test                   # Full unit + headless v86 VM integration suite
+bun run test:e2e           # Live Chromium Playwright E2E suite</code></pre>
+
+        <h2>3. Production Container Deployment (Docker Compose + Nginx)</h2>
+        <p>
+          The multi-stage <code>Dockerfile</code> builds the Alpine Linux i386 guest, generates the State Snapshot, compiles the hashed static frontend,
+          and copies only static assets plus <code>LICENSE</code>, <code>THIRD_PARTY_LICENSES.md</code>, and <code>ALPINE_PACKAGES.txt</code> into a minimal <code>nginx:1.27-alpine</code> final image:
+        </p>
+        <pre><code>docker compose up -d --build</code></pre>
+        <p>
+          In <code>docker/nginx.conf</code>:
+        </p>
+        <ul>
+          <li><code>access_log off;</code> and <code>server_tokens off;</code> protect student privacy and minimize attack surface.</li>
+          <li><code>/index.html</code>, <code>/corrector</code>, and <code>/corrector/</code> are served with <code>Cache-Control: no-cache</code> so browsers immediately pick up updated asset hashes, while <code>/assets/*</code> is cached immutably for 1 year.</li>
+          <li><code>docker/snippets/security-headers.conf</code> is explicitly included inside every <code>location</code> block that sets <code>add_header</code> so security headers are never silently dropped by Nginx inheritance rules.</li>
+        </ul>
+
+        <h2>4. Extending the Curriculum Engine (Adding a New Competency Framework)</h2>
+        <p>
+          The competency evaluator (<code>web/src/domain/competencies/evaluator.ts</code>) is completely curriculum-agnostic.
+          To add another region, grade level, or subject rubric:
+        </p>
+        <ol>
+          <li>Create a new framework module under <code>web/src/domain/competencies/frameworks/</code> implementing <code>CompetencyFramework</code> (using <code>LocalizedText</code> for ES/EN/FR labels or plain strings for single-language rubrics).</li>
+          <li>Map every Easy (<code>EASY_CHECKLIST_ORDER</code>) and Hard (<code>CHECKLIST_ORDER</code>) milestone ID to one or more criterion codes inside <code>milestoneCriteriaMap</code>.</li>
+          <li>Register the framework in <code>COMPETENCY_FRAMEWORKS</code> inside <code>web/src/domain/competencies/registry.ts</code>.</li>
+          <li>Run <code>bun test tests/unit/competencies.test.ts</code> to verify that all milestones are mapped without orphans and that criterion/CE/overall weights sum to exactly 100%.</li>
+        </ol>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">This documentation website uses zero cookies and zero tracking. &nbsp;|&nbsp; <a href="legal.html">Legal Notice & Privacy</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

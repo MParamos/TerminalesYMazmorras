@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio (Overview) | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>por Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Abrir o cerrar el menú de navegación" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guías de Uso</div>
+        <a href="index.html" class="active" aria-current="page">🏠 Inicio (Overview)</a>
+        <a href="student-guide.html">🎮 Guía del Alumnado (Fácil y Difícil)</a>
+        <a href="corrector-guide.html">📊 Corrector Docente (/corrector)</a>
+      <div class="nav-section-label">Ingeniería</div>
+        <a href="architecture.html">🧩 Arquitectura Técnica</a>
+        <a href="deployment.html">🐳 Despliegue y Extensión</a>
+        <a href="troubleshooting.html">🛠️ Resolución de Problemas</a>
+      <div class="nav-section-label">Proyecto</div>
+        <a href="about.html">ℹ️ Acerca de, IA y Licencia</a>
+        <a href="contact.html">✉️ Contacto</a>
+        <a href="legal.html">⚖️ Aviso Legal y Privacidad</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Inicio (Overview)</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">Repositorio GitHub</a>
+          <div class="lang-selector" role="group" aria-label="Selector de idioma de la documentación">
+            <a href="../es/index.html" class="flag-btn flag-es active" title="Español" aria-label="Español" aria-current="page"></a>
+            <a href="../en/index.html" class="flag-btn flag-en is-dimmed" title="English / USA" aria-label="English"></a>
+            <a href="../fr/index.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Terminales y Mazmorras</h1>
+        <p class="lead">
+          Una aventura educativa de terminal Linux 100 % estática y ejecutada en el navegador, basada en <strong>Bashcrawl</strong>,
+          que arranca una máquina virtual real <strong>Alpine Linux i386</strong> en WebAssembly mediante <strong>v86</strong> y <strong>xterm.js</strong>,
+          acompañada de un corrector docente local por lotes sin subidas a servidor (<code>/corrector</code>) y un motor de evaluación competencial LOMLOE.
+        </p>
+
+        <div class="badge-row">
+          <span class="badge">100 % RAM del Navegador (v86 + Alpine Linux)</span>
+          <span class="badge badge-cyan">Cero PII en Servidor / Apto para Aulas</span>
+          <span class="badge">Modo Fácil (10) y Difícil (25)</span>
+          <span class="badge badge-cyan">Trilingüe: EN · ES · FR</span>
+          <span class="badge">GNU GPLv3</span>
+        </div>
+
+        <h2>¿Qué hace diferente a esta plataforma?</h2>
+        <p>
+          Enseñar el uso real de una terminal POSIX (<code>cd</code>, <code>ls -a</code>, <code>cp</code>, <code>mv</code>, <code>rm</code>, <code>rmdir</code>,
+          <code>mkdir</code>, <code>cat</code>, <code>ln -s</code>, <code>chmod +x</code>, <code>export</code>, <code>base64</code>, <code>sha256sum</code>)
+          en aulas de Secundaria suele tropezar con equipos Windows o Chromebooks restringidos, terminales incompatibles o cuentas en la nube que chocan con la normativa de privacidad de menores.
+        </p>
+        <p>
+          <strong>Terminales y Mazmorras</strong> resuelve todos estos obstáculos a la vez:
+        </p>
+
+        <div class="card-grid">
+          <div class="card">
+            <h3>🖥️ Linux real, cero instalaciones</h3>
+            <p>El servidor únicamente entrega archivos estáticos. Un kernel completo Alpine Linux i386 arranca en segundos desde un <em>State Snapshot</em> precalentado directamente en la pestaña del alumno.</p>
+          </div>
+          <div class="card">
+            <h3>🔒 Privacidad absoluta en el aula</h3>
+            <p>Sin cuentas de alumnado, sin base de datos, sin <code>localStorage</code>, sin <code>sessionStorage</code> y sin cookies. Todo el progreso vive en la RAM hasta que el estudiante descarga su <code>.zip</code> portable.</p>
+          </div>
+          <div class="card">
+            <h3>🎮 Dos recorridos pedagógicos</h3>
+            <p>El <strong>Modo Fácil</strong> introduce 10 comandos básicos de ficheros en una mazmorra compacta de 5 salas. El <strong>Modo Difícil</strong> ofrece la aventura Bashcrawl ampliada completa con 25 hitos.</p>
+          </div>
+          <div class="card">
+            <h3>📊 Corrector local por lotes (<code>/corrector</code>)</h3>
+            <p>El docente arrastra todos los <code>.zip</code> de la clase al navegador para verificar integridad SHA-256, detectar copias, calcular notas competenciales LOMLOE y exportar CSV/TSV.</p>
+          </div>
+        </div>
+
+        <h2>Comparativa rápida: Modo Fácil frente a Modo Difícil</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dimensión</th>
+                <th>Modo Fácil (Guiado)</th>
+                <th>Modo Difícil (Edición Ampliada Completa)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Público objetivo</strong></td>
+                <td>Primer contacto con la terminal (sesión de 30–45 min)</td>
+                <td>Unidad didáctica completa / proyecto guiado (2–4 sesiones)</td>
+              </tr>
+              <tr>
+                <td><strong>Estructura de la mazmorra</strong></td>
+                <td>5 salas (<code>entrada</code>, <code>pasillo</code>, <code>sala_vacia</code>, <code>galeria</code>, <code>.secreto</code>)</td>
+                <td>5 ramas profundas (<code>sotano</code>, <code>.capilla</code>, <code>.boveda</code>, <code>.grieta</code>, <code>.ascensor/.satelite</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Hitos evaluados</strong></td>
+                <td><strong>10 hitos</strong> (1,00 pt cada uno → 10,00 máx.)</td>
+                <td><strong>25 hitos</strong> (0,40 pt cada uno → 10,00 máx.)</td>
+              </tr>
+              <tr>
+                <td><strong>Comandos POSIX trabajados</strong></td>
+                <td><code>pwd</code>, <code>ls</code>, <code>ls -a</code>, <code>cd</code>, <code>cat</code>, <code>rm</code>, <code>mkdir</code>, <code>rmdir</code>, <code>cp</code>, <code>mv</code>, <code>./script</code>, <code>cat &gt;</code></td>
+                <td>Todos los del Modo Fácil más <code>export I=...</code>, <code>$HP</code>, <code>ln -s</code>, <code>find</code>, <code>chmod +x</code>, <code>base64 -d</code>, <code>sha256sum -c</code> y concatenación de archivos</td>
+              </tr>
+              <tr>
+                <td><strong>Reanudación portable (<code>.zip</code>)</strong></td>
+                <td>Soportada entre días y ordenadores</td>
+                <td>Soportada entre días y ordenadores (conserva <code>$I</code>, <code>$HP</code>, <code>+x</code> y symlinks)</td>
+              </tr>
+              <tr>
+                <td><strong>LOMLOE 4º ESO Andalucía</strong></td>
+                <td>Mapeado a <code>CE1</code> (<code>1.2</code>, <code>1.3</code>) y <code>CE2</code> (<code>2.2</code>, <code>2.3</code>)</td>
+                <td>Mapeado a <code>CE1</code> (<code>1.2</code>, <code>1.3</code>) y <code>CE2</code> (<code>2.2</code>, <code>2.3</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Cómo recorrer esta documentación</h2>
+        <ul>
+          <li><a href="student-guide.html"><strong>Guía del Alumnado (Fácil y Difícil)</strong></a>: Explicación paso a paso de la interfaz, cada hito de Modo Fácil y Difícil, guardado, reanudación y estructura del <code>.zip</code> de entrega.</li>
+          <li><a href="corrector-guide.html"><strong>Corrector Docente (/corrector)</strong></a>: Manual completo de carga por lotes, etiquetas anónimas del profesorado, controles forenses de integridad, tablas competenciales LOMLOE 4º ESO y exportación CSV/TSV.</li>
+          <li><a href="architecture.html"><strong>Arquitectura Técnica</strong></a>: Análisis en profundidad del dominio TypeScript puro, el invitado v86/Alpine Linux, los dos canales serie RPC (<code>ttyS0</code>/<code>ttyS1</code>) y el endurecimiento de ZIP/TAR.</li>
+          <li><a href="deployment.html"><strong>Despliegue y Extensión</strong></a>: Comandos reproducibles con Docker y Bun (cero <code>npm</code>), cabeceras de seguridad Nginx y cómo añadir nuevos marcos curriculares.</li>
+        </ul>
+
+        <div class="alert alert-success">
+          <strong>Paridad idiomática:</strong> Cada página de esta documentación está disponible palabra por palabra en
+          <strong>Inglés</strong> (idioma por defecto), <strong>Español</strong> y <strong>Francés</strong>. Usa las banderas de la barra superior derecha en cualquier momento para cambiar de idioma sin perder la página actual.
+        </div>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras bajo la licencia <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">Este sitio web de documentación no usa cookies ni rastreadores. &nbsp;|&nbsp; <a href="legal.html">Aviso Legal y Privacidad</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

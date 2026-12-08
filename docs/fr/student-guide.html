@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guide Élève — Modes Facile et Difficile | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>par Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Ouvrir ou fermer le menu de navigation" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guides d'utilisation</div>
+        <a href="index.html">🏠 Aperçu (Overview)</a>
+        <a href="student-guide.html" class="active" aria-current="page">🎮 Guide Élève (Facile & Difficile)</a>
+        <a href="corrector-guide.html">📊 Correcteur Enseignant (/corrector)</a>
+      <div class="nav-section-label">Ingénierie</div>
+        <a href="architecture.html">🧩 Architecture Technique</a>
+        <a href="deployment.html">🐳 Déploiement et Extension</a>
+        <a href="troubleshooting.html">🛠️ Dépannage</a>
+      <div class="nav-section-label">Projet</div>
+        <a href="about.html">ℹ️ À propos, IA et Licence</a>
+        <a href="contact.html">✉️ Contact</a>
+        <a href="legal.html">⚖️ Mentions Légales</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Guide Élève (Facile & Difficile)</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">Dépôt GitHub</a>
+          <div class="lang-selector" role="group" aria-label="Sélecteur de langue de la documentation">
+            <a href="../es/student-guide.html" class="flag-btn flag-es is-dimmed" title="Español" aria-label="Español"></a>
+            <a href="../en/student-guide.html" class="flag-btn flag-en is-dimmed" title="English / USA" aria-label="English"></a>
+            <a href="../fr/student-guide.html" class="flag-btn flag-fr active" title="Français" aria-label="Français" aria-current="page"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Guide Élève : Modes Facile et Difficile</h1>
+        <p class="lead">
+          Ce guide détaille l'ensemble du parcours du point de vue de l'élève : démarrer une nouvelle aventure ou reprendre un fichier <code>.zip</code> précédent,
+          utiliser le panneau de progression et la carte à brouillard de guerre, valider chaque jalon en <strong>Mode Facile</strong> et en <strong>Mode Difficile</strong>,
+          et télécharger le livrable final signé pour l'enseignant.
+        </p>
+
+        <h2>1. Démarrer ou reprendre une session</h2>
+        <p>
+          À l'ouverture du simulateur, une fenêtre modale propose deux parcours ainsi qu'un sélecteur instantané par drapeaux ES/EN/FR (également sélectionnable via le paramètre d'URL <code>?lang=fr|en|es</code>) :
+        </p>
+        <ul>
+          <li><strong>Nouvelle partie :</strong> Choisissez le <em>Mode Facile</em> (10 jalons) ou le <em>Mode Difficile</em> (25 jalons) et saisissez prénom, nom et classe optionnelle (par exemple, <em>Alain Proviste — 4º ESO A</em>). Le simulateur dérive automatiquement un nom d'utilisateur Linux POSIX valide (ASCII minuscule, sans accents, protégé contre les noms réservés) et configure <code>$USER</code>, <code>$HOME</code>, <code>whoami</code> et l'invite du terminal dans la VM Alpine Linux.</li>
+          <li><strong>Reprendre une partie sauvegardée (<code>.zip</code>) :</strong> Importez une archive <code>.zip</code> téléchargée précédemment. Le simulateur vérifie son manifeste SHA-256, détecte automatiquement la langue et la difficulté d'origine, restaure l'arborescence exacte <code>entree/</code> (y compris les droits exécutables <code>+x</code> et liens symboliques), recharge <code>.bash_history</code>, les salles visitées, l'inventaire (<code>$I</code>), les points de vie (<code>$HP</code>) et vous replace dans la salle exacte où vous vous étiez arrêté.</li>
+        </ul>
+
+        <div class="alert">
+          <strong>Conseil en classe :</strong> Fermer ou actualiser l'onglet efface immédiatement la RAM du navigateur (aucun cookie ni <code>localStorage</code> n'est écrit). Cliquez toujours sur <strong>Sauvegarder (.zip)</strong> avant la fin du cours pour continuer la fois suivante ou rendre votre travail.
+        </div>
+
+        <h2>2. Interface et aides pédagogiques</h2>
+        <ul>
+          <li><strong>Terminal POSIX interactif (<code>xterm.js</code>) :</strong> Prise en charge UTF-8 complète (accents, copier/coller), historique avec les flèches haut/bas, complétion par Tab et outils Linux réels (<code>grep</code>, <code>find</code>, <code>sed</code>, <code>tree</code>, <code>nano</code>, <code>base64</code>, <code>sha256sum</code>).</li>
+          <li><strong>Panneau de progression en direct (HUD) :</strong> Interroge le démon d'audit du système invité en arrière-plan (sur un canal série séparé <code>ttyS1</code> afin de ne jamais perturber votre terminal) et met à jour les jalons validés en temps réel.</li>
+          <li><strong>Carte à Brouillard de Guerre :</strong> Cliquez sur Carte pour consulter les salles découvertes jusqu'ici. Les salles cachées restent voilées tant que vous n'y entrez pas (ou ne révélez pas les dossiers commençant par un point avec <code>ls -a</code> et <code>mv</code>).</li>
+          <li><strong>Aide Rapide intégrée :</strong> Mémento couvrant toutes les commandes nécessaires en Modes Facile et Difficile (<code>cp</code>, <code>mv</code>, <code>rm</code>, <code>rmdir</code>, <code>mkdir</code>, <code>ln -s</code>, <code>export I=</code>, <code>echo $HP</code>, <code>find</code>, <code>alias</code>, <code>base64 -d</code>, <code>sha256sum -c</code>, <code>chmod +x</code>, <code>cat &gt;</code>).</li>
+          <li><strong>Écran de Victoire et Fanfare :</strong> Dès que les 10 (Facile) ou 25 (Difficile) jalons atteignent 100 %, une fanfare <em>chiptune</em> retentit via la Web Audio API et un bouton permet de télécharger immédiatement le <code>.zip</code> final.</li>
+        </ul>
+
+        <h2>3. Parcours du Mode Facile (10 jalons, 5 salles)</h2>
+        <p>
+          Le Mode Facile démarre dans <code>~/donjons et terminaux/entree</code> (anglais : <code>~/dungeons and terminals/entrance</code>, espagnol : <code>~/terminales y mazmorras/entrada</code>).
+          Il comporte 5 salles : <code>entree</code>, <code>couloir</code>, <code>couloir/salle_vide</code>, <code>galerie</code> et le dossier caché <code>.secret</code>.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ID du jalon</th>
+                <th>Objectif et compétence travaillée</th>
+                <th>Fichier / cible localisée (FR · EN · ES)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td><code>easy_trampa</code></td><td>Supprimer le fichier piège bloquant le passage avec <code>rm</code>.</td><td><code>piege.txt</code> · <code>trap.txt</code> · <code>trampa.txt</code></td></tr>
+              <tr><td>2</td><td><code>easy_refugio</code></td><td>Créer un dossier refuge sécurisé avec <code>mkdir</code>.</td><td><code>refuge/</code> · <code>shelter/</code> · <code>refugio/</code></td></tr>
+              <tr><td>3</td><td><code>easy_sala_vacia</code></td><td>Supprimer le sous-dossier vide avec <code>rmdir</code>.</td><td><code>couloir/salle_vide</code> · <code>corridor/empty_room</code> · <code>pasillo/sala_vacia</code></td></tr>
+              <tr><td>4</td><td><code>easy_cofre</code></td><td>Exécuter le script du coffre (<code>./coffre</code>) pour l'ouvrir.</td><td><code>./coffre</code> · <code>./chest</code> · <code>./cofre</code></td></tr>
+              <tr><td>5</td><td><code>easy_cuadro</code></td><td>Dupliquer le tableau avec <code>cp</code> (en conservant l'original et la copie).</td><td><code>tableau.txt</code> · <code>painting.txt</code> · <code>cuadro.txt</code></td></tr>
+              <tr><td>6</td><td><code>easy_llave</code></td><td>Déplacer (et non copier) la clé vers l'entrée avec <code>mv</code>.</td><td><code>cle.txt</code> · <code>key.txt</code> · <code>llave.txt</code></td></tr>
+              <tr><td>7</td><td><code>easy_secreto</code></td><td>Découvrir le dossier caché avec <code>ls -a</code> et le révéler avec <code>mv .secret secret</code>.</td><td><code>.secret → secret</code> · <code>.secret → secret</code> · <code>.secreto → secreto</code></td></tr>
+              <tr><td>8</td><td><code>easy_clave</code></td><td>Créer le fichier code à partir de l'indice par redirection (<code>echo ... &gt;</code> ou <code>cat &gt;</code>).</td><td><code>code.txt</code> · <code>code.txt</code> · <code>clave.txt</code></td></tr>
+              <tr><td>9</td><td><code>easy_firma</code></td><td>Déposer votre fichier de signature personnelle dans la salle prévue (<code>cat &gt;</code> + <code>Ctrl+D</code> ou <code>nano</code>).</td><td><code>signature_*</code> · <code>signature_*</code> · <code>firma_*</code></td></tr>
+              <tr><td>10</td><td><code>easy_guardian</code></td><td>Exécuter le script du gardien final pour achever le donjon.</td><td><code>./gardien</code> · <code>./guardian</code> · <code>./guardian</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>4. Parcours du Mode Difficile (25 jalons, Bashcrawl Étendu)</h2>
+        <p>
+          Le Mode Difficile étend le donjon Bashcrawl classique en une expédition de 25 jalons répartis sur cinq grandes branches interconnectées :
+          <strong>Cave / Armurerie / Chambre</strong> (<code>cave/armurerie/chambre</code>), la <strong>Chapelle / Cour / Volière / Salon / Bibliothèque</strong> cachée (<code>.chapelle/.../bibliotheque</code>),
+          la <strong>Voûte / Forteresse / Serre / Laboratoire</strong> cachée (<code>.voute/.../laboratoire</code>), la <strong>Faille / Arène / Fosse</strong> (<code>.faille/arene/fosse</code>),
+          et l'énigme <strong>Flèche / Mezzanine / Ascenseur / Satellite</strong> (<code>.faille/fleche/mezzanine/.ascenseur/.satellite</code>).
+        </p>
+
+        <h3>Mécaniques essentielles du Mode Difficile</h3>
+        <ul>
+          <li><strong>Lecture des parchemins :</strong> Chaque salle contient un <code>parchemin</code> (<code>scroll</code> / <code>pergamino</code>). Lisez-le toujours avec <code>cat parchemin</code> avant d'agir !</li>
+          <li><strong>Inventaire (<code>$I</code>) et Vie (<code>$HP</code>) :</strong> L'exécution de scripts interactifs tels que <code>./tresor</code>, <code>./potion</code> ou <code>./statue</code> affiche des commandes comme <code>export I=epee,$I</code> ou <code>export HP=15</code>. Exécutez-les dans votre shell courant afin de mettre à jour vos variables d'environnement (un sous-shell ne peut pas modifier les variables du parent).</li>
+          <li><strong>Déplacer le butin vs copier le message mural :</strong> Les 4 fichiers de butin (<code>butin_1.txt</code>–<code>butin_4.txt</code> / <code>loot_1.txt</code>–<code>loot_4.txt</code>) doivent être <em>déplacés</em> (<code>mv</code>) vers <code>entree/</code> afin d'y figurer et de disparaître de leur salle d'origine. À l'inverse, le message mural (<code>message_mur.txt</code> / <code>wall_message.txt</code> / <code>mensaje_pared.txt</code>) doit être <em>copié</em> (<code>cp</code>) pour exister aux deux emplacements.</li>
+          <li><strong>Neutraliser les bombes :</strong> Quatre fichiers <code>bombe.txt</code> (<code>bomb.txt</code> / <code>bomba.txt</code>) sont dissimulés dans la cave, la cour, la serre et l'arène. Supprimez les quatre avec <code>rm</code> pour valider le jalon <code>bombas</code>.</li>
+          <li><strong>Portails par liens symboliques :</strong> Utilisez <code>ln -s</code> pour créer des portails fonctionnels depuis la chambre et la faille vers l'entrée.</li>
+          <li><strong>Énigme finale du Satellite et du Robot :</strong> Dans la salle cachée <code>.ascenseur/.satellite</code>, combinez <code>base64 -d</code>, <code>sha256sum -c sha256sums</code>, la concaténation de fichiers (<code>cat ... &gt;</code>) et <code>chmod +x</code> pour assembler et affronter le robot.</li>
+        </ul>
+
+        <h3>Référence complète des 25 jalons (Mode Difficile)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ID</th>
+                <th>Branche</th>
+                <th>Condition de validation vérifiée par l'audit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td><code>loot_armeria</code></td><td>Cave → Armurerie</td><td><code>butin_1.txt</code> déplacé (<code>mv</code>) de l'armurerie vers l'entrée.</td></tr>
+              <tr><td>2</td><td><code>mural</code></td><td>Cave → Chambre</td><td><code>message_mur.txt</code> copié (<code>cp</code>) à l'entrée en conservant l'original intact.</td></tr>
+              <tr><td>3</td><td><code>bombas</code></td><td>Multi-branches (4 salles)</td><td>Les 4 fichiers <code>bombe.txt</code> supprimés (<code>rm</code>) dans cave, cour, serre et arène.</td></tr>
+              <tr><td>4</td><td><code>capilla</code></td><td>Entrée</td><td>Dossier caché <code>.chapelle</code> révélé en <code>chapelle</code> (<code>mv .chapelle chapelle</code>).</td></tr>
+              <tr><td>5</td><td><code>estatua</code></td><td>Cave → Chambre</td><td>Rencontre interactive <code>./statue</code> résolue (artefact de fragments créé).</td></tr>
+              <tr><td>6</td><td><code>portal_camara</code></td><td>Cave → Chambre</td><td>Lien symbolique fonctionnel (<code>ln -s</code>) créé dans chambre pointant vers l'entrée.</td></tr>
+              <tr><td>7</td><td><code>harapos</code></td><td>Chapelle → Cour</td><td>Haillons récupérés et exportés dans la variable <code>$I</code> active.</td></tr>
+              <tr><td>8</td><td><code>pinguino</code></td><td>Chapelle → Volière</td><td>Poisson obtenu et pingouin nourri (fichier marqueur généré).</td></tr>
+              <tr><td>9</td><td><code>monstruo</code></td><td>Chapelle → Salon</td><td>Monstre vaincu dans le salon (artefact de dépouille créé).</td></tr>
+              <tr><td>10</td><td><code>loot_aviario</code></td><td>Chapelle → Volière</td><td><code>butin_2.txt</code> déplacé (<code>mv</code>) de la volière vers l'entrée.</td></tr>
+              <tr><td>11</td><td><code>firma_biblioteca</code></td><td>Chapelle → Bibliothèque</td><td>Fichier de signature personnelle créé dans <code>bibliotheque/</code>.</td></tr>
+              <tr><td>12</td><td><code>boveda</code></td><td>Entrée</td><td>Dossier caché <code>.voute</code> révélé en <code>voute</code> (<code>mv .voute voute</code>).</td></tr>
+              <tr><td>13</td><td><code>vidrio</code></td><td>Voûte</td><td>Verre/calice béni lors du rituel interactif.</td></tr>
+              <tr><td>14</td><td><code>orbes</code></td><td>Voûte → Forteresse</td><td><code>orbe2</code> et <code>orbe3</code> créés par duplication/génération des orbes.</td></tr>
+              <tr><td>15</td><td><code>pocion</code></td><td>Voûte → Forteresse</td><td>Potion copiée/conservée à l'emplacement attendu dans la forteresse.</td></tr>
+              <tr><td>16</td><td><code>loot_fortaleza</code></td><td>Voûte → Forteresse</td><td><code>butin_3.txt</code> déplacé (<code>mv</code>) de la forteresse vers l'entrée.</td></tr>
+              <tr><td>17</td><td><code>firma_laboratorio</code></td><td>Voûte → Laboratoire</td><td>Fichier de signature personnelle créé dans <code>laboratoire/</code>.</td></tr>
+              <tr><td>18</td><td><code>nota</code></td><td>Entrée</td><td>Fichier caché <code>.note</code> révélé en <code>note</code> (<code>mv .note note</code>).</td></tr>
+              <tr><td>19</td><td><code>portal_grieta</code></td><td>Faille</td><td>Lien symbolique fonctionnel (<code>ln -s</code>) créé dans <code>.faille</code> pointant vers l'entrée.</td></tr>
+              <tr><td>20</td><td><code>armadura</code></td><td>Faille</td><td>Armure forgée/copiée et équipée dans la variable <code>$I</code> active.</td></tr>
+              <tr><td>21</td><td><code>tambor</code></td><td>Faille → Fosse</td><td>Tambour détruit/supprimé dans la fosse.</td></tr>
+              <tr><td>22</td><td><code>foso</code></td><td>Faille → Fosse</td><td>Mage noir vaincu et final de la fosse accompli.</td></tr>
+              <tr><td>23</td><td><code>firma_foso</code></td><td>Faille → Fosse</td><td>Fichier de signature personnelle créé dans <code>fosse/</code>.</td></tr>
+              <tr><td>24</td><td><code>loot_aguja</code></td><td>Faille → Flèche</td><td><code>butin_4.txt</code> déplacé (<code>mv</code>) de la flèche vers l'entrée.</td></tr>
+              <tr><td>25</td><td><code>robot</code></td><td>Faille → Flèche → Satellite</td><td>Sommes de contrôle vérifiées, robot assemblé avec <code>chmod +x</code> et rencontre résolue.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>5. Anatomie de l'archive portable de remise (<code>.zip</code>)</h2>
+        <p>
+          Cliquer sur <strong>Sauvegarder (.zip)</strong> télécharge un fichier unique nommé selon la langue active et le nom de l'élève
+          (par ex. <code>Terminaux_Et_Donjons_Alain_Proviste.zip</code>, <code>Terminals_And_Dungeons_Justin_Case.zip</code> ou <code>Terminales_Y_Mazmorras_Esther_Colero.zip</code>) :
+        </p>
+        <pre><code>Terminaux_Et_Donjons_Alain_Proviste.zip
+├── Terminaux_Et_Donjons_Alain_Proviste.txt   # Rapport lisible (en-tête, checklist, arborescence, bash_history, transcription propre)
+└── partida/
+    ├── entree/ ... (ou entrance/ / entrada/)  # Arborescence complète et navigable du donjon
+    ├── bash_history                           # Historique complet des commandes exécutées dans la VM
+    ├── sesion.env                             # Environnement POSIX sauvegardé ($I, $HP, salle courante via printf %q)
+    ├── visitadas                              # Chemins des salles découvertes pour restaurer le Brouillard de Guerre
+    └── estado.json                            # Manifeste POSIX signé (droits, liens symboliques, métadonnées, empreinte SHA-256)</code></pre>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras sous licence <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">Ce site de documentation n'utilise aucun cookie ni traceur. &nbsp;|&nbsp; <a href="legal.html">Mentions Légales</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

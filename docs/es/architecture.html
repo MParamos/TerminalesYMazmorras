@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitectura Técnica y Estructural | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>por Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Abrir o cerrar el menú de navegación" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guías de Uso</div>
+        <a href="index.html">🏠 Inicio (Overview)</a>
+        <a href="student-guide.html">🎮 Guía del Alumnado (Fácil y Difícil)</a>
+        <a href="corrector-guide.html">📊 Corrector Docente (/corrector)</a>
+      <div class="nav-section-label">Ingeniería</div>
+        <a href="architecture.html" class="active" aria-current="page">🧩 Arquitectura Técnica</a>
+        <a href="deployment.html">🐳 Despliegue y Extensión</a>
+        <a href="troubleshooting.html">🛠️ Resolución de Problemas</a>
+      <div class="nav-section-label">Proyecto</div>
+        <a href="about.html">ℹ️ Acerca de, IA y Licencia</a>
+        <a href="contact.html">✉️ Contacto</a>
+        <a href="legal.html">⚖️ Aviso Legal y Privacidad</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Arquitectura Técnica</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">Repositorio GitHub</a>
+          <div class="lang-selector" role="group" aria-label="Selector de idioma de la documentación">
+            <a href="../es/architecture.html" class="flag-btn flag-es active" title="Español" aria-label="Español" aria-current="page"></a>
+            <a href="../en/architecture.html" class="flag-btn flag-en is-dimmed" title="English / USA" aria-label="English"></a>
+            <a href="../fr/architecture.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Arquitectura Técnica y Estructural</h1>
+        <p class="lead">
+          Terminales y Mazmorras está diseñado como una aplicación web estrictamente estructurada por capas y sin backend,
+          con un único manifiesto canónico compartido entre el dominio TypeScript del frontend, el corrector por lotes y el demonio de auditoría en Alpine Linux.
+        </p>
+
+        <h2>1. Arquitectura general del sistema</h2>
+        
+<div class="diagram-box">
+  <svg viewBox="0 0 880 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="System Architecture Diagram">
+    <defs>
+      <marker id="arrowCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+      </marker>
+      <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#00ff88"/>
+      </marker>
+    </defs>
+
+    <!-- Browser container -->
+    <rect x="14" y="14" width="852" height="362" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+    <text x="32" y="40" fill="#94a3b8" font-size="13" font-weight="700" font-family="system-ui, sans-serif">ENTORNO DE NAVEGADOR (100 % RAM en Cliente — Cero Almacenamiento en Servidor / Cero Cookies)</text>
+
+    <!-- UI Layer -->
+    <rect x="34" y="58" width="250" height="72" rx="8" fill="#162033" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="48" y="84" fill="#f8fafc" font-size="13.5" font-weight="700" font-family="system-ui, sans-serif">Capa UI y Terminal</text>
+    <text x="48" y="104" fill="#94a3b8" font-size="11.5" font-family="ui-monospace, monospace">xterm.js · ui/* · i18nStore</text>
+
+    <!-- Session / Controller -->
+    <rect x="314" y="58" width="252" height="72" rx="8" fill="#162033" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="328" y="84" fill="#f8fafc" font-size="13.5" font-weight="700" font-family="system-ui, sans-serif">Orquestador de Sesión</text>
+    <text x="328" y="104" fill="#94a3b8" font-size="11.5" font-family="ui-monospace, monospace">GameSessionController · AuditClient</text>
+
+    <!-- Pure Domain -->
+    <rect x="596" y="58" width="250" height="72" rx="8" fill="#0d281f" stroke="#00ff88" stroke-width="1.6"/>
+    <text x="610" y="84" fill="#00ff88" font-size="13.5" font-weight="700" font-family="system-ui, sans-serif">Dominio Puro (0 deps UI/i18n)</text>
+    <text x="610" y="104" fill="#cbd5e1" font-size="11.5" font-family="ui-monospace, monospace">shared/gameManifest · domain/*</text>
+
+    <!-- Horizontal arrows -->
+    <line x1="284" y1="94" x2="312" y2="94" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrowCyan)" marker-start="url(#arrowCyan)"/>
+    <line x1="566" y1="94" x2="594" y2="94" stroke="#00ff88" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+
+    <!-- VM Box -->
+    <rect x="34" y="196" width="532" height="160" rx="10" fill="#111827" stroke="#00ff88" stroke-width="1.5"/>
+    <text x="50" y="222" fill="#00ff88" font-size="14" font-weight="700" font-family="system-ui, sans-serif">VM x86 v86 en WebAssembly — Alpine Linux i386</text>
+    <text x="50" y="242" fill="#94a3b8" font-size="11.5" font-family="ui-monospace, monospace">Restaurada en segundos desde initial_state.bin.gz (State Snapshot)</text>
+
+    <!-- Guest bash -->
+    <rect x="50" y="258" width="234" height="80" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="64" y="282" fill="#f8fafc" font-size="12.5" font-weight="700" font-family="system-ui, sans-serif">Sesión Shell del Alumno</text>
+    <text x="64" y="302" fill="#7dd3fc" font-size="11" font-family="ui-monospace, monospace">ttyS0 · bash · UTF-8</text>
+    <text x="64" y="320" fill="#94a3b8" font-size="11" font-family="ui-monospace, monospace">$USER · $I · $HP · entrada/</text>
+
+    <!-- Guest daemon -->
+    <rect x="304" y="258" width="246" height="80" rx="7" fill="#1e293b" stroke="#00ff88" stroke-width="1.2"/>
+    <text x="318" y="282" fill="#f8fafc" font-size="12.5" font-weight="700" font-family="system-ui, sans-serif">bashcrawl-audit-daemon</text>
+    <text x="318" y="302" fill="#6ee7b7" font-size="11" font-family="ui-monospace, monospace">ttyS1 · RPC daemon (root)</text>
+    <text x="318" y="320" fill="#94a3b8" font-size="11" font-family="ui-monospace, monospace">PROGRESS · AUDIT · RESTORE</text>
+
+    <!-- Vertical serial channels -->
+    <line x1="162" y1="130" x2="162" y2="256" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arrowCyan)" marker-start="url(#arrowCyan)"/>
+    <rect x="86" y="150" width="152" height="28" rx="5" fill="#0b1120" stroke="#38bdf8" stroke-width="1"/>
+    <text x="162" y="168" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="ui-monospace, monospace">ttyS0 (PTY Interactiva)</text>
+
+    <line x1="434" y1="130" x2="434" y2="256" stroke="#00ff88" stroke-width="1.8" marker-end="url(#arrowGreen)" marker-start="url(#arrowGreen)"/>
+    <rect x="348" y="150" width="172" height="28" rx="5" fill="#0b1120" stroke="#00ff88" stroke-width="1"/>
+    <text x="434" y="168" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="ui-monospace, monospace">ttyS1 (RPC Estructurado)</text>
+
+    <!-- Corrector Box -->
+    <rect x="596" y="196" width="250" height="160" rx="10" fill="#162033" stroke="#38bdf8" stroke-width="1.4"/>
+    <text x="612" y="224" fill="#f8fafc" font-size="14" font-weight="700" font-family="system-ui, sans-serif">Corrector por Lotes (/corrector)</text>
+    <text x="612" y="246" fill="#94a3b8" font-size="11.5" font-family="ui-monospace, monospace">correctorApp · Controller · Views</text>
+    <text x="612" y="274" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">• SHA-256 &amp; schema guard</text>
+    <text x="612" y="294" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">• Batch forensics &amp; labels</text>
+    <text x="612" y="314" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">• LOMLOE CE1/CE2 rubrics</text>
+    <text x="612" y="334" fill="#cbd5e1" font-size="11.5" font-family="system-ui, sans-serif">• Safe CSV/TSV export</text>
+
+    <!-- Domain -> Corrector arrow -->
+    <line x1="721" y1="130" x2="721" y2="194" stroke="#00ff88" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+  </svg>
+</div>
+
+
+        <h2>2. Estructura del repositorio y fronteras limpias</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Directorio / Archivo</th>
+                <th>Responsabilidad arquitectónica</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>shared/gameManifest.ts</code></td>
+                <td>Fuente única de verdad para idiomas soportados (<code>es</code>, <code>en</code>, <code>fr</code>), jerarquías de salas, nombres de ficheros localizados, alias heredados y tokens de inventario para Fácil y Difícil. Genera las constantes shell del invitado mediante <code>scripts/generate-guest-locales.ts</code>.</td>
+              </tr>
+              <tr>
+                <td><code>web/src/domain/</code></td>
+                <td><strong>Dominio TypeScript 100 % puro</strong> (cero importaciones desde <code>i18n/</code>, <code>ui/</code>, <code>vm/</code>, <code>terminal/</code>, <code>audit/</code>, <code>session/</code> o <code>corrector/</code> — blindado por un test automático de frontera en <code>tests/unit/loadingProgress.test.ts</code>). Aloja <code>zipArchiveCodec.ts</code>, <code>posixTar.ts</code>, <code>progressEvaluator.ts</code>, <code>progressChecklist.ts</code>, <code>dungeonMap.ts</code>, <code>reportFormatter.ts</code>, <code>loadingProgress.ts</code>, <code>studentIdentity.ts</code>, <code>batchGrader.ts</code>, <code>batchExporter.ts</code>, <code>teacherLabelsCodec.ts</code> y <code>competencies/*</code>.</td>
+              </tr>
+              <tr>
+                <td><code>web/src/vm/</code> y <code>web/src/audit/</code></td>
+                <td><code>v86Bridge.ts</code> (arranque WASM, descompresión del snapshot gzip, control de flujo con <code>PacedSerialSender</code>), <code>vmConfig.ts</code> (invariante determinista de hardware) y <code>auditClient.ts</code> (cliente RPC enmarcado sobre <code>ttyS1</code>).</td>
+              </tr>
+              <tr>
+                <td><code>web/src/session/</code> y <code>web/src/terminal/</code></td>
+                <td><code>gameSessionController.ts</code> (orquestación completa del ciclo de vida desacoplada del DOM mediante interfaces), <code>terminalController.ts</code> (<code>xterm.js</code> + observador de tamaño) y <code>transcriptBuffer.ts</code> (esperas reactivas limpias de ANSI).</td>
+              </tr>
+              <tr>
+                <td><code>web/src/i18n/</code> y <code>web/src/ui/</code></td>
+                <td><code>I18nStore</code> en memoria (sin APIs de almacenamiento), diccionarios ES/EN/FR para simulador y <code>/corrector</code>, <code>escapeHtml</code> compartido (<code>ui/html.ts</code>) y componentes modulares (<code>topBar</code>, <code>progressPanel</code>, <code>sessionModal</code>, <code>loadingModal</code>, <code>mapModal</code>, <code>helpModal</code>, <code>victoryModal</code>, <code>victoryFanfare</code>, <code>footer</code>).</td>
+              </tr>
+              <tr>
+                <td><code>web/src/corrector/</code></td>
+                <td>Frontend del corrector descompuesto modularmente: <code>correctorController.ts</code> (estado puro y flujo), <code>correctorTableView.ts</code> (renderizado de tabla y detalle), <code>competencyView.ts</code> (columnas LOMLOE, leyenda y acordeones de pesos) y <code>correctorApp.ts</code> (enlace fino de eventos DOM).</td>
+              </tr>
+              <tr>
+                <td><code>alpine/rootfs-overlay/</code></td>
+                <td>Scripts de arranque Alpine Linux, perfil shell (<code>.bashrc</code>) y demonio modular de auditoría como root (<code>bashcrawl-audit-daemon</code>, <code>locales.sh</code>, <code>locales.generated.sh</code>, <code>progress.sh</code>, <code>restore.sh</code>, <code>bashcrawl-hp</code>).</td>
+              </tr>
+              <tr>
+                <td><code>game-src*/</code></td>
+                <td>Árboles de mazmorra localizados para Fácil y Difícil (6 carpetas: ES/EN/FR × Fácil/Difícil), adaptados sin dependencia de <code>perl</code> y con portabilidad POSIX estricta.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>3. Protocolo de doble canal serie (<code>ttyS0</code> frente a <code>ttyS1</code>)</h2>
+        <p>
+          Una decisión arquitectónica clave consiste en separar la E/S de la terminal del alumnado de la telemetría del sistema mediante dos UART virtuales independientes en <code>v86</code>:
+        </p>
+        <ul>
+          <li><strong><code>ttyS0</code> (PTY interactiva):</strong> Conectada directamente a <code>xterm.js</code>. Transporta pulsaciones, texto UTF-8, secuencias ANSI y envíos troceados mediante <code>PacedSerialSender</code> para que pegados largos o comandos de restauración jamás desborden el búfer FIFO de la UART 16550.</li>
+          <li><strong><code>ttyS1</code> (Canal RPC estructurado):</strong> Exclusivo de <code>/usr/local/sbin/bashcrawl-audit-daemon</code> ejecutado como <code>root</code>. Recibe peticiones enmarcadas desde <code>AuditClient</code> y responde con cargas JSON o Base64 delimitadas por centinelas, manteniendo la terminal del alumno 100 % limpia:
+            <ul>
+              <li><code>PING</code> — Sonda de disponibilidad tras restaurar el snapshot.</li>
+              <li><code>SET_USER</code> / <code>SET_HOSTNAME</code> — Configura dinámicamente la identidad POSIX, la raíz localizada y el <em>prompt</em>.</li>
+              <li><code>RESIZE</code> — Propaga filas y columnas mediante <code>stty</code> sobre <code>ttyS0</code>.</li>
+              <li><code>PROGRESS</code> — Devuelve en JSON los hitos vivos, salas visitadas, inventario y HP sin interrumpir la partida.</li>
+              <li><code>AUDIT</code> — Empaqueta <code>entrada/</code>, <code>.bash_history</code>, <code>sesion.env</code> y <code>visitadas</code> en un flujo TAR POSIX Base64 para sellar el <code>.zip</code> en el cliente.</li>
+              <li><code>RESTORE</code> — Recibe un TAR Base64 troceado desde un <code>.zip</code> reanudado, restaura permisos POSIX (<code>+x</code>) y enlaces simbólicos seguros, y recarga el estado de la shell.</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h2>4. Invariante de arranque rápido mediante State Snapshot</h2>
+        <p>
+          Arrancar un kernel Linux completo desde BIOS en frío dentro de WebAssembly tardaría normalmente entre 15 y 30 segundos.
+          En su lugar, <code>scripts/generate-snapshot.ts</code> arranca Alpine Linux una sola vez en tiempo de compilación en v86 sin cabeza, espera a que la shell y <code>bashcrawl-audit-daemon</code> estén listos,
+          y captura una instantánea comprimida de RAM/CPU (<code>initial_state.bin.gz</code>).
+        </p>
+        <div class="alert alert-warning">
+          <strong>Invariante de topología:</strong> <code>web/src/vm/vmConfig.ts</code> define <code>VM_HARDWARE_CONFIG</code> (tamaño de RAM, VGA, BIOS y puertos serie) compartido idénticamente entre <code>scripts/generate-snapshot.ts</code> y el navegador. Cualquier cambio de hardware exige regenerar el snapshot para preservar la coherencia binaria.
+        </div>
+
+        <h2>5. Endurecimiento de seguridad en ZIP, TAR, inventario y exportaciones</h2>
+        <ul>
+          <li><strong>Control previo de tamaño:</strong> <code>/corrector</code> inspecciona <code>file.size</code> antes de leer bytes a RAM (tope de <strong>16 MiB</strong> para <code>.zip</code> del alumnado y <strong>2 MiB</strong> para <code>teacher-labels.json</code>) para evitar caídas por falta de memoria (OOM).</li>
+          <li><strong>Defensas contra Zip-Bomb en streaming:</strong> <code>safeUnzipSaveEntries</code> aplica límites estrictos de descompresión: <strong>32 MiB</strong> por archivo en <code>partida/*</code>, <strong>64 MiB</strong> acumulados en <code>partida/*</code> y <strong>4 MiB</strong> para el informe <code>.txt</code> raíz opcional.</li>
+          <li><strong>Protección frente a polución de prototipos y validación de esquema:</strong> Los mapas de archivos usan diccionarios con prototipo nulo (<code>Object.create(null)</code>) y <code>isValidSavedGameStateJson</code> valida estrictamente cada campo y tipo de <code>partida/estado.json</code> antes de evaluar o restaurar.</li>
+          <li><strong>Normalización de symlinks y tolerancia heredada:</strong> <code>buildSaveZip</code> normaliza destinos relativos a <code>entrada/</code>; <code>/corrector</code> tolera enlaces externos antiguos con seguridad (descartando objetivos peligrosos y emitiendo <code>unsafe_symlink</code>) en lugar de inutilizar la entrega del estudiante.</li>
+          <li><strong>Decodificación Bash <code>printf %q</code> del inventario:</strong> <code>parseInventoryFromSessionEnv</code> decodifica todos los estilos de entrecomillado Bash (comillas simples, octales UTF-8 ANSI-C <code>$'...'</code> y barras invertidas) para que objetos con espacios o tildes (p. ej. <code>poción</code>, <code>épée</code>) se evalúen siempre con exactitud.</li>
+          <li><strong>Protección XSS y contra Inyección de Fórmulas:</strong> <code>escapeHtml</code> compartido (<code>web/src/ui/html.ts</code>) escapa <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&quot;</code> y <code>&#39;</code>; <code>sanitizeSpreadsheetCell</code> neutraliza la Inyección de Fórmulas OWASP en CSV/TSV.</li>
+        </ul>
+
+        <h2>6. Pirámide de verificación automatizada</h2>
+        <ul>
+          <li><strong>Seguridad de tipos:</strong> Verificación estricta de TypeScript (<code>bun run typecheck</code>).</li>
+          <li><strong>Suite unitaria (27 archivos, 172 tests, +3.400 aserciones):</strong> Cubre pureza del dominio, codecs ZIP/TAR, defensas zip-bomb/symlinks, integridad SHA-256, checklists Fácil/Difícil, sumas exactas al 100 % de pesos LOMLOE, parser <code>printf %q</code>, completitud i18n, caché DOM, módulos shell del demonio e invariantes de compilación.</li>
+          <li><strong>Suite de integración VM (3 archivos):</strong> Arranca Alpine Linux real en v86 sin cabeza para validar arranque en frío, restauración del snapshot, firmas UTF-8 y ciclos completos de auditoría/restauración.</li>
+          <li><strong>Suite E2E en vivo con Playwright (5 specs):</strong> Verifica victoria y reanudación en Fácil, ciclo completo y reanudación en Difícil, i18n y privacidad del pie de página (cero cookies/storage/peticiones de terceros) y flujos completos de <code>/corrector</code> contra el contenedor HTTPS real.</li>
+        </ul>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras bajo la licencia <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">Este sitio web de documentación no usa cookies ni rastreadores. &nbsp;|&nbsp; <a href="legal.html">Aviso Legal y Privacidad</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Troubleshooting | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>by Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guides</div>
+        <a href="index.html">🏠 Overview</a>
+        <a href="student-guide.html">🎮 Student Guide (Easy & Hard)</a>
+        <a href="corrector-guide.html">📊 Teacher Grader (/corrector)</a>
+      <div class="nav-section-label">Engineering</div>
+        <a href="architecture.html">🧩 Technical Architecture</a>
+        <a href="deployment.html">🐳 Build, Deploy & Extending</a>
+        <a href="troubleshooting.html" class="active" aria-current="page">🛠️ Troubleshooting</a>
+      <div class="nav-section-label">Project</div>
+        <a href="about.html">ℹ️ About, AI & License</a>
+        <a href="contact.html">✉️ Contact</a>
+        <a href="legal.html">⚖️ Legal Notice & Privacy</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Troubleshooting</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">GitHub Repository</a>
+          <div class="lang-selector" role="group" aria-label="Documentation language selector">
+            <a href="../es/troubleshooting.html" class="flag-btn flag-es is-dimmed" title="Español" aria-label="Español"></a>
+            <a href="../en/troubleshooting.html" class="flag-btn flag-en active" title="English / USA" aria-label="English" aria-current="page"></a>
+            <a href="../fr/troubleshooting.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Troubleshooting</h1>
+        <p class="lead">
+          Solutions to the most common classroom, browser, batch-grader, and self-hosting issues.
+        </p>
+
+        <details open>
+          <summary>⏳ First startup takes several seconds on classroom Wi-Fi</summary>
+          <p>
+            On the very first visit, the browser downloads <code>v86.wasm</code> and the compressed Alpine Linux <code>initial_state.bin.gz</code> snapshot.
+            Because <code>/assets/*</code> uses immutable 1-year browser caching, subsequent sessions on the same computer load almost instantaneously from local cache.
+          </p>
+        </details>
+
+        <details>
+          <summary>⌨️ Accents, <code>ñ</code>, or Copy/Paste behave unexpectedly in the terminal</summary>
+          <p>
+            Click directly inside the black terminal canvas so <code>xterm.js</code> holds keyboard focus.
+            Standard clipboard shortcuts work via <code>Ctrl+Shift+C</code> / <code>Ctrl+Shift+V</code> (or right-click paste in most browsers).
+            Never press <code>Ctrl+C</code> expecting to copy text—inside a real Linux terminal, <code>Ctrl+C</code> sends <code>SIGINT</code> to interrupt the running command!
+          </p>
+        </details>
+
+        <details>
+          <summary>🎒 "I ran <code>./treasure</code> or <code>./potion</code>, why didn't my <code>$I</code> inventory update?"</summary>
+          <p>
+            In real POSIX shells, child scripts cannot directly mutate their parent shell's environment variables.
+            When a dungeon script prints a command such as <code>export I=sword,$I</code> or <code>export HP=15</code>, you must execute that exact line in your terminal (you can copy-paste it) so the live shell updates <code>$I</code> and <code>$HP</code>.
+          </p>
+        </details>
+
+        <details>
+          <summary>📦 <code>/corrector</code> rejects a file with "ZIP exceeds maximum size (16 MiB)"</summary>
+          <p>
+            Legitimate student saves are typically a few dozen kilobytes. A file over 16 MiB usually means a student accidentally zipped unrelated media/downloads or crafted a zip-bomb.
+            Ask the student to re-export directly using the simulator's <strong>Save Game (.zip)</strong> button.
+          </p>
+        </details>
+
+        <details>
+          <summary>⚠️ <code>/corrector</code> displays an <code>unsafe_symlink</code> warning</summary>
+          <p>
+            The student created a symbolic link pointing to an absolute path (such as <code>/etc/...</code>) or escaping above <code>entrance/</code> (<code>../../...</code>).
+            The grader automatically neutralizes the dangerous symlink target so you can still grade the rest of their milestones safely, and highlights the warning in the detail drawer for your review.
+          </p>
+        </details>
+
+        <details>
+          <summary>🔴 <code>/corrector</code> flags SHA-256 integrity mismatch</summary>
+          <p>
+            This indicates that a file inside <code>partida/</code> (such as <code>bash_history</code>, <code>sesion.env</code>, <code>visitadas</code>, or a dungeon artifact) was modified externally after the simulator exported the archive,
+            or the archive was re-zipped manually by the student. Open the row detail drawer and inspect <code>bash_history</code> and the embedded <code>.txt</code> report to verify.
+          </p>
+        </details>
+
+        <details>
+          <summary>🐳 Docker fails with <code>exec format error</code> during <code>bun run build:guest</code></summary>
+          <p>
+            Building the Alpine Linux i386 guest on an ARM64 host (such as a Raspberry Pi 5 or Apple Silicon) requires QEMU <code>binfmt_misc</code> handlers registered in Docker:
+          </p>
+          <pre><code>docker run --privileged --rm tonistiigi/binfmt --install 386</code></pre>
+        </details>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">This documentation website uses zero cookies and zero tracking. &nbsp;|&nbsp; <a href="legal.html">Legal Notice & Privacy</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>

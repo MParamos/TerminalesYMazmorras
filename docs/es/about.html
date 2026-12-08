@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acerca de, Desarrollo Asistido por IA y Licencia | Terminales y Mazmorras Docs</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="logo">
+      <a href="index.html" class="logo-brand">
+        <img src="../assets/logo.svg" alt="Terminales y Mazmorras" class="logo-mark">
+        <div>
+          <h2>TyM <span>Docs</span></h2>
+          <p>por Miguel Páramos</p>
+        </div>
+      </a>
+      <button type="button" class="mobile-menu-btn" aria-label="Abrir o cerrar el menú de navegación" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mobile-nav" aria-label="Primary">
+      <div class="nav-section-label">Guías de Uso</div>
+        <a href="index.html">🏠 Inicio (Overview)</a>
+        <a href="student-guide.html">🎮 Guía del Alumnado (Fácil y Difícil)</a>
+        <a href="corrector-guide.html">📊 Corrector Docente (/corrector)</a>
+      <div class="nav-section-label">Ingeniería</div>
+        <a href="architecture.html">🧩 Arquitectura Técnica</a>
+        <a href="deployment.html">🐳 Despliegue y Extensión</a>
+        <a href="troubleshooting.html">🛠️ Resolución de Problemas</a>
+      <div class="nav-section-label">Proyecto</div>
+        <a href="about.html" class="active" aria-current="page">ℹ️ Acerca de, IA y Licencia</a>
+        <a href="contact.html">✉️ Contacto</a>
+        <a href="legal.html">⚖️ Aviso Legal y Privacidad</a>
+    </nav>
+  </aside>
+
+  <div class="main-wrapper">
+    <div class="main-content">
+      <header>
+        <div class="breadcrumbs">Acerca de, IA y Licencia</div>
+        <div class="header-actions">
+          <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer" class="repo-pill">Repositorio GitHub</a>
+          <div class="lang-selector" role="group" aria-label="Selector de idioma de la documentación">
+            <a href="../es/about.html" class="flag-btn flag-es active" title="Español" aria-label="Español" aria-current="page"></a>
+            <a href="../en/about.html" class="flag-btn flag-en is-dimmed" title="English / USA" aria-label="English"></a>
+            <a href="../fr/about.html" class="flag-btn flag-fr is-dimmed" title="Français" aria-label="Français"></a>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-body">
+<h1>Acerca de Terminales y Mazmorras</h1>
+        <p>
+          <strong>Autor:</strong> Miguel Páramos<br>
+          <strong>Web:</strong> <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a><br>
+          <strong>Repositorio:</strong> <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">github.com/MParamos/TerminalesYMazmorras</a>
+        </p>
+
+        <p>
+          Diseñado con pasión por la enseñanza de la informática, la arquitectura limpia por capas, la virtualización nativa en navegador y la privacidad estricta del alumnado.
+          Todo el código se comparte abiertamente de docente y programador a docentes y programadores, promoviendo el conocimiento libre y las buenas prácticas de ingeniería.
+          Software creado con esmero en España 🇪🇸 para el mundo 🌍.
+        </p>
+
+        <div class="alert alert-success">
+          <p>
+            🤖 <strong>Desarrollo asistido por IA:</strong> Esta plataforma ha sido construida mediante <em>pair-programming</em> intensivo humano–IA,
+            combinando experiencia docente, diseño pedagógico y dirección arquitectónica humana con asistentes avanzados de programación y auditoría.
+            Cada módulo, defensa de seguridad, rúbrica competencial y script del sistema invitado Linux ha sido revisado y validado mediante tests unitarios automáticos (172 tests),
+            tests de integración en VM v86 sin cabeza y pruebas E2E en vivo sobre Chromium con Playwright.
+          </p>
+        </div>
+
+        <h2>Licencia (GNU GPLv3)</h2>
+        <p>
+          Este proyecto se distribuye bajo la <strong>GNU General Public License v3.0 (GPLv3)</strong>.
+          Eres libre de usarlo, estudiarlo, compartirlo, desplegarlo en tu centro educativo y modificarlo siempre que cualquier obra derivada se distribuya bajo esta misma licencia, manteniendo el software libre y abierto para todos.
+          Consulta el texto completo en el archivo <a href="https://github.com/MParamos/TerminalesYMazmorras/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a> del repositorio.
+        </p>
+
+        <div class="alert alert-warning">
+          <strong>Aviso sobre autoría (GPLv3 Sec. 7b):</strong> Eres totalmente libre de autoalojar el simulador, adaptar enunciados de clase,
+          añadir nuevos marcos competenciales LOMLOE o ajustar estilos visuales para tu centro. Sin embargo, <strong>debes preservar los créditos de autoría,
+          avisos de licencia y enlaces del pie de página</strong> del proyecto y de sus componentes libres de terceros.
+        </div>
+
+        <h2>Componentes libres de terceros</h2>
+        <p>
+          Los textos completos de licencia y ofertas de código fuente están recogidos en <a href="https://github.com/MParamos/TerminalesYMazmorras/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener noreferrer">THIRD_PARTY_LICENSES.md</a>:
+        </p>
+        <ul>
+          <li><strong>Bashcrawl</strong> (<code>bashcrawl-stable-2024.02.09</code>) — GNU GPLv3 (juego de mazmorra original adaptado, traducido y ampliado en <code>game-src*/</code>).</li>
+          <li><strong>v86</strong> — BSD 2-Clause (máquina virtual x86 en WebAssembly).</li>
+          <li><strong>xterm.js</strong> y <strong>@xterm/addon-fit</strong> — Licencia MIT (emulador de terminal en navegador).</li>
+          <li><strong>fflate</strong> — Licencia MIT (compresión rápida ZIP/GZIP en cliente).</li>
+          <li><strong>Alpine Linux</strong> — GPLv2 / MIT / GPLv3 según paquete (sistema invitado i386 reproducible compilado desde <code>aports</code> oficiales; inventario exacto en <code>ALPINE_PACKAGES.txt</code>).</li>
+        </ul>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      Miguel Páramos — <a href="https://www.miguelparamos.com" target="_blank" rel="noopener noreferrer">www.miguelparamos.com</a> ·
+      Terminales y Mazmorras bajo la licencia <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPLv3</a> ·
+      <a href="https://github.com/MParamos/TerminalesYMazmorras" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <span class="footer-sub">Este sitio web de documentación no usa cookies ni rastreadores. &nbsp;|&nbsp; <a href="legal.html">Aviso Legal y Privacidad</a></span>
+    </footer>
+  </div>
+
+  <script src="../js/docs.js"></script>
+</body>
+</html>
